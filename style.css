@@ -2143,6 +2143,7 @@ body.pip #side-win-btn { display: none; }
 .set-section .pf-gcal { margin: 0; }
 .set-note { margin: 0; color: var(--sub); font-size: 12px; line-height: 1.5; word-break: keep-all; }
 .set-note[hidden] { display: none; }
+.set-section[hidden] { display: none; }
 
 .set-seg { display: flex; gap: 6px; }
 .set-seg button { flex: 1; color: var(--sub); }
@@ -2158,5 +2159,4 @@ body.pip #side-win-btn { display: none; }
 }
 .set-key.empty { color: var(--sub); font-weight: 400; }
 .set-key.waiting { min-width: 96px; color: #7a5034; border-color: #b08a66; background: #fbf3ea; font-weight: 400; font-size: 12px; }
-.set-key-actions { display: flex; justify-content: flex-end; }
 @media (max-width: 380px) { .set-keys { grid-template-columns: 1fr; } }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Cozy Room</title>
   <!-- 파일 뒤의 ?v= 번호는 업데이트할 때마다 바꿉니다. (브라우저가 옛 파일을 쓰지 않도록) -->
-  <link rel="stylesheet" href="style.css?v=20261201-5">
+  <link rel="stylesheet" href="style.css?v=20261201-6">
   <!-- 화면 전환에 꼭 필요한 규칙 (디자인 파일을 늦게 받아도 화면이 섞이지 않게) -->
   <style>
     .screen { display: none; }
@@ -269,16 +269,39 @@
 
       <section class="set-section">
         <h3>단축키</h3>
-        <p class="set-note">키를 누르면 창이 열리고, 한 번 더 누르면 닫혀요. Esc는 열린 창을 닫아요. 바꿀 키를 누른 뒤 새 키를 누르세요. (Backspace: 지우기)</p>
-        <div id="set-keys" class="set-keys"></div>
-        <p id="set-key-msg" class="att-msg" role="status"></p>
-        <div class="set-key-actions">
-          <button id="set-keys-reset" type="button">기본값으로</button>
+        <div class="pf-gcal">
+          <span class="pf-gcal-name">키보드로 창 열기</span>
+          <span class="pf-gcal-status">상점, 집중, 카페 등</span>
+          <button id="set-keys-open" type="button">바꾸기</button>
+        </div>
+      </section>
+
+      <section id="set-account" class="set-section">
+        <h3>계정</h3>
+        <div class="pf-gcal">
+          <span class="pf-gcal-name">구글 계정</span>
+          <span id="set-account-name" class="pf-gcal-status"></span>
+          <button id="login-btn" type="button">로그아웃</button>
         </div>
       </section>
 
       <div class="ob-actions">
         <button id="set-close" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 단축키 (설정 › 단축키 › 바꾸기). 닫으면 설정으로 돌아감 -->
+  <div id="keys" class="modal" hidden>
+    <div class="modal-card set-card" role="dialog" aria-modal="true" aria-labelledby="keys-title">
+      <h2 id="keys-title" class="set-title">단축키</h2>
+      <p class="set-note">키를 누르면 창이 열리고, 한 번 더 누르면 닫혀요. Esc는 열린 창을 닫아요.</p>
+      <p class="set-note">바꿀 키 버튼을 누른 뒤 새 키를 누르세요. (Backspace: 지우기)</p>
+      <div id="set-keys" class="set-keys"></div>
+      <p id="set-key-msg" class="att-msg" role="status"></p>
+      <div class="ob-actions">
+        <button id="set-keys-reset" type="button">기본값으로</button>
+        <button id="keys-close" class="primary" type="button">완료</button>
       </div>
     </div>
   </div>
@@ -338,7 +361,6 @@
         <button id="settings-btn" class="icon-btn" type="button" aria-label="설정" title="설정">
           <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8.6 1.5h2.8l.4 2.2c.5.2 1 .5 1.4.8l2.1-.8 1.4 2.4-1.7 1.5c.1.5.1 1.1 0 1.6l1.7 1.5-1.4 2.4-2.1-.8c-.4.3-.9.6-1.4.8l-.4 2.2H8.6l-.4-2.2c-.5-.2-1-.5-1.4-.8l-2.1.8-1.4-2.4L5 10.8a4.6 4.6 0 0 1 0-1.6L3.3 7.7l1.4-2.4 2.1.8c.4-.3.9-.6 1.4-.8zM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" transform="translate(0 .5)"/></svg>
         </button>
-        <button id="login-btn" type="button">로그아웃</button>
       </div>
     </header>
 
@@ -604,6 +626,6 @@
   <script src="news.js?v=20261201-3"></script>
   <script src="requests.js?v=20261125-1"></script>
   <script src="attendance.js?v=20261201-4"></script>
-  <script src="settings.js?v=20261201-1"></script>
+  <script src="settings.js?v=20261201-2"></script>
 </body>
 </html>

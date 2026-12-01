@@ -1,6 +1,6 @@
 // =============================================================
 // settings.js — 설정 (내 정보 옆 톱니 버튼)
-// 그림 스타일(ver.하찮 / ver.세밀), 배경 장식·선반 동물, 단축키 바꾸기
+// 그림 스타일(ver.하찮 / ver.세밀), 배경 장식·선반 동물, 단축키 바꾸기(따로 뜨는 창), 로그아웃
 // 단축키는 화면의 버튼을 대신 눌러 줍니다. (구경 중·세로 보기처럼 버튼이 막혀 있으면 단축키도 막힘)
 // 단축키는 이 기기에만 저장합니다. (KEYS_KEY, 키보드마다 편한 키가 다를 수 있어서)
 // =============================================================
@@ -23,6 +23,7 @@ const KEY_RESERVED = { KeyR: "R은 꾸미기에서 가구 돌리기에 써요." 
 const Settings = (() => {
   const $ = (id) => document.getElementById(id);
   const box = $("settings");
+  const keysBox = $("keys");
   const find = (id) => (typeof byId === "function" ? byId(id) : $(id)); // 방 화면 버튼은 세로 창으로 옮겨져 있을 수 있음
 
   // ---- 단축키 저장 ----
@@ -107,21 +108,38 @@ const Settings = (() => {
     $("set-bg-note").hidden = !away;
     $("pf-deco-select").value = DECO_THEMES.some((t) => t.id === mine.decoTheme) ? mine.decoTheme : DEFAULT_DECO;
     $("pf-pet-select").value = DECO_PETS.some((p) => p.id === mine.decoPet) ? mine.decoPet : DEFAULT_PET;
-    capture = null;
-    $("set-key-msg").textContent = "";
+    // 계정: 로그인했을 때만 (로그아웃 버튼은 cloud.js가 보이고 숨김)
+    $("set-account").hidden = $("login-btn").hidden;
+    $("set-account-name").textContent = $("account-name").textContent;
     renderArt();
-    renderKeys();
     $("profile").hidden = true;
     box.hidden = false;
   }
   function close() {
-    capture = null;
     box.hidden = true;
+  }
+
+  // 단축키 창: 설정 창 대신 뜨고, 닫으면 설정으로 돌아감
+  function openKeys() {
+    capture = null;
+    $("set-key-msg").textContent = "";
+    renderKeys();
+    box.hidden = true;
+    keysBox.hidden = false;
+  }
+  function closeKeys() {
+    capture = null;
+    keysBox.hidden = true;
+    open();
   }
 
   $("settings-btn").addEventListener("click", () => (box.hidden ? open() : close()));
   $("set-close").addEventListener("click", close);
   box.addEventListener("click", (e) => { if (e.target === box) close(); });
+  $("set-keys-open").addEventListener("click", openKeys);
+  $("keys-close").addEventListener("click", closeKeys);
+  keysBox.addEventListener("click", (e) => { if (e.target === keysBox) closeKeys(); });
+  $("login-btn").addEventListener("click", close); // 로그아웃하면 설정 창도 닫음 (로그아웃은 cloud.js)
   $("set-art-simple").addEventListener("click", () => setArt("simple"));
   $("set-art-detail").addEventListener("click", () => setArt("detail"));
   $("set-keys-reset").addEventListener("click", () => {
@@ -138,6 +156,7 @@ const Settings = (() => {
 
   // Esc: 위에 떠 있는 창부터 하나씩 닫기
   const ESC_CLOSE = [
+    ["keys", () => closeKeys()],
     ["settings", () => close()],
     ["attend", () => find("att-close").click()],
     ["profile", () => find("pf-close").click()],
@@ -153,7 +172,7 @@ const Settings = (() => {
 
   function onKey(e) {
     // 새 키 기다리는 중
-    if (capture && !box.hidden) {
+    if (capture && !keysBox.hidden) {
       e.preventDefault();
       if (e.code === "Escape") { capture = null; $("set-key-msg").textContent = ""; renderKeys(); return true; }
       if (e.code === "Backspace" || e.code === "Delete") { assign(null); return true; }
@@ -192,5 +211,5 @@ const Settings = (() => {
     return true;
   }
 
-  return { open, close, onKey, keys: () => Object.assign({}, keys) };
+  return { open, close, openKeys, closeKeys, onKey, keys: () => Object.assign({}, keys) };
 })();
