@@ -244,6 +244,7 @@ const Friends = (() => {
       city: (save.profile && save.profile.city) || null,
       look: save.look,
       pet: save.pet,
+      pets: typeof petsWith === "function" ? petsWith() : save.pet ? [save.pet] : [], // 함께하는 반려동물 전부
       roomId: room.id,
       layout: save.layouts[room.id] || room.layout,
       styles: save.roomStyles[room.id] || {},

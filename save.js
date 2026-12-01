@@ -33,7 +33,8 @@ const Save = {
       look: {},               // 캐릭터 모습 (성별, 머리, 눈, 표정, 옷 등)
       outfits: [],            // 산 옷 (상의·하의)
       pets: [],               // 데려온 반려동물
-      pet: null,              // 함께 있는 반려동물
+      pet: null,              // 함께 있는 반려동물 (첫째 아이, 예전 버전용)
+      petsWith: [],           // 함께 있는 반려동물 전부 (여러 마리)
       profile: { name: "", city: null }, // 캐릭터 이름, 사는 곳 (실제 날씨용)
       decoTheme: "basic",     // 배경 장식 (side-deco.js의 DECO_THEMES)
       decoPet: "cat",         // 선반에서 자는 동물 (side-deco.js의 DECO_PETS)

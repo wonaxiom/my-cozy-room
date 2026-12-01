@@ -861,7 +861,7 @@ function setRoom(id) {
   save.roomId = room.id;
   Save.save(save, { auto: !moved });
   placeHeroInRoom();
-  placePet();
+  syncPets(true);
   for (const w of walkers.values()) placeWalker(w);
   updateLock();
 }
@@ -3657,23 +3657,61 @@ function outlineBox(x, y, z, w, d, h) {
 }
 
 // ---- 반려동물 ----------------------------------------------------
-const pet = { x: 20, y: 50, z: 0, dir: 1, mode: "idle", timer: 1, target: null, walkT: 0, heartT: 0, jumpT: 0, on: null, act: null, hop: null };
+// 가진 반려동물 중 여러 마리가 함께 지낼 수 있음 (save.petsWith: 함께하는 반려동물 id 목록)
+// 마리마다 상태(위치, 하는 일)를 따로 두고, 아래 함수들은 지금 다루는 한 마리(pet)를 기준으로 동작합니다.
+// 업데이트·그리기·클릭은 eachPet()으로 한 마리씩 pet을 바꿔 가며 부릅니다.
+const newPetState = (id) => ({ id, x: 20, y: 50, z: 0, dir: 1, mode: "idle", timer: 1, target: null, walkT: 0, heartT: 0, jumpT: 0, on: null, act: null, hop: null, lastWalkT: 0, movingNow: false });
+let petStates = []; // 지금 방에 있는 반려동물들
+let pet = newPetState(null); // 지금 다루는 한 마리
 const PET_HOP = 0.45; // 가구 위로 뛰어오르거나 내려오는 시간 (초)
 const PET_SPEED = 10;
 
+// 함께하는 반려동물 id 목록 (예전 저장은 save.pet 한 마리)
+function petsWith(s = save) {
+  // 예전 저장: petsWith가 없거나(기본값 빈 목록) 비어 있는데 save.pet이 있으면 그 한 마리
+  if (!Array.isArray(s.petsWith) || (!s.petsWith.length && s.pet)) s.petsWith = s.pet ? [s.pet] : [];
+  return s.petsWith.filter((id) => PETS.some((p) => p.id === id));
+}
+
+// 함께하는 목록에 맞춰 상태를 맞춤 (새로 온 아이는 빈자리에, 빠진 아이는 지움)
+function syncPets(replace = false) {
+  const ids = petsWith();
+  const keep = replace ? [] : petStates.filter((p) => ids.includes(p.id));
+  petStates = ids.map((id) => keep.find((p) => p.id === id) || newPetState(id));
+  eachPet(() => { if (replace || !keep.includes(pet)) placePet(); });
+}
+
+// 반려동물마다 fn을 부름 (그동안 pet이 그 아이를 가리킴). fn이 true를 돌려주면 멈춤
+function eachPet(fn, list = petStates) {
+  const prev = pet;
+  let stop = false;
+  for (const p of list) {
+    pet = p;
+    if (fn(p)) { stop = true; break; }
+  }
+  if (!stop) pet = prev;
+  return stop;
+}
+
 function petDef() {
-  return PETS.find((p) => p.id === save.pet) || null;
+  return PETS.find((p) => p.id === pet.id) || null;
 }
 
 function petVisible() {
   return !!petDef() && ownsRoom();
 }
 
+// 다른 반려동물이 쓰고 있는 가구인지 (한 가구에 한 마리씩)
+function petBusyWith(item) {
+  return petStates.some((o) => o !== pet && (o.on === item || (o.act && o.act.item === item)));
+}
+
 function placePet() {
   for (let i = 0; i < 200; i++) {
     const x = 6 + Math.random() * (RW() - 12);
     const y = 6 + Math.random() * (RD() - 12);
-    if (isFree(x, y) && Math.hypot(x - hero.x, y - hero.y) > 6) { pet.x = x; pet.y = y; break; }
+    const near = petStates.some((o) => o !== pet && o.id && Math.hypot(x - o.x, y - o.y) < 5);
+    if (isFree(x, y) && Math.hypot(x - hero.x, y - hero.y) > 6 && (!near || i > 150)) { pet.x = x; pet.y = y; break; }
   }
   pet.mode = "idle";
   pet.timer = 1;
@@ -3701,7 +3739,7 @@ function petTarget() {
 // 쓸 수 있는 반려동물 가구 (캣타워는 고양이만)
 function petFurniture(use) {
   const kind = petDef() && petDef().kind;
-  return items.filter((i) => i.petUse === use && i.z === 0 && (!i.petKind || i.petKind === kind));
+  return items.filter((i) => i.petUse === use && i.z === 0 && (!i.petKind || i.petKind === kind) && !petBusyWith(i));
 }
 const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -3931,11 +3969,10 @@ function petArtFrame() {
   return "sit";
 }
 
-// 공놀이 중 쫓아가는 중인지 (걷는 그림)
-let petLastWalkT = 0, petMovingNow = false;
+// 공놀이 중 쫓아가는 중인지 (걷는 그림). 마리마다 따로 기억
 function petMoving() {
-  if (pet.walkT !== petLastWalkT) { petLastWalkT = pet.walkT; petMovingNow = true; } else petMovingNow = false;
-  return petMovingNow;
+  if (pet.walkT !== pet.lastWalkT) { pet.lastWalkT = pet.walkT; pet.movingNow = true; } else pet.movingNow = false;
+  return pet.movingNow;
 }
 
 const usePetArt = () => artStyle === "detail" && typeof PET_ART !== "undefined";
@@ -4145,7 +4182,7 @@ function drawObjects() {
     drawOrder.push(item);
     if (item.sleep) drawSleeper();
     if (hero.seat === item && ownsRoom()) drawHero(); // 방석 위에 앉은 캐릭터
-    if (pet.on === item && petVisible()) drawPet();   // 침대·캣타워 위의 반려동물
+    eachPet((p) => { if (p.on === item && petVisible()) drawPet(); }); // 침대·캣타워 위의 반려동물
     // 이 가구 위에 올린 물건 (뒤쪽부터)
     const tops = shown.filter((o) => baseOf.get(o) === item)
       .sort((a, b) => (footprint(a).x + footprint(a).y) - (footprint(b).x + footprint(b).y));
@@ -4162,9 +4199,11 @@ function drawObjects() {
     if (walkerVisible(w)) list.push({ fp: { x: w.x - 1.5, y: w.y - 1.5, w: 3, d: 3 }, draw: () => drawPerson(w, w.look) });
   }
   // 반려동물: 가구 위에 올라가 있으면 그 가구를 그린 다음 바로 그림
-  if (petVisible() && !(pet.on && objects.includes(pet.on) && !lifted.includes(pet.on))) {
-    list.push({ fp: { x: pet.x - 1, y: pet.y - 1, w: 2, d: 2 }, draw: drawPet });
-  }
+  eachPet((p) => {
+    if (petVisible() && !(p.on && objects.includes(p.on) && !lifted.includes(p.on))) {
+      list.push({ fp: { x: p.x - 1, y: p.y - 1, w: 2, d: 2 }, draw: () => eachPet(drawPet, [p]) });
+    }
+  });
 
   const behind = (a, b) => a.x + a.w <= b.x || a.y + a.d <= b.y;
   const rest = list.slice();
@@ -4347,12 +4386,13 @@ function drawEffects() {
       ctx.globalAlpha = 1;
     }
   }
-  if (petVisible() && pet.heartT > 0) {
+  eachPet(() => {
+    if (!petVisible() || pet.heartT <= 0) return;
     const p = petScreen();
     ctx.globalAlpha = Math.min(1, pet.heartT * 2);
     drawSprite(EFFECTS.heart, p.x - 2, Math.round(p.y - 14 - (1.2 - pet.heartT) * 6), { H: "heart" }, false, true);
     ctx.globalAlpha = 1;
-  }
+  });
   if (hero.heartT > 0) {
     const p = heroScreen();
     const rise = (1.2 - hero.heartT) * 6;
@@ -4409,12 +4449,14 @@ view.addEventListener("click", (e) => {
     guest.jumpT = 0.35;
     return;
   }
-  if (petVisible() && inside(p, petBounds())) {
+  const petsFront = petStates.slice().sort((a, b) => (b.x + b.y) - (a.x + a.y)); // 앞에 있는 아이부터
+  if (eachPet(() => {
+    if (!petVisible() || !inside(p, petBounds())) return false;
     pet.heartT = 1.2;
     pet.jumpT = 0.3;
     if (pet.mode === "sleep") { pet.mode = "idle"; pet.timer = 2; } // 쓰다듬으면 깸
-    return;
-  }
+    return true;
+  }, petsFront)) return;
   if (hero.mode !== "sleep" && inside(p, heroBounds())) {
     hero.heartT = 1.2;
     hero.jumpT = 0.35;
@@ -4444,7 +4486,7 @@ view.addEventListener("pointermove", (e) => {
     view.style.cursor = drag ? "grabbing" : hoverItem ? "grab" : "default";
     return;
   }
-  const hit = (hero.mode !== "sleep" && inside(p, heroBounds())) || (petVisible() && inside(p, petBounds()))
+  const hit = (hero.mode !== "sleep" && inside(p, heroBounds())) || petStates.some((o) => eachPet(() => petVisible() && inside(p, petBounds()), [o]))
     || (guestVisible() && inside(p, guestBounds())) || (!visiting && (lampItem(p) || curtainAt(p)));
   view.style.cursor = hit ? "pointer" : "default";
 });
@@ -5494,29 +5536,37 @@ function renderLook() {
   }
 }
 
+// 함께하기 / 쉬게 하기 (여러 마리가 함께 지낼 수 있음)
+function setPetWith(id, on) {
+  const list = petsWith().filter((x) => x !== id);
+  if (on) list.push(id);
+  save.petsWith = list;
+  save.pet = list[0] || null; // 예전 버전·친구 화면용 (첫째 아이)
+  Save.save(save);
+  syncPets();
+}
+
 // 친구 탭: 반려동물
 function renderPets() {
   for (const pd of PETS) {
     const owned = save.pets.includes(pd.id);
-    const on = save.pet === pd.id;
+    const on = petsWith().includes(pd.id);
     let btn;
     if (!owned) {
       btn = makeButton("데려오기", () => confirmBuy(pd.name, pd.price, makePetPreview(pd), () => {
         if (save.coins < pd.price) return;
         save.coins -= pd.price;
         save.pets.push(pd.id);
-        save.pet = pd.id;
-        Save.save(save);
+        setPetWith(pd.id, true);
         updateCoins();
-        placePet();
         renderShop();
         toast(`${pd.name}${(pd.name.charCodeAt(pd.name.length - 1) - 0xac00) % 28 ? "이" : "가"} 함께하게 됐어요. 클릭하면 반가워해요.`);
       }, "데려올까요?"));
       btn.dataset.price = pd.price;
     } else if (on) {
-      btn = makeButton("쉬게 하기", () => { save.pet = null; Save.save(save); renderShop(); });
+      btn = makeButton("쉬게 하기", () => { setPetWith(pd.id, false); renderShop(); });
     } else {
-      btn = makeButton("함께하기", () => { save.pet = pd.id; Save.save(save); placePet(); renderShop(); });
+      btn = makeButton("함께하기", () => { setPetWith(pd.id, true); renderShop(); });
     }
     const meta = owned ? (on ? "<span>함께하는 중</span>" : "<span>보유</span>") : priceHtml(pd.price);
     shopList.append(makeCard(makePetPreview(pd), pd.name, meta, btn));
@@ -5855,7 +5905,8 @@ function visitSave(snap) {
     lampOn: snap.lampOn !== false,
     look: snap.look || {},
     pet: snap.pet || null,
-    pets: snap.pet ? [snap.pet] : [],
+    pets: Array.isArray(snap.pets) ? snap.pets : snap.pet ? [snap.pet] : [],
+    petsWith: Array.isArray(snap.pets) ? snap.pets : snap.pet ? [snap.pet] : [],
     profile: { name: snap.name || "", city: snap.city || null },
     timer: snap.timer || { length: 25, mode: null, endAt: 0, remain: 0 },
     profileDone: true,
@@ -6091,7 +6142,7 @@ function tick(dt) {
   const phase = phaseOf(h);
 
   updateHero(dt, h);
-  updatePet(dt, h);
+  eachPet(() => updatePet(dt, h));
   updateGuest(dt);
   updateWalkers(dt);
 
