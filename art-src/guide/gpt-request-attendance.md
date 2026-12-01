@@ -7,9 +7,9 @@ GPT 프로젝트 지침([gpt-project-instructions.md](gpt-project-instructions.m
 
 | 순서 | 이름 | 쓰는 곳 | 첨부 그림 | 상태 |
 |---|---|---|---|---|
-| 1 | 눈 결정 무드등 | 12월 이달의 가구 (기본 색 + 개근 색) | `light-ref.png` | 그림 대기 |
-| 2 | 통나무 집 (방 샘플) | 출석 상점 특별 방 | `studio-ref.png` | 그림 대기 |
-| 3 | 통나무 집 창문 | 통나무 집에 붙은 창문 | `studio-ref.png`, 받은 요청 2 그림 | 그림 대기 |
+| 1 | 눈 결정 무드등 | 12월 이달의 가구 (기본 색 + 개근 색) | `light-ref.png` | 완료 |
+| 2 | 통나무 집 (방 샘플) | 출석 상점 특별 방 | `studio-ref.png` | 완료 (샘플을 보고 코드로 그림) |
+| 3 | 통나무 집 창문 | 통나무 집에 붙은 창문 | `studio-ref.png`, 받은 요청 2 그림 | 완료 (그림을 보고 코드로 그림) |
 
 ## 공통 기준
 
@@ -37,6 +37,9 @@ GPT 프로젝트 지침([gpt-project-instructions.md](gpt-project-instructions.m
 - 배경은 진짜 투명 (체크무늬를 그려 넣지 않기)
 ```
 
+> 넣었습니다 (2026-12-01). 원본 `art-src/attendance/gpt-snowlamp.webp`, 정리 `art-src/tools/attendance_proc.py`. ver.세밀 22 × 27픽셀.
+> 하늘색 무드등은 빛도 푸른색(`light.color`)으로 비춥니다.
+
 받으면 `art-src/attendance/`에 원본을 두고, 잘라서 `img/furn/`에 넣습니다.
 
 - 1·2번은 20개 보상(`snowLamp`, `snowLamp-off`), 3·4번은 개근 보상(`snowLampGold`, `snowLampGold-off`)입니다.
@@ -61,6 +64,11 @@ GPT 프로젝트 지침([gpt-project-instructions.md](gpt-project-instructions.m
 ```
 
 > 받은 샘플을 보고 벽 무늬(`logs`), 바닥 무늬, 창문 모양을 코드로 만듭니다. 샘플이 원룸과 크기·기울기가 다르면 무늬와 색만 참고합니다.
+>
+> 넣었습니다 (2026-12-01). 원본 `art-src/attendance/gpt-cabin-sample.webp`. 창문(요청 3)은 대화로 받은 그림을 보고 `drawCabinWindow`로 그렸습니다. (양옆 굵은 기둥, 길게 나온 위 들보, 가는 십자 창살)
+> - 벽: `game.js`의 `drawLogWall` (통나무 굵기 6칸, 아래 그늘·위 빛·나뭇결·틈, 안쪽 모서리에 나이테 단면). ver.하찮은 가는 줄이 점선이 되어 굵은 띠로만 그림
+> - 바닥: `rooms.js`의 꿀색 판자(`honeyPlank`, 무늬 `planks`)
+> - GPT 샘플은 실내 창턱에도 눈을 그렸지만, 게임에서는 유리 너머 바깥에만 눈을 둠 (12~2월, 눈 오는 날)
 
 ## 요청 3. 통나무 집 창문
 
@@ -81,4 +89,4 @@ GPT 프로젝트 지침([gpt-project-instructions.md](gpt-project-instructions.m
 ## 그림을 받은 뒤 할 일
 
 - **눈 결정 무드등:** 위 요청 1 아래에 적은 대로 넣습니다. 그림이 들어가면 달력의 "?"가 무드등 그림으로 바뀌고, 이미 20개를 모은 사람은 다음 접속 때 보관함으로 받습니다.
-- **통나무 집:** 원룸 모양(`shape: "box"`)으로 `rooms.js`의 `ROOMS`에 넣고, 통나무 벽(`logs`)과 나무 창문(`cabin`)을 코드로 그립니다. 상점이 아니라 출석 상점에서 도장 포인트(80점)로 엽니다. 출석 상점 화면은 이때 함께 만듭니다.
+- **통나무 집:** 원룸 모양(`shape: "box"`)으로 `rooms.js`의 `ROOMS`에 넣고, 통나무 벽(`logs`)과 나무 창문(`cabin`)을 코드로 그렸습니다. 상점이 아니라 출석 상점에서 도장 포인트(80점)로 엽니다.

@@ -772,8 +772,10 @@ function drawDecor(item) {
   if (item.style === "curtain") Object.assign(win, { y1: a0 + 5, y2: a0 + 29, z1: z0 + 3, z2: z0 + 23 });
   else if (item.style === "shoji") Object.assign(win, { y1: a0 + 1, y2: a0 + 33, z1: z0 + 2, z2: z0 + 26 });
   else if (item.style === "round") Object.assign(win, { cy: a0 + 11, cz: z0 + 11, r: 9 });
+  else if (item.style === "cabin") Object.assign(win, { y1: a0 + 3, y2: a0 + 27, z1: z0 + 4, z2: z0 + 22 });
   else Object.assign(win, { y1: a0 + 1, y2: a0 + 13, z1: z0 + 2, z2: z0 + 16 });
   if (item.style === "round") drawRoundWindow(win, currentPhase);
+  else if (item.style === "cabin") drawCabinWindow(win, currentPhase);
   else if (item.style === "shoji") drawShojiWindow(win, currentPhase);
   else if (item.style === "train") drawTrainWindow(win, currentPhase);
   else drawCurtainWindow(win, currentPhase);
@@ -963,7 +965,7 @@ function ownsStyle(style) {
 
 // ---- 방 잠금 -----------------------------------------------------
 function ownsRoom(r = room) {
-  return !r.price || save.ownedRooms.includes(r.id);
+  return (!r.price && !r.points) || save.ownedRooms.includes(r.id);
 }
 
 const lockEl = byId("locked");
@@ -974,15 +976,22 @@ function updateLock() {
   if (locked) {
     if (editing) setEditing(false);
     byId("lock-name").textContent = room.name;
-    byId("lock-price").textContent = `${room.price.toLocaleString()}코인으로 열 수 있어요`;
     const btn = byId("lock-buy");
+    if (room.points) {
+      // 출석 상점에서 도장 포인트로 여는 방
+      byId("lock-price").textContent = `출석 상점에서 도장 포인트 ${room.points}점으로 열 수 있어요`;
+      btn.disabled = false;
+      btn.textContent = "출석 상점";
+      return;
+    }
+    byId("lock-price").textContent = `${room.price.toLocaleString()}코인으로 열 수 있어요`;
     btn.disabled = save.coins < room.price;
     btn.textContent = save.coins < room.price ? "코인 부족" : "열기";
   }
 }
 
 function buyRoom(r) {
-  if (ownsRoom(r) || save.coins < r.price) return;
+  if (ownsRoom(r) || r.points || save.coins < r.price) return;
   save.coins -= r.price;
   save.ownedRooms.push(r.id);
   Save.save(save);
@@ -994,7 +1003,7 @@ function buyRoom(r) {
 // 같은 방 개수 (원래 방 포함)와 다음에 살 추가 방 id (더 못 사면 null)
 const roomCopyCount = (base) => (ownsRoom(base) ? 1 : 0) + save.ownedRooms.filter((id) => id.startsWith(base.id + "~")).length;
 function nextCopyId(base) {
-  if (!ownsRoom(base)) return null;
+  if (!ownsRoom(base) || base.points) return null; // 출석 상점 방은 하나만
   for (let n = 2; n <= ROOM_COPY_MAX; n++) if (!save.ownedRooms.includes(`${base.id}~${n}`)) return `${base.id}~${n}`;
   return null;
 }
@@ -1329,10 +1338,54 @@ function drawWallPattern() {
         for (let a = 0; a < len; a += 0.5) if (z < top(a)) dot(...pt(a, z), "wallDot");
         for (let a = row % 2 ? 4 : 0; a < len; a += 8) if (z < top(a)) line(pt(a, z - 4), pt(a, z), "wallDot");
       }
+    } else if (pattern === "logs") {
+      drawLogWall(wall, len, top(len / 2));
     }
-    if (pattern !== "panel") surfaceRect(wall, 0, len, 0, 3, "baseboard");
+    if (pattern !== "panel" && pattern !== "logs") surfaceRect(wall, 0, len, 0, 3, "baseboard");
   }
   if (room.shape === "train") drawTrainDoor();
+}
+
+// 통나무 벽 (네모난 방용): 가로로 쌓은 둥근 통나무, 통나무 사이 틈, 안쪽 모서리에 통나무 끝(나이테)
+const LOG_H = 6; // 통나무 하나의 굵기
+function drawLogWall(wall, len, zTop) {
+  const base = colorOf(wall === "left" ? "wallLeft" : "wallRight");
+  const gap = colorOf("wallDot");
+  const light = mixHex(base, "#ffe2b8", 0.28), shade = mixHex(base, gap, 0.35), grain = mixHex(base, gap, 0.2);
+  if (artStyle !== "detail") {
+    // ver.하찮: 1칸 단위라 굵은 띠로만 (가는 줄과 나뭇결은 점선처럼 보임)
+    for (let z0 = 0; z0 < zTop; z0 += LOG_H) {
+      surfaceRect(wall, 0, len, z0, z0 + 2, shade);
+      surfaceRect(wall, 0, len, z0, z0 + 1, gap);
+      if (z0 + 4 < zTop) surfaceRect(wall, 0, len, z0 + 3, Math.min(zTop, z0 + 5), light);
+    }
+    return;
+  }
+  for (let z0 = 0, row = 0; z0 < zTop; z0 += LOG_H, row++) {
+    const z1 = Math.min(zTop, z0 + LOG_H);
+    surfaceRect(wall, 0, len, z0, Math.min(z1, z0 + 1.67), shade);              // 아래쪽 그늘 (둥근 통나무 밑면)
+    if (z0 + 3.67 < z1) surfaceRect(wall, 0, len, z0 + 3.67, Math.min(z1, z0 + 5), light); // 위쪽 빛
+    for (let a = 3 + ((row * 7) % 11); a < len - 2; a += 13) {
+      if (z0 + 3 < z1) surfaceRect(wall, a, a + 3, z0 + 2.67, z0 + 3, grain);   // 나뭇결
+    }
+    surfaceRect(wall, 0, len, z0, z0 + 0.67, gap);                               // 통나무 사이 틈
+  }
+  // 오른쪽 벽 통나무의 끝이 왼쪽 벽 안쪽 모서리에 보임
+  if (wall === "left") for (let z0 = 0; z0 + LOG_H <= zTop + 0.5; z0 += LOG_H) drawLogEnd(wall, 3, z0 + LOG_H / 2 + 0.33, 2.9);
+}
+
+// 통나무 끝 단면: 테두리, 나이테, 가운데
+function drawLogEnd(wall, ca, cz, r) {
+  const step = artStyle === "detail" ? 1 / RES : 1;
+  const rings = [[r, colorOf("wallDot")], [r - 0.67, "#e2ab6a"], [r * 0.62, "#c98a4e"], [r * 0.62 - 0.67, "#e9b97c"], [0.67, "#b8783f"]];
+  for (const [rr, color] of rings) {
+    for (let z = cz - rr; z < cz + rr; z += step) {
+      const dz = z + step / 2 - cz;
+      if (Math.abs(dz) >= rr) continue;
+      const w = Math.sqrt(rr * rr - dz * dz);
+      surfaceRect(wall, ca - w, ca + w, z, z + step, color);
+    }
+  }
 }
 
 function drawFloorPattern() {
@@ -1378,6 +1431,13 @@ function drawFloorPattern() {
       for (let y = 0; y < d; y += 8) {
         if ((x + y) / 8 % 2) quad([x, y, 0], [x + 8, y, 0], [x + 8, y + 8, 0], [x, y + 8, 0], "floorLine");
       }
+    }
+  } else if (pattern === "planks") {
+    // 넓은 판자: 이음매 없이 길게, 판자마다 옅은 나뭇결
+    const light = mixHex(colorOf("floor"), "#ffffff", 0.12);
+    for (let y = 9, row = 0; y < d; y += 9, row++) {
+      line([0, y, 0], [w, y, 0], "floorLine");
+      for (let x = 4 + ((row * 11) % 17); x < w - 4; x += 19) line([x, y - 5, 0], [x + 6, y - 5, 0], light);
     }
   } else if (pattern === "carpet") {
     // 카펫 결
@@ -1586,8 +1646,55 @@ function drawWindow(phase) {
     if (win.style === "round") drawRoundWindow(win, phase);
     else if (win.style === "shoji") drawShojiWindow(win, phase);
     else if (win.style === "train") drawTrainWindow(win, phase);
+    else if (win.style === "cabin") drawCabinWindow(win, phase);
     else drawCurtainWindow(win, phase);
   }
+}
+
+// 통나무 집 창문 (GPT 창문 그림 기준): 양옆 굵은 기둥, 기둥보다 길게 나온 위 들보, 가는 십자 창살, 아래 창턱.
+// 겨울(12~2월)이나 눈 오는 날은 유리 너머 바깥에 눈이 쌓여 보임 (실내 창턱에는 눈이 없음)
+// 가는 줄은 비스듬한 벽에서 점선이 되므로 테두리와 빛은 2/3칸 이상으로 그림
+function drawCabinWindow(win, phase) {
+  const { y1, y2, z1, z2, wall } = win;
+  const mid = (y1 + y2) / 2, midZ = (z1 + z2) / 2;
+  const frame = colorOf("windowFrame");
+  const dark = mixHex(frame, "#000000", 0.38), light = mixHex(frame, "#ffffff", 0.24);
+  const night = phase === "night";
+  const e = artStyle === "detail" ? 0.67 : 1, h = artStyle === "detail" ? 0.33 : 0.5; // ver.하찮은 1칸 단위라 굵게
+
+  // 유리 너머 하늘과 바깥 눈
+  const sky = { wall, sy1: y1, sy2: y2, sz1: z1, sz2: z2 };
+  drawSky(sky, phase, y1, y2, z1, z2);
+  const m = new Date().getMonth();
+  if (m === 11 || m <= 1 || weather === "snow") {
+    const snow = night ? "#8e98ad" : "#f2f6fa", snowShade = night ? "#6f7a90" : "#d3dde8";
+    surfaceRect(wall, y1, y2, z1, z1 + 2, snow);
+    for (let a = y1 + 1; a < y2 - 1; a += 5) surfaceRect(wall, a, a + 3, z1 + 2, z1 + 2.67, snow); // 쌓인 눈 둔덕
+    surfaceRect(wall, y1, y2, z1, z1 + 0.67, snowShade);
+  }
+  surfaceRect(wall, y1, y2, z2 - 0.67, z2, "rgba(40, 25, 15, 0.3)"); // 들보 아래 그늘
+
+  // 가는 십자 창살
+  surfaceRect(wall, mid - h, mid + h, z1, z2, frame);
+  surfaceRect(wall, y1, y2, midZ - (artStyle === "detail" ? h : 1), midZ + (artStyle === "detail" ? h : 1), frame);
+
+  // 양옆 기둥 (바깥 테두리 + 세로 빛 한 줄)
+  for (const [p1, p2] of [[y1 - 2.67, y1], [y2, y2 + 2.67]]) {
+    surfaceRect(wall, p1, p2, z1 - 2, z2, dark);
+    surfaceRect(wall, p1 + e, p2 - e, z1 - 2, z2, frame);
+    if (artStyle === "detail") surfaceRect(wall, p1 + e, p1 + 2 * e, z1 - 2, z2, light);
+  }
+
+  // 위 들보: 기둥보다 양쪽으로 길게
+  if (artStyle !== "detail") {
+    surfaceRect(wall, y1 - 4, y2 + 4, z2, z2 + 3, frame); // ver.하찮은 테두리 없이 (가는 테두리는 점선이 됨)
+  } else {
+    surfaceRect(wall, y1 - 4, y2 + 4, z2, z2 + 3, dark);
+    surfaceRect(wall, y1 - 4 + e, y2 + 4 - e, z2 + e, z2 + 3 - e, frame);
+    surfaceRect(wall, y1 - 4 + e, y2 + 4 - e, z2 + 3 - 2 * e, z2 + 3 - e, light);
+  }
+
+  windowSill(win, 3);
 }
 
 function drawCurtainWindow(win, phase) {
@@ -1970,9 +2077,10 @@ function drawLighting(phase) {
   }
   for (const f of lights) {
     const p = lightPos(f), r = f.light.radius * WS;
+    const c = f.light.color || "255, 190, 110"; // 빛 색 (기본은 따뜻한 주황, 가구마다 light.color로 바꿈)
     const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-    g.addColorStop(0, `rgba(255, 190, 110, ${dark > 0 ? 0.25 : 0.1})`);
-    g.addColorStop(1, "rgba(255, 190, 110, 0)");
+    g.addColorStop(0, `rgba(${c}, ${dark > 0 ? 0.25 : 0.1})`);
+    g.addColorStop(1, `rgba(${c}, 0)`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
@@ -5169,7 +5277,9 @@ function renderRooms() {
   const list = roomList(save.ownedRooms);
   list.forEach((r, i) => {
     let btn;
-    if (!ownsRoom(r)) {
+    if (!ownsRoom(r) && r.points) {
+      btn = makeButton("출석 상점", () => { closeShop(); if (typeof Attendance !== "undefined") Attendance.openShop(); });
+    } else if (!ownsRoom(r)) {
       btn = makeButton("구매", () => confirmBuy(r.name, r.price, makeRoomPreview(r), () => { buyRoom(r); renderShop(); }, "열까요?"));
       btn.dataset.price = r.price;
     } else if (r.id === room.id) {
@@ -5177,7 +5287,7 @@ function renderRooms() {
     } else {
       btn = makeButton("가 보기", () => { setRoom(r.id); renderShop(); });
     }
-    const meta = !ownsRoom(r) ? priceHtml(r.price) : r.base ? "<span>추가 방</span>" : r.price ? "<span>보유</span>" : "<span>기본</span>";
+    const meta = !ownsRoom(r) ? (r.points ? `<span>도장 포인트 ${r.points}점</span>` : priceHtml(r.price)) : r.base ? "<span>추가 방</span>" : r.price ? "<span>보유</span>" : "<span>기본</span>";
     const renamed = roomLabel(r) !== r.name ? `<span>${r.name}</span>` : ""; // 이름을 바꿨으면 원래 이름도
     shopList.append(makeCard(makeRoomPreview(r), roomLabel(r), renamed + meta, btn));
 
@@ -5569,6 +5679,7 @@ function buy(id) {
 shopBtn.addEventListener("click", () => (shopEl.hidden ? openShop() : closeShop()));
 byId("lock-buy").addEventListener("click", () => {
   const r = room;
+  if (r.points) { if (typeof Attendance !== "undefined") Attendance.openShop(); return; }
   confirmBuy(r.name, r.price, makeRoomPreview(r), () => buyRoom(r), "열까요?");
 });
 byId("shop-close").addEventListener("click", closeShop);

@@ -1253,6 +1253,11 @@ const FURNITURE = {
     category: "prop", price: 100,
     parts: [[0, 0, 0, 22, 1, 22, "windowFrame"]],
   },
+  windowCabin: {
+    name: "통나무 집 창문", type: "wall", decor: "window", style: "cabin",
+    category: "prop", reward: "attendance", // 통나무 집에 붙어 있음 (상점에서 팔지 않음)
+    parts: [[0, 0, 0, 30, 1, 26, "windowFrame"]],
+  },
   windowTrain: {
     name: "기차 창", type: "wall", decor: "window", style: "train",
     category: "prop", price: 100,
@@ -1375,6 +1380,9 @@ Object.assign(FURNITURE, {
   yellowFlower: { name: "노란 꽃병", category: "prop", price: 35, size: [4, 4, 8], image: "img/furn/yellowFlower.png", imageSimple: "img/furn/s/yellowFlower.png", hires: true, small: true, use: "water" },
   pinkFlower: { name: "분홍 꽃병", category: "prop", price: 35, size: [4, 4, 8], image: "img/furn/pinkFlower.png", imageSimple: "img/furn/s/pinkFlower.png", hires: true, small: true, use: "water" },
   diffuser: { name: "디퓨저", category: "prop", price: 30, size: [3, 3, 6], image: "img/furn/diffuser.png", imageSimple: "img/furn/s/diffuser.png", hires: true, small: true },
+  // 출석 보상 (상점에서 팔지 않음, price 없음): 12월 이달의 가구. 하늘색은 도장 20개, 금색은 개근(직접 20일)
+  snowLamp: { name: "눈 결정 무드등", category: "prop", reward: "attendance", size: [5, 5, 9], image: "img/furn/snowLamp.png", imageOff: "img/furn/snowLamp-off.png", imageSimple: "img/furn/s/snowLamp.png", imageSimpleOff: "img/furn/s/snowLamp-off.png", hires: true, small: true, light: { x: 2.5, y: 2.5, z: 6, radius: 40, color: "170, 214, 255" }, use: "lamp" },
+  snowLampGold: { name: "금빛 눈 결정 무드등", category: "prop", reward: "attendance", size: [5, 5, 9], image: "img/furn/snowLampGold.png", imageOff: "img/furn/snowLampGold-off.png", imageSimple: "img/furn/s/snowLampGold.png", imageSimpleOff: "img/furn/s/snowLampGold-off.png", hires: true, small: true, light: { x: 2.5, y: 2.5, z: 6, radius: 42 }, use: "lamp" },
   tableLamp: { name: "테이블 램프", category: "prop", price: 60, size: [5, 5, 10], image: "img/furn/tableLamp.png", imageOff: "img/furn/tableLamp-off.png", imageSimple: "img/furn/s/tableLamp.png", imageSimpleOff: "img/furn/s/tableLamp-off.png", hires: true, small: true, light: { x: 2.5, y: 2.5, z: 8, radius: 40 }, use: "lamp" },
   floorLamp: { name: "플로어 램프", category: "prop", price: 80, size: [5, 5, 18], image: "img/furn/floorLamp.png", imageOff: "img/furn/floorLamp-off.png", imageSimple: "img/furn/s/floorLamp.png", imageSimpleOff: "img/furn/s/floorLamp-off.png", hires: true, light: { x: 2.5, y: 2.5, z: 15, radius: 46 }, use: "lamp" },
   moonLamp: { name: "달 무드등", category: "prop", price: 70, size: [5, 5, 8], image: "img/furn/moonLamp.png", imageOff: "img/furn/moonLamp-off.png", imageSimple: "img/furn/s/moonLamp.png", imageSimpleOff: "img/furn/s/moonLamp-off.png", hires: true, small: true, light: { x: 2.5, y: 2.5, z: 5, radius: 36 }, use: "lamp" },

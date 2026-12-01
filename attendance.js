@@ -24,9 +24,15 @@ const ATT_REWARDS = [
 // 이달의 가구 ("YYYY-MM": { item: 20개 보상 가구 id, perfect: 개근 보상(다른 색) 가구 id })
 // null이면 아직 공개 전("?"로 보임). 공개 전에 받은 보상은 공개되는 날 보관함에 들어옵니다.
 const ATT_MONTHLY = {
-  "2026-12": null, // 첫째 주 중 공개: 눈 결정 무드등 (snowLamp, 개근 snowLampGold)
+  "2026-12": { item: "snowLamp", perfect: "snowLampGold" }, // 눈 결정 무드등 (개근은 금색)
 };
 const ATT_SOON = "이달의 가구는 첫째 주 중에 공개돼요. 미리 도장을 모아 두세요!";
+
+// 출석 상점: 도장 포인트로 사는 특별 상품 (값은 서버 함수 attendance_shop_buy의 목록과 같게)
+// kind "room": rooms.js의 방 id (그 방에 points도 같은 값)
+const ATT_SHOP = [
+  { id: "cabin", kind: "room", points: 80, desc: "통나무 벽과 나무 창틀로 된 원룸 모양 방" },
+];
 
 const Attendance = (() => {
   const $ = (id) => document.getElementById(id);
@@ -138,6 +144,7 @@ const Attendance = (() => {
     if (error || !data || away()) return;
     state = data;
     lastDay = data.today;
+    grantOwned();
     const i = info();
     const gained = (data.daily || 0) + applyRewards(data.rewards);
     const gave = grantItems();
@@ -176,15 +183,20 @@ const Attendance = (() => {
     $("att-msg").textContent = "";
     $("att-buy-text").textContent =
       `${i.m}월 ${day}일 출석 도장을 ${price.toLocaleString()}코인에 살까요? (사고 나면 ${(save.coins - price).toLocaleString()}코인)`;
-    buyDay = day;
-    $("att-buy").hidden = false;
-    $("att-buy-yes").focus();
+    ask(() => buy(day));
   }
 
-  let buyDay = 0;
-  function closeBuy() { $("att-buy").hidden = true; buyDay = 0; }
+  // 창 안의 "살까요?" 줄 (결석 도장, 출석 상점 공통)
+  let pending = null;
+  function ask(run) {
+    pending = run;
+    $("att-buy").hidden = false;
+    $("att-buy").scrollIntoView({ block: "nearest" });
+    $("att-buy-yes").focus();
+  }
+  function closeBuy() { $("att-buy").hidden = true; pending = null; }
   $("att-buy-no").addEventListener("click", closeBuy);
-  $("att-buy-yes").addEventListener("click", () => { const d = buyDay; closeBuy(); if (d) buy(d); });
+  $("att-buy-yes").addEventListener("click", () => { const run = pending; closeBuy(); if (run) run(); });
 
   async function buy(day) {
     const client = db();
@@ -215,6 +227,105 @@ const Attendance = (() => {
     renderRow();
   }
 
+  // ---- 출석 상점 ----
+  // 서버에 산 기록(owned)이 있는데 게임에 없으면 넣음 (다른 기기에서 샀거나 저장이 덮였을 때)
+  function grantOwned() {
+    if (!state || away()) return;
+    let changed = false;
+    for (const id of state.owned || []) {
+      const it = ATT_SHOP.find((x) => x.id === id);
+      if (it && it.kind === "room" && !save.ownedRooms.includes(id)) { save.ownedRooms.push(id); changed = true; }
+    }
+    if (!changed) return;
+    Save.save(save);
+    if (typeof updateLock === "function") updateLock();
+  }
+
+  const itemName = (it) => (it.kind === "room" ? (roomById(it.id) || {}).name : it.id);
+
+  function askShop(it) {
+    const i = info();
+    if (away()) return say("내 방으로 돌아가면 살 수 있어요.");
+    if (i.points < it.points) return say(`도장 포인트가 ${it.points - i.points}점 모자라요.`);
+    $("att-msg").textContent = "";
+    $("att-buy-text").textContent =
+      `${withObject(itemName(it))} 도장 포인트 ${it.points}점에 살까요? (사고 나면 ${i.points - it.points}점)`;
+    ask(() => buyShop(it));
+  }
+
+  async function buyShop(it) {
+    const client = db();
+    if (!client || busy || away()) return;
+    busy = true;
+    const { data, error } = await client.rpc("attendance_shop_buy", { p_item: it.id });
+    busy = false;
+    if (error || !data) {
+      const msg = String((error && error.message) || "");
+      say(msg.includes("points") ? "도장 포인트가 모자라요."
+        : msg.includes("already") ? "이미 가지고 있어요."
+        : "사지 못했어요. 잠시 뒤에 다시 해 주세요.");
+      refresh();
+      return;
+    }
+    state = data;
+    grantOwned();
+    renderRow();
+    if (it.kind === "room") {
+      close();
+      setRoom(it.id);
+      notify(`${itemName(it)}이 열렸어요. 상점에서 가구를 사서 꾸며 보세요.`);
+    } else {
+      say(`${withObject(itemName(it))} 샀어요.`);
+      render();
+    }
+  }
+
+  function renderShop() {
+    const i = info();
+    const signed = !!db();
+    const list = $("att-shop-list");
+    list.innerHTML = "";
+    for (const it of ATT_SHOP) {
+      const r = it.kind === "room" ? roomById(it.id) : null;
+      const owned = ((state && state.owned) || []).includes(it.id) || (r && save.ownedRooms.includes(it.id));
+      const card = el("div", "att-shop-card");
+      const pic = el("div", "att-shop-pic");
+      if (r) pic.append(makeRoomPreview(r));
+      const body = el("div", "att-shop-body");
+      body.append(el("strong", "", itemName(it)), el("span", "att-shop-desc", it.desc), el("span", "att-shop-price", `${it.points}점`));
+      let btn;
+      if (owned) {
+        btn = el("button", "", "가 보기");
+        btn.addEventListener("click", () => { close(); setRoom(it.id); });
+      } else {
+        btn = el("button", "primary", "열기");
+        btn.disabled = !signed || away() || i.points < it.points;
+        if (!signed) btn.textContent = "로그인 필요";
+        else if (i.points < it.points) btn.textContent = `${it.points - i.points}점 더`;
+        btn.addEventListener("click", () => askShop(it));
+      }
+      btn.type = "button";
+      body.append(btn);
+      card.append(pic, body);
+      list.append(card);
+    }
+  }
+
+  // 탭 (달력 / 출석 상점)
+  let tab = "cal";
+  function showTab(name) {
+    tab = name;
+    closeBuy();
+    $("att-msg").textContent = "";
+    $("att-cal").hidden = name !== "cal";
+    $("att-shop").hidden = name !== "shop";
+    $("att-tab-cal").classList.toggle("active", name === "cal");
+    $("att-tab-shop").classList.toggle("active", name === "shop");
+    render();
+  }
+  $("att-tab-cal").addEventListener("click", () => showTab("cal"));
+  $("att-tab-shop").addEventListener("click", () => showTab("shop"));
+
   // 보기만 (친구 방 구경 중이거나 창을 열 때 최신으로)
   async function refresh() {
     const client = db();
@@ -222,6 +333,7 @@ const Attendance = (() => {
     const { data, error } = await client.rpc("attendance_state");
     if (error || !data) return;
     state = data;
+    grantOwned();
     if (!box.hidden) render();
     renderRow();
   }
@@ -255,7 +367,7 @@ const Attendance = (() => {
       if (missed) cell.type = "button";
       if (d === i.d) cell.classList.add("today");
       if (d > i.d) cell.classList.add("future");
-      if (has) cell.classList.add(isBought ? "bought" : i.gold ? "stamp gold" : "stamp");
+      if (has) cell.classList.add(...(isBought ? ["bought"] : i.gold ? ["stamp", "gold"] : ["stamp"]));
       if (missed) {
         cell.classList.add("missed");
         cell.title = nextPrice ? `결석 도장 사기 (${nextPrice.toLocaleString()}코인)` : `이번 달은 ${ATT_BUY_MAX}번 모두 샀어요`;
@@ -276,7 +388,8 @@ const Attendance = (() => {
     if (!signed) note.textContent = "로그인하면 출석 도장을 모을 수 있어요.";
     else {
       const parts = [hint(i)];
-      if (i.bought < ATT_BUY_MAX && i.d > 1) parts.push(`지난 빈칸을 누르면 결석 도장을 살 수 있어요. (다음 값 ${nextPrice.toLocaleString()}코인, 이번 달 ${ATT_BUY_MAX - i.bought}번 남음)`);
+      const missed = i.d - 1 - [...i.stamped.keys()].filter((d) => d < i.d).length;
+      if (i.bought < ATT_BUY_MAX && missed > 0) parts.push(`지난 빈칸을 누르면 결석 도장을 살 수 있어요. (다음 값 ${nextPrice.toLocaleString()}코인, 이번 달 ${ATT_BUY_MAX - i.bought}번 남음)`);
       note.textContent = parts.filter(Boolean).join(" ");
     }
 
@@ -300,7 +413,17 @@ const Attendance = (() => {
     const pic = $("att-item-pic");
     pic.innerHTML = "";
     if (cfg && FURNITURE[cfg.item]) {
-      pic.append(makePreview(cfg.item));
+      // 그림 파일을 2배로 (기본 색 + 개근 색)
+      for (const id of [cfg.item, cfg.perfect]) {
+        const f = FURNITURE[id];
+        if (!f || !f.image) continue;
+        const img = el("img");
+        img.src = f.image;
+        img.alt = furnName(id);
+        img.title = furnName(id);
+        img.addEventListener("load", () => { img.style.width = img.naturalWidth * 2 + "px"; }, { once: true });
+        pic.append(img);
+      }
       $("att-item-name").textContent = furnName(cfg.item);
       $("att-item-text").textContent = `도장 ${ATT_TARGET}개를 모으면 받아요. 직접 ${ATT_TARGET}일을 오면 다른 색도 받아요.`;
     } else {
@@ -309,13 +432,13 @@ const Attendance = (() => {
       $("att-item-text").textContent = ATT_SOON;
     }
 
-    // 도장 포인트
+    // 도장 포인트, 출석 상점
     $("att-points").textContent = signed ? `${i.points}점` : "-";
+    if (tab === "shop") renderShop();
   }
 
-  function open() {
-    $("att-msg").textContent = "";
-    render();
+  function open(which = "cal") {
+    showTab(which);
     $("profile").hidden = true;
     box.hidden = false;
     if (db() && !state) refresh();
@@ -337,7 +460,7 @@ const Attendance = (() => {
   }
 
   $("att-close").addEventListener("click", close);
-  $("pf-att-btn").addEventListener("click", open);
+  $("pf-att-btn").addEventListener("click", () => open());
   box.addEventListener("click", (e) => { if (e.target === box) close(); });
   $("profile-btn").addEventListener("click", () => { renderRow(); if (db() && !state) refresh(); });
 
@@ -347,5 +470,5 @@ const Attendance = (() => {
     if (document.visibilityState === "visible" && lastDay && kstDay() !== lastDay) check();
   });
 
-  return { check, open, close, refresh, state: () => state };
+  return { check, open, openShop: () => open("shop"), close, refresh, state: () => state };
 })();

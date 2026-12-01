@@ -7,6 +7,7 @@
 // width, depth : 바닥 크기 (기본 72 x 72, game.js의 ROOM)
 // offset   : 화면에서 방 위치를 옮기는 값 [좌우, 위아래] (방이 가운데 오도록)
 // price    : 방을 여는 가격 (0이면 처음부터 열려 있음)
+// points   : 코인 대신 출석 상점에서 도장 포인트로 여는 방 (attendance.js의 ATT_SHOP과 서버 함수에 같은 값)
 // colors   : 이 방의 틀 색 (벽 윗면, 모서리, 걸레받이, 창틀 등)
 // wallpaper: 기본 벽지 (아래 WALLPAPERS의 id)
 // floor    : 기본 바닥 (아래 FLOORS의 id)
@@ -130,14 +131,35 @@ const ROOMS = [
     ],
     layout: [],
   },
+  {
+    // 출석 상점 특별 방: 원룸 모양에 통나무 벽, 넓은 판자 바닥, 나무 창문
+    id: "cabin",
+    name: "통나무 집",
+    shape: "box",
+    points: 80,
+    wallHeight: 44,
+    colors: {
+      wallTop: "#b77442",
+      wallEdge: "#7f4a27",
+      baseboard: "#8c5227",
+      floorEdge: "#8a5530",
+      windowFrame: "#a56a3a",
+    },
+    wallpaper: "cabinLogs",
+    floor: "honeyPlank",
+    windows: [],
+    clock: null,
+    decor: [{ id: "windowCabin", x: 0, y: 22, z: 14, flip: true }],
+    layout: [],
+  },
 ];
 
 // =============================================================
 // 벽지와 바닥
 // price가 0이면 처음부터 가지고 있는 기본 상품입니다.
 // pattern(무늬) — 벽지: "dots" 점 / "stripes" 줄무늬 / "planks" 판자 / "beams" 나무 기둥
-//                      "panel" 아래쪽 나무 판넬 / "bricks" 벽돌 / "plain" 무늬 없음
-//                바닥: "wood" 나무 / "tatami" 다다미 / "tile" 체크 타일 / "carpet" 카펫
+//                      "panel" 아래쪽 나무 판넬 / "bricks" 벽돌 / "plain" 무늬 없음 / "logs" 통나무
+//                바닥: "wood" 나무 / "tatami" 다다미 / "tile" 체크 타일 / "carpet" 카펫 / "planks" 넓은 판자
 // colors: 벽지는 wallLeft(왼쪽 벽), wallRight(오른쪽 벽), wallDot(무늬)
 //         바닥은 floor(바닥), floorLine(무늬)
 // =============================================================
@@ -199,6 +221,8 @@ const WALLPAPERS = [
     colors: { wallLeft: "#4a5a7a", wallRight: "#3f4e6c", wallDot: "#56678a" } },
   { id: "redBricks", name: "붉은 벽돌", price: 180, pattern: "bricks",
     colors: { wallLeft: "#c98c74", wallRight: "#bd806a", wallDot: "#a86a56" } },
+  { id: "cabinLogs", name: "통나무 벽", price: 0, pattern: "logs",
+    colors: { wallLeft: "#c98448", wallRight: "#b8743d", wallDot: "#6e3f20" } },
 ];
 
 const FLOORS = [
@@ -216,4 +240,6 @@ const FLOORS = [
     colors: { floor: "#d8c7ad", floorLine: "#cbb89c" } },
   { id: "walnut", name: "월넛 마루", price: 180, pattern: "wood",
     colors: { floor: "#7d5638", floorLine: "#68462d" } },
+  { id: "honeyPlank", name: "꿀색 판자", price: 0, pattern: "planks",
+    colors: { floor: "#d69a5c", floorLine: "#b57a43" } },
 ];
