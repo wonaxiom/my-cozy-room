@@ -1,12 +1,14 @@
 // =============================================================
 // attendance.js — 출석 달력
 // 그날(한국 날짜) 처음 들어오면 도장을 찍고, 한 달에 모은 도장 수로 보상을 줍니다.
+// 방 위쪽 알림 벨 옆의 '출석' 버튼으로 엽니다.
 // 날짜와 도장은 서버(Supabase)가 정합니다. (기기 시계를 바꿔도 미리 찍을 수 없음)
 // 서버 함수: attendance_stamp(오늘 도장), attendance_buy(결석 도장 사기), attendance_state(보기만)
 // 보상 숫자와 결석 도장 값은 서버 함수에도 있어서, 바꿀 때는 둘 다 고칩니다.
 // =============================================================
 
-const ATT_TARGET = 20;      // 이달의 가구를 받는 도장 수 (산 도장 포함), 개근은 직접 찍은 도장 수
+const ATT_TARGET = 20;      // 이달의 가구를 받는 도장 수 (산 도장 포함)
+const ATT_PERFECT = 23;     // 개근: 직접 찍은 도장 수 (산 도장은 세지 않음)
 const ATT_DAILY = 10;       // 매일 도장 코인 (직접 찍은 날만)
 const ATT_BUY_MAX = 5;      // 한 달에 살 수 있는 결석 도장 수
 const ATT_BUY_BASE = 500;   // 결석 도장 첫 값
@@ -18,11 +20,12 @@ const ATT_REWARDS = [
   { kind: "d10", need: 10, text: "50코인" },
   { kind: "d15", need: 15, text: "80코인" },
   { kind: "d20", need: 20, text: "이달의 가구" },
-  { kind: "perfect", need: 20, real: true, text: "개근: 이달의 가구 다른 색 + 금색 도장" },
+  { kind: "perfect", need: ATT_PERFECT, real: true, text: "개근: 이달의 가구 다른 색 + 금색 도장" },
 ];
 
 // 이달의 가구 ("YYYY-MM": { item: 20개 보상 가구 id, perfect: 개근 보상(다른 색) 가구 id })
 // null이면 아직 공개 전("?"로 보임). 공개 전에 받은 보상은 공개되는 날 보관함에 들어옵니다.
+// 보상 숫자와 개근 기준은 서버 함수 attendance_claim_of에도 있어서 바꿀 때는 둘 다 고칩니다.
 const ATT_MONTHLY = {
   "2026-12": { item: "snowLamp", perfect: "snowLampGold" }, // 눈 결정 무드등 (개근은 금색)
 };
@@ -425,7 +428,7 @@ const Attendance = (() => {
         pic.append(img);
       }
       $("att-item-name").textContent = furnName(cfg.item);
-      $("att-item-text").textContent = `도장 ${ATT_TARGET}개를 모으면 받아요. 직접 ${ATT_TARGET}일을 오면 다른 색도 받아요.`;
+      $("att-item-text").textContent = `도장 ${ATT_TARGET}개를 모으면 받아요. 직접 ${ATT_PERFECT}일을 오면 다른 색도 받아요.`;
     } else {
       pic.textContent = "?";
       $("att-item-name").textContent = "이달의 가구";
@@ -439,7 +442,6 @@ const Attendance = (() => {
 
   function open(which = "cal") {
     showTab(which);
-    $("profile").hidden = true;
     box.hidden = false;
     if (db() && !state) refresh();
   }
@@ -449,20 +451,18 @@ const Attendance = (() => {
     box.hidden = true;
   }
 
-  // 내 정보 창의 출석 달력 줄
+  // 방 위쪽(알림 벨 옆)의 출석 버튼: 로그인해서 출석 정보를 받은 뒤에 보임
+  const pill = $("att-pill");
   function renderRow() {
-    const status = $("pf-att-status");
-    if (!status) return;
-    if (!db()) { status.textContent = "로그인하면 도장을 모을 수 있어요"; return; }
-    if (!state) { status.textContent = "불러오는 중…"; return; }
+    pill.hidden = !db() || !state;
+    if (pill.hidden) return;
     const i = info();
-    status.textContent = `${i.m}월 도장 ${i.total}개 · ${i.points}점`;
+    pill.title = `${i.m}월 도장 ${i.total}개 · 도장 포인트 ${i.points}점`;
   }
 
   $("att-close").addEventListener("click", close);
-  $("pf-att-btn").addEventListener("click", () => open());
+  pill.addEventListener("click", (e) => { e.stopPropagation(); box.hidden ? open() : close(); });
   box.addEventListener("click", (e) => { if (e.target === box) close(); });
-  $("profile-btn").addEventListener("click", () => { renderRow(); if (db() && !state) refresh(); });
 
   // 켜 둔 채 날이 바뀌면 다시 찍기 (서버가 날짜를 정하고, 여기서는 바뀔 때쯤 물어보기만 함)
   setInterval(() => { if (lastDay && kstDay() !== lastDay) check(); }, 60 * 1000);

@@ -1132,11 +1132,13 @@ button[hidden] { display: none; }
   gap: 6px;
 }
 
-.friends-pill {
+.friends-pill,
+.att-pill {
   border: none;
   cursor: pointer;
   pointer-events: auto;
 }
+.att-pill[hidden] { display: none; }
 
 .friends-pill.active { background: #ffffff; }
 
