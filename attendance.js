@@ -24,7 +24,7 @@ const ATT_REWARDS = [
 // 이달의 가구 ("YYYY-MM": { item: 20개 보상 가구 id, perfect: 개근 보상(다른 색) 가구 id })
 // null이면 아직 공개 전("?"로 보임). 공개 전에 받은 보상은 공개되는 날 보관함에 들어옵니다.
 const ATT_MONTHLY = {
-  "2026-12": null, // 첫째 주 중 공개
+  "2026-12": null, // 첫째 주 중 공개: 눈 결정 무드등 (snowLamp, 개근 snowLampGold)
 };
 const ATT_SOON = "이달의 가구는 첫째 주 중에 공개돼요. 미리 도장을 모아 두세요!";
 
