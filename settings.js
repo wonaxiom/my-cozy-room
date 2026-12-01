@@ -1,0 +1,196 @@
+// =============================================================
+// settings.js — 설정 (내 정보 옆 톱니 버튼)
+// 그림 스타일(ver.하찮 / ver.세밀), 배경 장식·선반 동물, 단축키 바꾸기
+// 단축키는 화면의 버튼을 대신 눌러 줍니다. (구경 중·세로 보기처럼 버튼이 막혀 있으면 단축키도 막힘)
+// 단축키는 이 기기에만 저장합니다. (KEYS_KEY, 키보드마다 편한 키가 다를 수 있어서)
+// =============================================================
+
+// 바꿀 수 있는 단축키: id, 이름, 기본 키(KeyboardEvent.code), 대신 누를 버튼
+const KEY_ACTIONS = [
+  { id: "shop", name: "상점", key: "KeyS", btn: "shop-btn" },
+  { id: "focus", name: "집중", key: "KeyF", btn: "focus-btn" },
+  { id: "cafe", name: "카페", key: "KeyC", btn: "cafe-btn" },
+  { id: "edit", name: "꾸미기", key: "KeyE", btn: "edit-btn" },
+  { id: "attend", name: "출석", key: "KeyA", btn: "att-pill", modal: "attend" },
+  { id: "friends", name: "친구", key: "KeyP", btn: "friends-pill" },
+  { id: "notice", name: "알림", key: "KeyN", btn: "bell-btn" },
+  { id: "profile", name: "내 정보", key: "KeyI", btn: "profile-btn", modal: "profile" },
+  { id: "settings", name: "설정", key: "KeyO", btn: "settings-btn", modal: "settings" },
+];
+const KEYS_KEY = "cozyroom-keys";
+const KEY_RESERVED = { KeyR: "R은 꾸미기에서 가구 돌리기에 써요." };
+
+const Settings = (() => {
+  const $ = (id) => document.getElementById(id);
+  const box = $("settings");
+  const find = (id) => (typeof byId === "function" ? byId(id) : $(id)); // 방 화면 버튼은 세로 창으로 옮겨져 있을 수 있음
+
+  // ---- 단축키 저장 ----
+  let keys = {};
+  function loadKeys() {
+    keys = Object.fromEntries(KEY_ACTIONS.map((a) => [a.id, a.key]));
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEYS_KEY) || "{}");
+      for (const a of KEY_ACTIONS) if (a.id in saved) keys[a.id] = saved[a.id] || null;
+    } catch (e) { /* 기본값 */ }
+  }
+  function saveKeys() {
+    try { localStorage.setItem(KEYS_KEY, JSON.stringify(keys)); } catch (e) { /* 이번에만 */ }
+  }
+  loadKeys();
+
+  // KeyS → "S", Digit1 → "1"
+  const keyLabel = (code) => (code ? code.replace(/^Key/, "").replace(/^Digit/, "") : "없음");
+  const allowed = (code) => /^(Key[A-Z]|Digit[0-9])$/.test(code);
+
+  // ---- 설정 창 ----
+  function renderArt() {
+    const detail = typeof artStyle !== "undefined" && artStyle === "detail";
+    $("set-art-simple").classList.toggle("active", !detail);
+    $("set-art-detail").classList.toggle("active", detail);
+  }
+  function setArt(style) {
+    if (typeof artStyle === "undefined" || artStyle === style) return;
+    find("art-btn").click(); // 그림 스타일 바꾸기 (게임에 있는 그대로)
+    renderArt();
+  }
+
+  let capture = null; // 새 키를 기다리는 단축키 id
+  function renderKeys() {
+    const list = $("set-keys");
+    list.innerHTML = "";
+    for (const a of KEY_ACTIONS) {
+      const row = document.createElement("div");
+      row.className = "set-key-row";
+      const name = document.createElement("span");
+      name.textContent = a.name;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "set-key" + (capture === a.id ? " waiting" : "") + (keys[a.id] ? "" : " empty");
+      btn.textContent = capture === a.id ? "키를 누르세요" : keyLabel(keys[a.id]);
+      btn.addEventListener("click", () => {
+        capture = capture === a.id ? null : a.id;
+        $("set-key-msg").textContent = "";
+        renderKeys();
+      });
+      row.append(name, btn);
+      list.append(row);
+    }
+  }
+
+  // 새 키 정하기. 다른 단축키가 쓰던 키면 서로 바꿈
+  function assign(code) {
+    const id = capture;
+    capture = null;
+    if (code === null) {
+      keys[id] = null;
+      $("set-key-msg").textContent = "단축키를 지웠어요.";
+    } else {
+      const other = KEY_ACTIONS.find((a) => a.id !== id && keys[a.id] === code);
+      if (other) keys[other.id] = keys[id];
+      keys[id] = code;
+      const name = KEY_ACTIONS.find((a) => a.id === id).name;
+      $("set-key-msg").textContent = other
+        ? `${name}: ${keyLabel(code)} (서로 바꿈: ${other.name} → ${keyLabel(keys[other.id])})`
+        : `${name}: ${keyLabel(code)}`;
+    }
+    saveKeys();
+    renderKeys();
+  }
+
+  function open() {
+    // 배경: 친구 방 구경 중에는 내 방으로 돌아가서 바꿈
+    const away = typeof visiting !== "undefined" && !!visiting;
+    const mine = away && typeof ownSave !== "undefined" && ownSave ? ownSave : save;
+    $("pf-deco").hidden = away;
+    $("pf-pet").hidden = away;
+    $("set-bg-note").hidden = !away;
+    $("pf-deco-select").value = DECO_THEMES.some((t) => t.id === mine.decoTheme) ? mine.decoTheme : DEFAULT_DECO;
+    $("pf-pet-select").value = DECO_PETS.some((p) => p.id === mine.decoPet) ? mine.decoPet : DEFAULT_PET;
+    capture = null;
+    $("set-key-msg").textContent = "";
+    renderArt();
+    renderKeys();
+    $("profile").hidden = true;
+    box.hidden = false;
+  }
+  function close() {
+    capture = null;
+    box.hidden = true;
+  }
+
+  $("settings-btn").addEventListener("click", () => (box.hidden ? open() : close()));
+  $("set-close").addEventListener("click", close);
+  box.addEventListener("click", (e) => { if (e.target === box) close(); });
+  $("set-art-simple").addEventListener("click", () => setArt("simple"));
+  $("set-art-detail").addEventListener("click", () => setArt("detail"));
+  $("set-keys-reset").addEventListener("click", () => {
+    keys = Object.fromEntries(KEY_ACTIONS.map((a) => [a.id, a.key]));
+    capture = null;
+    saveKeys();
+    $("set-key-msg").textContent = "기본 단축키로 돌렸어요.";
+    renderKeys();
+  });
+
+  // ---- 키 누름 (game.js의 onKey에서 부름). 처리했으면 true ----
+  const shown = (el) => el && !el.hidden && !el.disabled && el.getClientRects().length > 0;
+  const typing = (t) => t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+
+  // Esc: 위에 떠 있는 창부터 하나씩 닫기
+  const ESC_CLOSE = [
+    ["settings", () => close()],
+    ["attend", () => find("att-close").click()],
+    ["profile", () => find("pf-close").click()],
+    ["news", () => find("news-ok").click()],
+    ["req", () => find("req-close").click()],
+    ["bag", () => find("bag-close").click()],
+    ["shop", () => find("shop-close").click()],
+    ["cafe", () => find("cafe-close").click()],
+    ["focus", () => find("focus-close").click()],
+    ["friends", () => find("friends-close").click()],
+    ["notice-panel", () => find("bell-btn").click()],
+  ];
+
+  function onKey(e) {
+    // 새 키 기다리는 중
+    if (capture && !box.hidden) {
+      e.preventDefault();
+      if (e.code === "Escape") { capture = null; $("set-key-msg").textContent = ""; renderKeys(); return true; }
+      if (e.code === "Backspace" || e.code === "Delete") { assign(null); return true; }
+      if (KEY_RESERVED[e.code]) { $("set-key-msg").textContent = KEY_RESERVED[e.code]; return true; }
+      if (!allowed(e.code)) { $("set-key-msg").textContent = "영문 글자나 숫자 키를 눌러 주세요."; return true; }
+      assign(e.code);
+      return true;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat) return false;
+    if (typing(e.target)) return false;
+    if (document.body.dataset.state && document.body.dataset.state !== "game") return false; // 로그인·시작 설정 화면
+
+    if (e.code === "Escape") {
+      for (const [id, run] of ESC_CLOSE) {
+        if (shown(find(id))) { run(); e.preventDefault(); return true; }
+      }
+      if (typeof editing !== "undefined" && editing && typeof setEditing === "function") { setEditing(false); return true; }
+      return false;
+    }
+
+    const a = KEY_ACTIONS.find((x) => keys[x.id] && keys[x.id] === e.code);
+    if (!a) return false;
+    // 큰 창(설정·출석·내 정보 등)이 떠 있으면 그 창을 여닫는 키만 받음
+    const modal = [...document.querySelectorAll(".modal")].find((m) => !m.hidden);
+    if (modal) {
+      if (a.modal !== modal.id) return false;
+      const run = ESC_CLOSE.find(([id]) => id === modal.id);
+      if (run) run[1]();
+      e.preventDefault();
+      return true;
+    }
+    const btn = find(a.btn);
+    if (!shown(btn)) return false;
+    e.preventDefault();
+    btn.click();
+    return true;
+  }
+
+  return { open, close, onKey, keys: () => Object.assign({}, keys) };
+})();

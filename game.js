@@ -4952,9 +4952,10 @@ byId("sel-rotate").addEventListener("click", () => selected && rotateItem(select
 byId("sel-store").addEventListener("click", () => selected && storeItem(selected));
 byId("sel-cancel").addEventListener("click", () => select(null));
 
-// R 키로도 방향 돌리기
+// 키보드: 구매 확인 창 Esc, 단축키(settings.js), 꾸미기 중 R 키로 방향 돌리기
 function onKey(e) {
   if (e.key === "Escape" && !confirmEl.hidden) { closeConfirm(); return; }
+  if (typeof Settings !== "undefined" && Settings.onKey(e)) return;
   if (!editing || e.target.tagName === "INPUT") return;
   if ((e.key === "r" || e.key === "R") && selected) rotateItem(selected);
 }

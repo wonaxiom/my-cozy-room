@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Cozy Room</title>
   <!-- 파일 뒤의 ?v= 번호는 업데이트할 때마다 바꿉니다. (브라우저가 옛 파일을 쓰지 않도록) -->
-  <link rel="stylesheet" href="style.css?v=20261201-4">
+  <link rel="stylesheet" href="style.css?v=20261201-5">
   <!-- 화면 전환에 꼭 필요한 규칙 (디자인 파일을 늦게 받아도 화면이 섞이지 않게) -->
   <style>
     .screen { display: none; }
@@ -221,16 +221,6 @@
         </div>
       </div>
       <p id="pf-note" class="pf-note">고유번호는 나중에 친구를 추가할 때 써요.</p>
-      <label id="pf-deco" class="pf-gcal">
-        <span class="pf-gcal-name">배경 장식</span>
-        <span class="pf-gcal-status">방 아래 선반 장식</span>
-        <select id="pf-deco-select"></select>
-      </label>
-      <label id="pf-pet" class="pf-gcal">
-        <span class="pf-gcal-name">선반 동물</span>
-        <span class="pf-gcal-status">선반에서 자는 동물</span>
-        <select id="pf-pet-select"></select>
-      </label>
       <div id="pf-app" class="pf-bg" hidden>
         <span class="pf-gcal-name">앱으로 설치</span>
         <span id="pf-app-status" class="pf-gcal-status">아이콘으로 바로 열 수 있어요</span>
@@ -244,6 +234,51 @@
       <div class="ob-actions">
         <button id="pf-close" type="button">닫기</button>
         <button id="pf-edit" class="primary" type="button">캐릭터 변경</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 (내 정보 옆 톱니): 그림 스타일, 배경, 단축키 -->
+  <div id="settings" class="modal" hidden>
+    <div class="modal-card set-card" role="dialog" aria-modal="true" aria-labelledby="set-title">
+      <h2 id="set-title" class="set-title">설정</h2>
+
+      <section class="set-section">
+        <h3>그림 스타일</h3>
+        <div class="set-seg" role="group" aria-label="그림 스타일">
+          <button id="set-art-simple" type="button">ver.하찮</button>
+          <button id="set-art-detail" type="button">ver.세밀</button>
+        </div>
+        <p class="set-note">이 기기에만 기억돼요.</p>
+      </section>
+
+      <section id="set-bg" class="set-section">
+        <h3>배경</h3>
+        <label id="pf-deco" class="pf-gcal">
+          <span class="pf-gcal-name">배경 장식</span>
+          <span class="pf-gcal-status">방 아래 선반 장식</span>
+          <select id="pf-deco-select"></select>
+        </label>
+        <label id="pf-pet" class="pf-gcal">
+          <span class="pf-gcal-name">선반 동물</span>
+          <span class="pf-gcal-status">선반에서 자는 동물</span>
+          <select id="pf-pet-select"></select>
+        </label>
+        <p id="set-bg-note" class="set-note" hidden>친구 방을 구경하는 중이에요. 배경은 내 방으로 돌아가서 바꿀 수 있어요.</p>
+      </section>
+
+      <section class="set-section">
+        <h3>단축키</h3>
+        <p class="set-note">키를 누르면 창이 열리고, 한 번 더 누르면 닫혀요. Esc는 열린 창을 닫아요. 바꿀 키를 누른 뒤 새 키를 누르세요. (Backspace: 지우기)</p>
+        <div id="set-keys" class="set-keys"></div>
+        <p id="set-key-msg" class="att-msg" role="status"></p>
+        <div class="set-key-actions">
+          <button id="set-keys-reset" type="button">기본값으로</button>
+        </div>
+      </section>
+
+      <div class="ob-actions">
+        <button id="set-close" type="button">닫기</button>
       </div>
     </div>
   </div>
@@ -298,8 +333,11 @@
       <div class="account">
         <span id="account-name"></span>
         <span id="account-status"></span>
-        <button id="art-btn" type="button" title="그림 스타일 바꾸기 (ver.하찮 / ver.세밀)">ver.하찮</button>
+        <button id="art-btn" type="button" hidden>ver.하찮</button>
         <button id="profile-btn" type="button">내 정보</button>
+        <button id="settings-btn" class="icon-btn" type="button" aria-label="설정" title="설정">
+          <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8.6 1.5h2.8l.4 2.2c.5.2 1 .5 1.4.8l2.1-.8 1.4 2.4-1.7 1.5c.1.5.1 1.1 0 1.6l1.7 1.5-1.4 2.4-2.1-.8c-.4.3-.9.6-1.4.8l-.4 2.2H8.6l-.4-2.2c-.5-.2-1-.5-1.4-.8l-2.1.8-1.4-2.4L5 10.8a4.6 4.6 0 0 1 0-1.6L3.3 7.7l1.4-2.4 2.1.8c.4-.3.9-.6 1.4-.8zM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" transform="translate(0 .5)"/></svg>
+        </button>
         <button id="login-btn" type="button">로그아웃</button>
       </div>
     </header>
@@ -552,12 +590,12 @@
   <script src="pet-art.js?v=20261125-1"></script>
   <script src="outfit-art.js?v=20261125-1"></script>
   <script src="lie-front-art.js?v=20261125-1"></script>
-  <script src="game.js?v=20261201-4"></script>
+  <script src="game.js?v=20261201-5"></script>
   <script src="focus.js?v=20261125-1"></script>
   <script src="cafe.js?v=20261125-2"></script>
   <script src="side.js?v=20261125-1"></script>
   <script src="side-deco.js?v=20261125-5"></script>
-  <script src="start.js?v=20261125-1"></script>
+  <script src="start.js?v=20261201-1"></script>
   <script src="friends.js?v=20261201-1"></script>
   <!-- 구글 로그인 (Supabase) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -566,5 +604,6 @@
   <script src="news.js?v=20261201-3"></script>
   <script src="requests.js?v=20261125-1"></script>
   <script src="attendance.js?v=20261201-4"></script>
+  <script src="settings.js?v=20261201-1"></script>
 </body>
 </html>

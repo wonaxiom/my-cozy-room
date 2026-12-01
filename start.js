@@ -177,11 +177,6 @@ const Start = (() => {
     $("pf-note").textContent = away
       ? "친구 방을 구경하는 중이에요. 캐릭터는 내 방으로 돌아가서 바꿀 수 있어요."
       : "고유번호는 나중에 친구를 추가할 때 써요.";
-    // 배경 장식: 구경 중에는 내 방으로 돌아가서 바꿈
-    $("pf-deco").hidden = away;
-    $("pf-deco-select").value = DECO_THEMES.some((t) => t.id === me.decoTheme) ? me.decoTheme : DEFAULT_DECO;
-    $("pf-pet").hidden = away;
-    $("pf-pet-select").value = DECO_PETS.some((p) => p.id === me.decoPet) ? me.decoPet : DEFAULT_PET;
     $("profile").hidden = false;
     if (away) return;
 
@@ -242,7 +237,7 @@ const Start = (() => {
   $("profile-btn").addEventListener("click", openProfile);
   $("pf-close").addEventListener("click", closeProfile);
   $("pf-copy").addEventListener("click", copyCode);
-  // 배경 장식·선반 동물 선택지 (side-deco.js의 DECO_THEMES, DECO_PETS 목록에서 만듦)
+  // 배경 장식·선반 동물 선택지 (side-deco.js의 DECO_THEMES, DECO_PETS 목록에서 만듦). 고르는 곳은 설정 창(settings.js)
   $("pf-deco-select").append(...DECO_THEMES.map((t) => new Option(t.name, t.id)));
   $("pf-pet-select").append(...DECO_PETS.map((p) => new Option(p.name, p.id)));
   $("pf-pet-select").addEventListener("change", (e) => {
