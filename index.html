@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Cozy Room</title>
   <!-- 파일 뒤의 ?v= 번호는 업데이트할 때마다 바꿉니다. (브라우저가 옛 파일을 쓰지 않도록) -->
-  <link rel="stylesheet" href="style.css?v=20261125-3">
+  <link rel="stylesheet" href="style.css?v=20261201-1">
   <!-- 화면 전환에 꼭 필요한 규칙 (디자인 파일을 늦게 받아도 화면이 섞이지 않게) -->
   <style>
     .screen { display: none; }
@@ -221,6 +221,11 @@
         </div>
       </div>
       <p id="pf-note" class="pf-note">고유번호는 나중에 친구를 추가할 때 써요.</p>
+      <div id="pf-att" class="pf-bg">
+        <span class="pf-gcal-name">출석 달력</span>
+        <span id="pf-att-status" class="pf-gcal-status"></span>
+        <button id="pf-att-btn" type="button">보기</button>
+      </div>
       <label id="pf-deco" class="pf-gcal">
         <span class="pf-gcal-name">배경 장식</span>
         <span class="pf-gcal-status">방 아래 선반 장식</span>
@@ -244,6 +249,41 @@
       <div class="ob-actions">
         <button id="pf-close" type="button">닫기</button>
         <button id="pf-edit" class="primary" type="button">캐릭터 변경</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 출석 달력 -->
+  <div id="attend" class="modal" hidden>
+    <div class="modal-card att-card" role="dialog" aria-modal="true" aria-labelledby="att-title">
+      <div class="att-head">
+        <h2 id="att-title" class="att-title"></h2>
+        <span id="att-count" class="att-count"></span>
+      </div>
+      <div id="att-grid" class="att-grid"></div>
+      <p id="att-hint" class="att-hint"></p>
+      <p id="att-msg" class="att-msg" role="status"></p>
+      <div id="att-buy" class="att-buy" hidden>
+        <span id="att-buy-text"></span>
+        <div class="att-buy-actions">
+          <button id="att-buy-no" type="button">취소</button>
+          <button id="att-buy-yes" class="primary" type="button">구매</button>
+        </div>
+      </div>
+      <ul id="att-rewards" class="att-rewards"></ul>
+      <div class="att-item">
+        <div id="att-item-pic" class="att-item-pic"></div>
+        <div class="att-item-info">
+          <strong id="att-item-name"></strong>
+          <span id="att-item-text"></span>
+        </div>
+      </div>
+      <div class="att-points">
+        <span>도장 포인트 <strong id="att-points"></strong></span>
+        <small>직접 찍은 도장 1개 = 1점 · 출석 상점은 곧 열려요</small>
+      </div>
+      <div class="ob-actions">
+        <button id="att-close" type="button">닫기</button>
       </div>
     </div>
   </div>
@@ -507,7 +547,7 @@
   <script src="pet-art.js?v=20261125-1"></script>
   <script src="outfit-art.js?v=20261125-1"></script>
   <script src="lie-front-art.js?v=20261125-1"></script>
-  <script src="game.js?v=20261125-5"></script>
+  <script src="game.js?v=20261201-1"></script>
   <script src="focus.js?v=20261125-1"></script>
   <script src="cafe.js?v=20261125-2"></script>
   <script src="side.js?v=20261125-1"></script>
@@ -516,9 +556,10 @@
   <script src="friends.js?v=20261125-4"></script>
   <!-- 구글 로그인 (Supabase) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="cloud.js?v=20261125-2"></script>
+  <script src="cloud.js?v=20261201-1"></script>
   <script src="gcal.js?v=20261125-1"></script>
-  <script src="news.js?v=20261125-1"></script>
+  <script src="news.js?v=20261201-1"></script>
   <script src="requests.js?v=20261125-1"></script>
+  <script src="attendance.js?v=20261201-1"></script>
 </body>
 </html>

@@ -1984,3 +1984,99 @@ body.pip #side-win-btn { display: none; }
 .cafe-entry-letter { width: 36px; padding: 4px 0; font: 700 22px/1.2 ui-monospace, Menlo, Consolas, monospace; text-align: center; border-bottom: 2px solid var(--line); cursor: pointer; }
 .cafe-entry-cell.active .cafe-entry-letter { border-bottom-color: #7a5034; color: #7a5034; }
 
+
+/* ---- 출석 달력 ---- */
+.att-card { max-width: 360px; max-height: calc(100vh - 32px); overflow-y: auto; gap: 12px; padding: 20px; }
+.att-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.att-title { margin: 0; font-size: 18px; }
+.att-count { color: var(--sub); font-size: 13px; }
+
+.att-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.att-week { padding-bottom: 2px; color: var(--sub); font-size: 11px; text-align: center; }
+.att-week.sun { color: #c0645a; }
+
+.att-day {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.att-day.future { opacity: 0.45; }
+.att-day.today { border-color: #7a5034; }
+.att-day.missed { cursor: pointer; border: 1px dashed var(--line); background: var(--card); }
+.att-day.missed:hover { border-color: #b08a66; }
+.att-num { position: absolute; top: 3px; left: 5px; font-size: 10px; line-height: 1; }
+
+.att-paw { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.att-paw svg { width: 62%; height: 62%; fill: currentColor; }
+.att-day.stamp .att-paw { color: #c0645a; }
+.att-day.gold .att-paw { color: #d4a032; }
+.att-day.bought .att-paw { color: #b9a68c; }
+.att-day.bought .att-paw svg { opacity: 0.75; }
+.att-paw.pop { animation: att-pop 0.45s ease-out; }
+@keyframes att-pop {
+  0% { transform: scale(2.2) rotate(-12deg); opacity: 0; }
+  60% { transform: scale(0.9) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.att-hint { margin: 0; color: var(--sub); font-size: 12px; line-height: 1.5; word-break: keep-all; }
+.att-hint:empty { display: none; }
+
+.att-rewards { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.att-rewards li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.att-need { width: 64px; flex-shrink: 0; color: var(--sub); white-space: nowrap; }
+.att-prize { flex: 1; word-break: keep-all; }
+.att-mark { color: var(--sub); font-size: 12px; }
+.att-rewards li.done .att-mark { color: #4f7a52; font-weight: 600; }
+
+.att-item { display: flex; align-items: center; gap: 12px; }
+.att-item-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  color: var(--sub);
+  font-size: 24px;
+  font-weight: 700;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.att-item-pic canvas { width: 48px; height: auto; image-rendering: pixelated; }
+.att-item-info { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.att-item-info span { color: var(--sub); font-size: 12px; word-break: keep-all; }
+
+.att-points { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.att-points small { color: var(--sub); font-size: 11px; }
+.att-msg { margin: 0; color: #7a5034; font-size: 12px; font-weight: 600; }
+.att-msg:empty { display: none; }
+.att-buy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  word-break: keep-all;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.att-buy[hidden] { display: none; }
+.att-buy-actions { display: flex; justify-content: flex-end; gap: 8px; }

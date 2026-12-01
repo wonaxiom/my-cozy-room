@@ -5818,6 +5818,7 @@ function endVisit() {
   refreshWeather(true);
   updateCoins();
   earn();
+  if (typeof Attendance !== "undefined") Attendance.check(); // 구경하는 동안 날이 바뀌었으면 도장
 }
 
 // ---- 항상 위에 띄우기 (Document Picture-in-Picture) ---------------
