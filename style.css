@@ -2146,6 +2146,7 @@ body.pip #side-win-btn { display: none; }
 .set-section[hidden] { display: none; }
 
 .set-seg { display: flex; gap: 6px; }
+.set-wide { width: 100%; padding: 9px 12px; }
 .set-seg button { flex: 1; color: var(--sub); }
 .set-seg button.active { color: #ffffff; background: #7a5034; border-color: #7a5034; }
 
