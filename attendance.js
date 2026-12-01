@@ -353,7 +353,6 @@ const Attendance = (() => {
     const i = info();
     const signed = !!db();
     $("att-title").textContent = `${i.m}월 출석`;
-    $("att-count").textContent = signed ? `도장 ${i.total} / ${ATT_TARGET}` : "";
 
     // 달력 칸
     const grid = $("att-grid");

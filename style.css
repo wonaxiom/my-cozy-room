@@ -1991,7 +1991,6 @@ body.pip #side-win-btn { display: none; }
 .att-card { max-width: 360px; max-height: calc(100vh - 32px); overflow-y: auto; gap: 12px; padding: 20px; }
 .att-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .att-title { margin: 0; font-size: 18px; }
-.att-count { color: var(--sub); font-size: 13px; }
 
 .att-grid {
   display: grid;
