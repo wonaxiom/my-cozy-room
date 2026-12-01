@@ -190,6 +190,7 @@ const roomById = (id) => ROOMS.find((r) => r.id === id) || roomCopy(id);
 function roomList(owned) {
   const list = [];
   for (const r of ROOMS) {
+    if (r.points && !owned.includes(r.id)) continue; // 출석 상점 방은 산 뒤에만 (상점 › 방, ‹ › 넘기기에 안 보임)
     list.push(r);
     for (let n = 2; n <= ROOM_COPY_MAX; n++) {
       if (owned.includes(`${r.id}~${n}`)) list.push(roomCopy(`${r.id}~${n}`));
