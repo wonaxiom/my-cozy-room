@@ -253,6 +253,7 @@ const Friends = (() => {
         layout: save.layouts[r.id] || r.layout,
         styles: save.roomStyles[r.id] || {},
         name: (save.roomNames && save.roomNames[r.id]) || undefined, // 바꾼 방 이름
+        size: roomGrowLevel(r, save) || undefined,                    // 넓힌 단계
       }])),
       lampOn: save.lampOn,
       pianoV2: true, // 피아노 자리가 새 바닥 칸 기준임 (예전 정보는 구경할 때 맞춰 그림)

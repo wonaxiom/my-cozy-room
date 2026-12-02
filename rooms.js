@@ -183,6 +183,23 @@ function roomCopy(id) {
   return (roomCopies[id] = Object.assign({}, base, { id, name: `${base.name} ${no}`, base: base.id, copyNo: no, price: roomCopyPrice(base), layout: [] }));
 }
 
+// ---- 방 넓히기 ----
+// 코인을 내고 방 바닥을 넓힐 수 있음 (방마다 따로, 추가 방도 따로). save.roomSizes { 방id: 단계 }
+// 벽이 있는 안쪽(위치 0)은 그대로 두고 앞쪽으로만 늘어나서, 이미 놓은 가구 자리는 그대로 맞음
+// 네모난 방과 다락방만 넓힐 수 있음 (원형 탑방·기차 객실은 모양이 정해져 있음)
+const ROOM_GROW_STEP = 8;              // 한 단계마다 늘어나는 바닥 길이 (가로·세로 모두)
+const ROOM_GROW_PRICES = [2000, 4000]; // 단계별 가격 (개수가 넓힐 수 있는 단계 수. 화면에 들어가는 만큼만)
+const ROOM_GROW_SHAPES = ["box", "attic"];
+
+const canGrowRoom = (r) => !!r && ROOM_GROW_SHAPES.includes(r.shape);
+
+// 지금 넓힌 단계 (0 = 처음 크기)
+function roomGrowLevel(r, sv) {
+  if (!canGrowRoom(r) || !sv || !sv.roomSizes) return 0;
+  const n = Math.floor(Number(sv.roomSizes[r.id]) || 0);
+  return Math.max(0, Math.min(ROOM_GROW_PRICES.length, n));
+}
+
 // id로 방 찾기 (추가 방 포함)
 const roomById = (id) => ROOMS.find((r) => r.id === id) || roomCopy(id);
 

@@ -949,10 +949,16 @@ function setOrigin(r) {
     viewOX += (cx - cy) * (1 - WS);
     viewOY += ((cx + cy) / 2 - cz) * (1 - WS);
   }
+  // 넓힌 방은 늘어난 만큼 위로 올려서 방 가운데가 그대로 화면 가운데에 오게
+  viewOY -= (growLevel(r) * ROOM_GROW_STEP / 2) * WS;
 }
 
 // ---- 벽지 · 바닥 -------------------------------------------------
 let previewStyle = null; // 상점 미리보기용으로 잠시 바꾸는 벽지·바닥
+let previewGrow = null;  // 상점 미리보기용으로 잠시 바꾸는 방 넓이 단계
+
+// 방을 넓힌 단계 (미리보기 중이면 미리보기 단계)
+const growLevel = (r = room) => (previewGrow != null ? previewGrow : roomGrowLevel(r, save));
 
 // 방에 적용된 벽지와 바닥
 function currentStyle(r = room) {
@@ -1036,6 +1042,21 @@ function buyRoomCopy(base) {
   toast(`새 방(${room.name})이 생겼어요. 상점에서 가구를 사서 꾸며 보세요.`);
 }
 
+// 방 넓히기 (한 단계씩). 넓힌 방으로 가서 바로 보여 줌
+function growRoom(r) {
+  const lv = roomGrowLevel(r, save);
+  const price = ROOM_GROW_PRICES[lv];
+  if (visiting || !ownsRoom(r) || !canGrowRoom(r) || price == null || save.coins < price) return;
+  save.coins -= price;
+  save.roomSizes = Object.assign({}, save.roomSizes, { [r.id]: lv + 1 });
+  Save.save(save);
+  updateCoins();
+  setRoom(r.id);
+  const name = roomLabel(r), c = name.charCodeAt(name.length - 1);
+  const josa = c < 0xac00 || c > 0xd7a3 ? "이(가)" : (c - 0xac00) % 28 ? "이" : "가";
+  toast(`${name}${josa} 넓어졌어요. 놓은 가구는 그대로예요.`);
+}
+
 // 위에 올린 작은 물건을 받침 가구의 윗면 높이에 맞춥니다.
 // (가구 높이를 바꾼 뒤 예전 저장 데이터의 물건이 뜨거나 묻히지 않게) 바뀐 게 있으면 true
 function settleItems() {
@@ -1108,8 +1129,10 @@ byId("room-prev").addEventListener("click", () => changeRoom(-1));
 byId("room-next").addEventListener("click", () => changeRoom(1));
 
 // ---- 방 모양 -----------------------------------------------------
-const RW = () => room.width || ROOM;  // 바닥 가로 길이 (x 방향)
-const RD = () => room.depth || ROOM;  // 바닥 세로 길이 (y 방향)
+// 넓힌 방은 단계마다 ROOM_GROW_STEP씩 길어짐 (rooms.js)
+const roomGrow = (r = room) => growLevel(r) * ROOM_GROW_STEP;
+const RW = () => (room.width || ROOM) + roomGrow(); // 바닥 가로 길이 (x 방향)
+const RD = () => (room.depth || ROOM) + roomGrow(); // 바닥 세로 길이 (y 방향)
 const RC = ROOM / 2;                  // 원형 방의 중심 위치이자 반지름
 
 // 바닥 안쪽인지 (m: 가장자리에서 띄울 거리)
@@ -1133,8 +1156,8 @@ function floorOutline() {
 
 // 다락방 지붕 높이 (y 위치에 따라)
 function roofZ(y) {
-  const k = room.kneeHeight, p = room.peakHeight, half = ROOM / 2;
-  const t = y <= half ? y / half : (ROOM - y) / half;
+  const k = room.kneeHeight, p = room.peakHeight, half = RD() / 2;
+  const t = y <= half ? y / half : (RD() - y) / half;
   return k + (p - k) * t;
 }
 
@@ -1247,16 +1270,16 @@ function drawRoundShell() {
 }
 
 function drawAtticShell() {
-  const k = room.kneeHeight, p = room.peakHeight, half = ROOM / 2, end = ROOM + 2;
+  const k = room.kneeHeight, p = room.peakHeight, w = RW(), d = RD(), half = d / 2, end = w + 2;
 
   // 박공벽(왼쪽 삼각 벽): 윗면 테두리, 앞쪽 단면, 안쪽 면
   quad([-4, 0, k], [0, 0, k], [0, half, p], [-4, half, p], "wallTop");
-  quad([-4, half, p], [0, half, p], [0, ROOM, k], [-4, ROOM, k], "wallTop");
-  quad([-4, ROOM, -5], [0, ROOM, -5], [0, ROOM, k], [-4, ROOM, k], "wallEdge");
-  poly([[0, 0, -5], [0, 0, k], [0, half, p], [0, ROOM, k], [0, ROOM, -5]], "wallLeft");
+  quad([-4, half, p], [0, half, p], [0, d, k], [-4, d, k], "wallTop");
+  quad([-4, d, -5], [0, d, -5], [0, d, k], [-4, d, k], "wallEdge");
+  poly([[0, 0, -5], [0, 0, k], [0, half, p], [0, d, k], [0, d, -5]], "wallLeft");
 
   // 낮은 벽(오른쪽)과 지붕 안쪽
-  box(0, -4, -5, ROOM, 4, k + 5, { top: "roofEdge", left: "wallRight", right: "wallEdge" });
+  box(0, -4, -5, w, 4, k + 5, { top: "roofEdge", left: "wallRight", right: "wallEdge" });
   quad([0, 0, k], [end, 0, k], [end, half, p], [0, half, p], "roofInner");
   for (let i = 1; i < 6; i++) {
     const y = (half * i) / 6;
@@ -1264,12 +1287,12 @@ function drawAtticShell() {
   }
 
   // 바닥
-  box(0, 0, -5, ROOM, ROOM, 5, { top: "floor", left: "floorEdge", right: "floorEdge" });
+  box(0, 0, -5, w, d, 5, { top: "floor", left: "floorEdge", right: "floorEdge" });
 }
 
 // 지붕 끝 단면 (방 앞쪽을 가리지 않도록 뒤쪽 지붕만 그립니다)
 function drawAtticFront() {
-  const k = room.kneeHeight, p = room.peakHeight, half = ROOM / 2, end = ROOM + 2, t = 4;
+  const k = room.kneeHeight, p = room.peakHeight, half = RD() / 2, end = RW() + 2, t = 4;
   const len = Math.hypot(half, p - k);
   const ny = ((p - k) / len) * t, nz = (half / len) * t;
   quad([0, half, p], [end, half, p], [end, half - ny, p + nz], [0, half - ny, p + nz], "roofTop");
@@ -5283,14 +5306,16 @@ function closeShop() {
 }
 
 // 방 전체 미리보기 (벽지·바닥·방 상품용)
-function makeRoomPreview(r, style) {
+// grow: 넓힌 단계를 정해서 보기 (넓히기 상품용, 없으면 지금 단계)
+function makeRoomPreview(r, style, grow = null) {
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
   c.className = "room-preview";
-  const prev = { ctx, viewOX, viewOY, WS, room, activeColors, shadeCache, previewStyle };
+  const prev = { ctx, viewOX, viewOY, WS, room, activeColors, shadeCache, previewStyle, previewGrow };
   ctx = c.getContext("2d");
   room = r;
+  previewGrow = grow;
   setOrigin(r);
   previewStyle = style || null;
   applyStyle();
@@ -5299,7 +5324,7 @@ function makeRoomPreview(r, style) {
   drawFloorPattern();
   drawWindow("day");
   drawFront();
-  ({ ctx, viewOX, viewOY, WS, room, activeColors, shadeCache, previewStyle } = prev);
+  ({ ctx, viewOX, viewOY, WS, room, activeColors, shadeCache, previewStyle, previewGrow } = prev);
   return c;
 }
 
@@ -5396,6 +5421,26 @@ function renderRooms() {
     shopList.append(makeCard(makeRoomPreview(base), `${base.name} 하나 더`,
       priceHtml(price) + `<span>${roomCopyCount(base)}/${ROOM_COPY_MAX}개 보유</span>`, buy));
   });
+}
+
+// 방 넓히기 상품: 가진 방마다 다음 크기 미리보기와 가격 (지금 방이 맨 앞)
+function renderGrow() {
+  sectionTitle("방 바닥을 넓혀요. 놓은 가구는 그대로 두고 앞쪽으로 넓어져요. (원형 탑방, 기차 객실은 넓힐 수 없어요)");
+  const max = ROOM_GROW_PRICES.length;
+  const list = roomList(save.ownedRooms).filter((r) => ownsRoom(r) && canGrowRoom(r));
+  list.sort((a, b) => (b.id === room.id) - (a.id === room.id));
+  for (const r of list) {
+    const lv = roomGrowLevel(r, save);
+    const price = ROOM_GROW_PRICES[lv];
+    const step = `<span>지금 ${lv + 1}/${max + 1}단계</span>`;
+    if (price == null) {
+      shopList.append(makeCard(makeRoomPreview(r), roomLabel(r), `${step}<span>가장 넓어요</span>`, makeButton("최대", null, true)));
+      continue;
+    }
+    const btn = makeButton("구매", () => confirmBuy(roomLabel(r), price, makeRoomPreview(r, null, lv + 1), () => { growRoom(r); renderShop(); }, "넓힐까요?"));
+    btn.dataset.price = price;
+    shopList.append(makeCard(makeRoomPreview(r, null, lv + 1), roomLabel(r), priceHtml(price) + step, btn));
+  }
 }
 
 // 글자 그림 미리보기 (캐릭터, 반려동물)
@@ -5650,8 +5695,9 @@ function renderShop() {
   }
   // 방 탭: 방 · 벽지 · 바닥으로 한 번 더 나눠 봄
   if (shopCategory === "room") {
-    subTabs("room", [{ id: "room", name: "방" }, { id: "wall", name: "벽지" }, { id: "floor", name: "바닥" }]);
+    subTabs("room", [{ id: "room", name: "방" }, { id: "grow", name: "넓히기" }, { id: "wall", name: "벽지" }, { id: "floor", name: "바닥" }]);
     if (shopSub.room === "room") renderRooms();
+    else if (shopSub.room === "grow") renderGrow();
     else renderStyles(shopSub.room);
     updateShopButtons();
     return;
@@ -5944,13 +5990,14 @@ function visitSave(snap) {
   const roomId = roomById(snap.roomId) ? snap.roomId : "studio";
   // 친구가 가진 방 전부 (예전 정보에는 지금 방만 있음)
   const here = (snap.rooms || {})[roomId] || {};
-  const rooms = Object.assign({}, snap.rooms || {}, { [roomId]: { layout: snap.layout, styles: snap.styles, name: here.name } });
+  const rooms = Object.assign({}, snap.rooms || {}, { [roomId]: { layout: snap.layout, styles: snap.styles, name: here.name, size: here.size } });
   const ids = roomList(Object.keys(rooms)).map((r) => r.id).filter((id) => rooms[id]);
   return Object.assign(Save.defaults(), {
     roomId,
     ownedRooms: ids,
     layouts: Object.fromEntries(ids.map((id) => [id, Array.isArray(rooms[id].layout) ? rooms[id].layout : []])),
     roomStyles: Object.fromEntries(ids.map((id) => [id, rooms[id].styles || {}])),
+    roomSizes: Object.fromEntries(ids.filter((id) => rooms[id].size > 0).map((id) => [id, Number(rooms[id].size) || 0])), // 넓힌 단계
     // 친구가 바꾼 방 이름 (글자만, 길이 제한)
     roomNames: Object.fromEntries(ids.filter((id) => typeof rooms[id].name === "string" && rooms[id].name.trim())
       .map((id) => [id, rooms[id].name.trim().slice(0, ROOM_NAME_MAX)])),
