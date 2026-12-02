@@ -3786,7 +3786,7 @@ function placePet() {
   }
   pet.mode = "idle";
   pet.timer = 1;
-  pet.z = 0; pet.on = null; pet.act = null; pet.hop = null;
+  pet.z = 0; pet.on = null; pet.act = null; pet.hop = null; pet.meet = null;
 }
 
 // 반려동물이 갈 곳: 절반쯤은 캐릭터 근처, 나머지는 아무 데나
@@ -3899,6 +3899,40 @@ function kickBall(ball) {
   return false;
 }
 
+// ---- 반려동물끼리 인사 ----
+// 함께 지내는 아이가 둘 이상이면 가끔 한 마리가 쉬고 있는 다른 아이에게 다가가 코를 맞대고 인사함
+// 다가가는 쪽(toMeet) → 기다리는 쪽(waitMeet)이 바라봐 줌 → 둘이 번갈아 폴짝(greet) → 둘 다 하트
+const PET_MEET_CHANCE = 0.2; // 쉬다가 할 일을 고를 때 인사하러 갈 확률
+const PET_MEET_GAP = 6;      // 인사할 때 두 아이 사이 거리 (화면에서 옆으로 나란히)
+const PET_GREET_TIME = 2.4;  // 인사하는 시간 (초)
+
+function startPetMeet() {
+  const others = petStates.filter((o) => o !== pet && o.mode === "idle" && !o.on && o.z === 0 && !o.meet);
+  if (!others.length) return false;
+  const o = pickOne(others);
+  // 상대의 화면 왼쪽이나 오른쪽 빈자리 (지금 있는 쪽 먼저)
+  const side = Math.sign((pet.x - o.x) - (pet.y - o.y)) || 1;
+  for (const s of [side, -side]) {
+    const x = o.x + (s * PET_MEET_GAP) / 2, y = o.y - (s * PET_MEET_GAP) / 2;
+    if (!insideFloor(x, y, 2) || !isFree(x, y) || !pathIsFree(pet.x, pet.y, x, y)) continue;
+    Object.assign(pet, { mode: "toMeet", meet: o, lead: true, target: { x, y } });
+    Object.assign(o, { mode: "waitMeet", meet: pet, lead: false, timer: 10 }); // 너무 오래 안 오면 그만 기다림
+    return true;
+  }
+  return false;
+}
+
+function endPetMeet(p, happy = false) {
+  Object.assign(p, { meet: null, mode: "idle", timer: 2 + Math.random() * 3 });
+  if (happy) p.heartT = 1.2;
+}
+
+// 상대를 바라봄
+function petFace(o) {
+  const sdx = (o.x - pet.x) - (o.y - pet.y);
+  if (Math.abs(sdx) > 0.3) pet.dir = Math.sign(sdx);
+}
+
 function updatePet(dt, h) {
   if (!petVisible()) return;
   pet.heartT = Math.max(0, pet.heartT - dt);
@@ -3930,6 +3964,39 @@ function updatePet(dt, h) {
     pet.x += (dx / dist) * step; pet.y += (dy / dist) * step;
     if (Math.abs(dx - dy) > 0.01) pet.dir = Math.sign(dx - dy);
     pet.walkT += dt;
+    return;
+  }
+  if (pet.mode === "toMeet") {
+    const o = pet.meet;
+    if (!o || o.meet !== pet || o.mode !== "waitMeet" || !petStates.includes(o)) { endPetMeet(pet); return; }
+    const dx = pet.target.x - pet.x, dy = pet.target.y - pet.y, dist = Math.hypot(dx, dy);
+    if (dist < 0.3) {
+      // 도착: 둘이 마주 보고 인사 시작
+      for (const p of [pet, o]) Object.assign(p, { mode: "greet", timer: PET_GREET_TIME, greetPh: 0 });
+      petFace(o);
+      eachPet(() => petFace(o.meet), [o]);
+      return;
+    }
+    const step = Math.min(dist, PET_SPEED * dt);
+    pet.x += (dx / dist) * step; pet.y += (dy / dist) * step;
+    if (Math.abs(dx - dy) > 0.01) pet.dir = Math.sign(dx - dy);
+    pet.walkT += dt;
+    return;
+  }
+  if (pet.mode === "waitMeet") {
+    const o = pet.meet;
+    pet.timer -= dt;
+    if (!o || o.meet !== pet || o.mode !== "toMeet" || pet.timer <= 0) { endPetMeet(pet); return; }
+    petFace(o); // 다가오는 아이를 바라봄
+    return;
+  }
+  if (pet.mode === "greet") {
+    pet.timer -= dt;
+    // 번갈아 앞발 들고 폴짝 (다가간 아이와 기다린 아이가 엇갈리게)
+    const ph = (Math.floor(pet.timer * 2.5) + (pet.lead ? 1 : 0)) % 2;
+    if (ph && !pet.greetPh) pet.jumpT = 0.3;
+    pet.greetPh = ph;
+    if (pet.timer <= 0) endPetMeet(pet, true);
     return;
   }
   if (pet.mode === "perch" || pet.mode === "eat") {
@@ -3967,6 +4034,8 @@ function updatePet(dt, h) {
     pet.timer -= dt;
     if (pet.timer <= 0) {
       const plan = pickPetAct(h);
+      // 깨어 있는 시간에 가끔 다른 아이에게 인사하러 감 (침대·밥그릇 같은 할 일이 없을 때)
+      if (!plan && petStates.length > 1 && !isSleepTime(h) && Math.random() < PET_MEET_CHANCE && startPetMeet()) return;
       if (plan) {
         startPetAct(plan);
       } else {
@@ -4005,7 +4074,7 @@ function petScreen() {
 function petRows() {
   const frames = PET_FRAMES[petDef().kind];
   if (pet.mode === "sleep") return frames.sleep;
-  if (pet.mode === "walk" || pet.mode === "toAct" || (pet.mode === "play" && petMoving())) return [frames.walk1, frames.idle, frames.walk2, frames.idle][Math.floor(pet.walkT * 10) % 4];
+  if (pet.mode === "walk" || pet.mode === "toAct" || pet.mode === "toMeet" || (pet.mode === "play" && petMoving())) return [frames.walk1, frames.idle, frames.walk2, frames.idle][Math.floor(pet.walkT * 10) % 4];
   return frames.idle;
 }
 
@@ -4036,7 +4105,8 @@ function petArtFrame() {
   if (pet.mode === "eat") return "eat";   // 고개 숙여 밥 먹기
   const moving = petMoving(); // 한 번만 확인 (부를 때마다 값이 바뀜)
   if (pet.mode === "play" && !moving) return "play"; // 공 앞에서 앞발 들기
-  if (pet.mode === "walk" || pet.mode === "toAct" || (pet.mode === "play" && moving)) return Math.floor(pet.walkT * 6) % 2 ? "walk1" : "walk2";
+  if (pet.mode === "greet" && pet.greetPh) return "play"; // 인사: 번갈아 앞발 들기
+  if (pet.mode === "walk" || pet.mode === "toAct" || pet.mode === "toMeet" || (pet.mode === "play" && moving)) return Math.floor(pet.walkT * 6) % 2 ? "walk1" : "walk2";
   return "sit";
 }
 
