@@ -112,7 +112,7 @@ const ROOMS = [
     price: 1500,
     width: 72,
     depth: 28,
-    grow: [12, 0], // 넓히면 객실이 길어짐 (폭은 그대로)
+    grow: [12, 4], // 넓히면 객실이 길이 12칸, 폭 4칸씩 커짐
     wallHeight: 38,
     offset: [-18, 4],
     colors: {

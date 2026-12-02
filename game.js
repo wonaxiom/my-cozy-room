@@ -5440,7 +5440,7 @@ function renderRooms() {
 
 // 방 넓히기 상품: 가진 방마다 다음 크기 미리보기와 가격 (지금 방이 맨 앞)
 function renderGrow() {
-  sectionTitle("방 바닥을 넓혀요. 놓은 가구는 그대로 두고 앞쪽으로 넓어져요. (기차 객실은 길이가 길어져요)");
+  sectionTitle("방 바닥을 넓혀요. 놓은 가구는 그대로 두고 앞쪽으로 넓어져요. (기차 객실은 길이와 폭이 조금씩 커져요)");
   const max = ROOM_GROW_PRICES.length;
   const list = roomList(save.ownedRooms).filter((r) => ownsRoom(r) && canGrowRoom(r));
   list.sort((a, b) => (b.id === room.id) - (a.id === room.id));
