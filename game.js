@@ -950,7 +950,9 @@ function setOrigin(r) {
     viewOY += ((cx + cy) / 2 - cz) * (1 - WS);
   }
   // 넓힌 방은 늘어난 만큼 위로 올려서 방 가운데가 그대로 화면 가운데에 오게
-  viewOY -= (growLevel(r) * ROOM_GROW_STEP / 2) * WS;
+  const [gw, gd] = roomGrowAdd(r, growLevel(r));
+  viewOX -= ((gw - gd) / 2) * WS;
+  viewOY -= ((gw + gd) / 4) * WS;
 }
 
 // ---- 벽지 · 바닥 -------------------------------------------------
@@ -1048,6 +1050,11 @@ function growRoom(r) {
   const price = ROOM_GROW_PRICES[lv];
   if (visiting || !ownsRoom(r) || !canGrowRoom(r) || price == null || save.coins < price) return;
   save.coins -= price;
+  // 원형 방은 가운데가 옮겨지므로 놓인 가구도 같이 옮겨서 벽과의 거리를 그대로 둠
+  if (r.shape === "round" && save.layouts && save.layouts[r.id]) {
+    const [gw, gd] = roomGrowAdd(r, 1);
+    save.layouts[r.id] = save.layouts[r.id].map((p) => Object.assign({}, p, { x: p.x + gw / 2, y: p.y + gd / 2 }));
+  }
   save.roomSizes = Object.assign({}, save.roomSizes, { [r.id]: lv + 1 });
   Save.save(save);
   updateCoins();
@@ -1129,15 +1136,14 @@ byId("room-prev").addEventListener("click", () => changeRoom(-1));
 byId("room-next").addEventListener("click", () => changeRoom(1));
 
 // ---- 방 모양 -----------------------------------------------------
-// 넓힌 방은 단계마다 ROOM_GROW_STEP씩 길어짐 (rooms.js)
-const roomGrow = (r = room) => growLevel(r) * ROOM_GROW_STEP;
-const RW = () => (room.width || ROOM) + roomGrow(); // 바닥 가로 길이 (x 방향)
-const RD = () => (room.depth || ROOM) + roomGrow(); // 바닥 세로 길이 (y 방향)
-const RC = ROOM / 2;                  // 원형 방의 중심 위치이자 반지름
+// 넓힌 방은 단계마다 길어짐 (rooms.js의 roomGrowAdd)
+const RW = () => (room.width || ROOM) + roomGrowAdd(room, growLevel())[0]; // 바닥 가로 길이 (x 방향)
+const RD = () => (room.depth || ROOM) + roomGrowAdd(room, growLevel())[1]; // 바닥 세로 길이 (y 방향)
+const RC = () => RW() / 2;             // 원형 방의 중심 위치이자 반지름 (넓히면 커짐)
 
 // 바닥 안쪽인지 (m: 가장자리에서 띄울 거리)
 function insideFloor(x, y, m = 0) {
-  if (room.shape === "round") return Math.hypot(x - RC, y - RC) <= RC - m;
+  if (room.shape === "round") return Math.hypot(x - RC(), y - RC()) <= RC() - m;
   return x >= m && y >= m && x <= RW() - m && y <= RD() - m;
 }
 
@@ -1147,7 +1153,7 @@ function floorOutline() {
     const pts = [];
     for (let i = 0; i < 48; i++) {
       const t = (i / 48) * Math.PI * 2;
-      pts.push([RC + Math.cos(t) * RC, RC + Math.sin(t) * RC, 0]);
+      pts.push([RC() + Math.cos(t) * RC(), RC() + Math.sin(t) * RC(), 0]);
     }
     return pts;
   }
@@ -1175,22 +1181,22 @@ function rightWallTop() {
 //   "right" : 오른쪽 벽 (y = 0), a = x
 //   "round" : 원형 방의 둥근 벽, a = 왼쪽 끝부터 잰 둘레 길이
 const ROUND_START = Math.PI * 0.75;  // 둥근 벽이 시작하는 각도 (왼쪽 끝)
-const ROUND_LEN = Math.PI * RC;      // 둥근 벽 길이 (반원)
+const ROUND_LEN = () => Math.PI * RC(); // 둥근 벽 길이 (반원)
 
-function roundPoint(a, z, r = RC) {
-  const t = ROUND_START + a / RC;
-  return [RC + Math.cos(t) * r, RC + Math.sin(t) * r, z];
+function roundPoint(a, z, r = RC()) {
+  const t = ROUND_START + a / RC();
+  return [RC() + Math.cos(t) * r, RC() + Math.sin(t) * r, z];
 }
 
 function surfacePoint(wall, a, z) {
   if (wall === "right") return [a, 0, z];
-  if (wall === "round") return roundPoint(a, z, RC - 0.05);
+  if (wall === "round") return roundPoint(a, z, RC() - 0.05);
   return [0, a, z];
 }
 
 function wallLength(wall) {
   if (wall === "right") return RW();
-  if (wall === "round") return ROUND_LEN;
+  if (wall === "round") return ROUND_LEN();
   return RD();
 }
 
@@ -1252,18 +1258,18 @@ function drawRoundShell() {
   const h = room.wallHeight, n = 48;
   // 둥근 벽 (왼쪽에서 오른쪽으로 갈수록 조금씩 어두워짐)
   for (let i = 0; i < n; i++) {
-    const a = (ROUND_LEN * i) / n, b = (ROUND_LEN * (i + 1)) / n;
+    const a = (ROUND_LEN() * i) / n, b = (ROUND_LEN() * (i + 1)) / n;
     poly([roundPoint(a, -5), roundPoint(b, -5), roundPoint(b, h), roundPoint(a, h)],
       mixColor(colorOf("wallLeft"), colorOf("wallRight"), i / (n - 1)));
-    poly([roundPoint(a, h), roundPoint(b, h), roundPoint(b, h, RC + 4), roundPoint(a, h, RC + 4)], "wallTop");
+    poly([roundPoint(a, h), roundPoint(b, h), roundPoint(b, h, RC() + 4), roundPoint(a, h, RC() + 4)], "wallTop");
   }
-  for (const a of [0, ROUND_LEN]) {
-    poly([roundPoint(a, -5), roundPoint(a, -5, RC + 4), roundPoint(a, h, RC + 4), roundPoint(a, h)], "wallEdge");
+  for (const a of [0, ROUND_LEN()]) {
+    poly([roundPoint(a, -5), roundPoint(a, -5, RC() + 4), roundPoint(a, h, RC() + 4), roundPoint(a, h)], "wallEdge");
   }
   // 바닥 앞쪽 두께와 윗면
   for (let i = 0; i < n; i++) {
     const t1 = ROUND_START + Math.PI + (Math.PI * i) / n, t2 = ROUND_START + Math.PI + (Math.PI * (i + 1)) / n;
-    const p = (t, z) => [RC + Math.cos(t) * RC, RC + Math.sin(t) * RC, z];
+    const p = (t, z) => [RC() + Math.cos(t) * RC(), RC() + Math.sin(t) * RC(), z];
     poly([p(t1, 0), p(t2, 0), p(t2, -5), p(t1, -5)], "floorEdge");
   }
   poly(floorOutline(), "floor");
@@ -1669,7 +1675,15 @@ function drawScenery(win, phase, aMin, aMax, zMin, zMax) {
 }
 
 function windowsOf(r = room) {
-  return (r.windows || []).map((w, i) => Object.assign({ wall: "left" }, w, { index: i, closed: fixedClosed(r, i) }));
+  return (r.windows || []).map((w, i) => {
+    const win = Object.assign({ wall: "left" }, w, { index: i, closed: fixedClosed(r, i) });
+    if (win.wall === "round" && r === room) {
+      // 넓힌 원형 방: 창문이 둥근 벽의 같은 방향에 오도록 (창 너비는 그대로)
+      const k = RC() / (ROOM / 2), mid = ((win.y1 + win.y2) / 2) * k, half = (win.y2 - win.y1) / 2;
+      Object.assign(win, { y1: mid - half, y2: mid + half });
+    }
+    return win;
+  });
 }
 
 // 창틀 밑의 창턱 (평평한 벽에만)
@@ -1912,9 +1926,10 @@ function drawClock() {
   if (!room.clock) return;
   // 둥근 벽의 고정 시계: 그 자리의 벽 위치(a)를 구해서 벽면에 그림
   const [x, y, z] = room.clock;
-  let t = Math.atan2(y - RC, x - RC) - ROUND_START;
+  const c0 = ROOM / 2; // 시계 위치는 처음 크기 기준 (넓힌 방에서도 같은 방향)
+  let t = Math.atan2(y - c0, x - c0) - ROUND_START;
   while (t < 0) t += Math.PI * 2;
-  drawClockOnWall("round", t * RC, z);
+  drawClockOnWall("round", t * RC(), z);
 }
 
 // 벽시계: 도트 한 칸의 1/3 크기 점으로 정교하게 그립니다.
@@ -5425,7 +5440,7 @@ function renderRooms() {
 
 // 방 넓히기 상품: 가진 방마다 다음 크기 미리보기와 가격 (지금 방이 맨 앞)
 function renderGrow() {
-  sectionTitle("방 바닥을 넓혀요. 놓은 가구는 그대로 두고 앞쪽으로 넓어져요. (원형 탑방, 기차 객실은 넓힐 수 없어요)");
+  sectionTitle("방 바닥을 넓혀요. 놓은 가구는 그대로 두고 앞쪽으로 넓어져요. (기차 객실은 길이가 길어져요)");
   const max = ROOM_GROW_PRICES.length;
   const list = roomList(save.ownedRooms).filter((r) => ownsRoom(r) && canGrowRoom(r));
   list.sort((a, b) => (b.id === room.id) - (a.id === room.id));

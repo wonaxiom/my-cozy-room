@@ -5,6 +5,7 @@
 //
 // shape    : 방 모양. "box"(네모난 방) / "attic"(삼각 지붕 다락방) / "round"(원형 탑방) / "train"(기차 객실)
 // width, depth : 바닥 크기 (기본 72 x 72, game.js의 ROOM)
+// grow     : 방 넓히기 한 단계마다 늘어나는 [가로, 세로] 길이 (없으면 가로·세로 모두 ROOM_GROW_STEP)
 // offset   : 화면에서 방 위치를 옮기는 값 [좌우, 위아래] (방이 가운데 오도록)
 // price    : 방을 여는 가격 (0이면 처음부터 열려 있음)
 // points   : 코인 대신 출석 상점에서 도장 포인트로 여는 방 (attendance.js의 ATT_SHOP과 서버 함수에 같은 값)
@@ -111,6 +112,7 @@ const ROOMS = [
     price: 1500,
     width: 72,
     depth: 28,
+    grow: [12, 0], // 넓히면 객실이 길어짐 (폭은 그대로)
     wallHeight: 38,
     offset: [-18, 4],
     colors: {
@@ -186,12 +188,17 @@ function roomCopy(id) {
 // ---- 방 넓히기 ----
 // 코인을 내고 방 바닥을 넓힐 수 있음 (방마다 따로, 추가 방도 따로). save.roomSizes { 방id: 단계 }
 // 벽이 있는 안쪽(위치 0)은 그대로 두고 앞쪽으로만 늘어나서, 이미 놓은 가구 자리는 그대로 맞음
-// 네모난 방과 다락방만 넓힐 수 있음 (원형 탑방·기차 객실은 모양이 정해져 있음)
+// 원형 탑방은 원이 커지고(가운데가 옮겨져서 놓인 가구도 같이 옮김), 기차 객실은 길이만 길어짐
 const ROOM_GROW_STEP = 8;              // 한 단계마다 늘어나는 바닥 길이 (가로·세로 모두)
 const ROOM_GROW_PRICES = [2000, 4000]; // 단계별 가격 (개수가 넓힐 수 있는 단계 수. 화면에 들어가는 만큼만)
-const ROOM_GROW_SHAPES = ["box", "attic"];
 
-const canGrowRoom = (r) => !!r && ROOM_GROW_SHAPES.includes(r.shape);
+const canGrowRoom = (r) => !!r;
+
+// 넓힌 단계에서 늘어나는 [가로, 세로] 길이 (방에 grow: [가로, 세로]가 있으면 한 단계마다 그만큼)
+function roomGrowAdd(r, level) {
+  const [gw, gd] = (r && r.grow) || [ROOM_GROW_STEP, ROOM_GROW_STEP];
+  return [gw * level, gd * level];
+}
 
 // 지금 넓힌 단계 (0 = 처음 크기)
 function roomGrowLevel(r, sv) {
