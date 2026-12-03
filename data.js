@@ -1428,7 +1428,7 @@ Object.assign(FURNITURE, {
   gramophone: { name: "축음기", category: "prop", price: 160, kind: "goods", size: [7, 7, 15], image: "img/furn/gramophone.png", imageSimple: "img/furn/s/gramophone.png", hires: true },
   candelabra: { name: "촛대", category: "prop", price: 90, kind: "light", size: [5, 5, 16], image: "img/furn/candelabra.png", imageOff: "img/furn/candelabra-off.png", imageSimple: "img/furn/s/candelabra.png", imageSimpleOff: "img/furn/s/candelabra-off.png", hires: true, light: { x: 2.5, y: 2.5, z: 14, radius: 40 }, use: "lamp" },
   persianRug: { name: "페르시안 러그", type: "floor", category: "prop", price: 120, kind: "rug", size: [20, 24, 0.5], image: "img/furn/persianRug.png", imageSimple: "img/furn/s/persianRug.png", hires: true },
-  goldMirror: { name: "금테 벽거울", type: "wall", category: "prop", price: 100, kind: "wall", size: [9, 1, 14], image: "img/furn/goldMirror.png", imageSimple: "img/furn/s/goldMirror.png", hires: true },
+  goldMirror: { name: "금테 벽거울", type: "wall", category: "prop", price: 100, kind: "wall", size: [9, 1, 14], image: "img/furn/goldMirror.png", imageSimple: "img/furn/s/goldMirror.png", hires: true, rightWallArt: true },
   birdcage: { name: "새장", category: "prop", price: 110, kind: "goods", size: [6, 6, 16], image: "img/furn/birdcage.png", imageSimple: "img/furn/s/birdcage.png", hires: true },
   trunk: { name: "가죽 트렁크", category: "prop", price: 90, kind: "goods", size: [9, 12, 8], image: "img/furn/trunk.png", imageSimple: "img/furn/s/trunk.png", surface: 8, hires: true },
 });
