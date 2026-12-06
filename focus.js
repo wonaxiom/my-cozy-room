@@ -18,6 +18,8 @@ const Focus = (() => {
   const infoEl = $("timer-info");
   const pill = $("timer-pill");
   const lengthBtns = [...panel.querySelectorAll("[data-min]")];
+  const stepBtns = [...panel.querySelectorAll("[data-step]")]; // 5분씩 줄이기·늘리기
+  const minEl = $("timer-min");
   const list = $("todo-list");
   const form = $("todo-form");
   const input = $("todo-input");
@@ -135,6 +137,12 @@ const Focus = (() => {
     lengthBtns.forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.min) === t.length);
       b.disabled = !!t.mode;
+    });
+    // 집중 시간 (5분 ~ 120분, 5분 단위). 타이머가 돌고 있을 때는 바꿀 수 없음
+    minEl.textContent = `${t.length}분`;
+    stepBtns.forEach((b) => {
+      const next = t.length + Number(b.dataset.step);
+      b.disabled = !!t.mode || next < 5 || next > 120;
     });
     startBtn.textContent = !t.mode ? "시작" : running ? "일시정지" : "계속하기";
     stopBtn.hidden = !t.mode;
@@ -298,11 +306,8 @@ const Focus = (() => {
   pill.addEventListener("click", open);
   startBtn.addEventListener("click", () => (save.timer.endAt ? pause() : start()));
   stopBtn.addEventListener("click", stop);
-  lengthBtns.forEach((b) => b.addEventListener("click", () => {
-    save.timer.length = Number(b.dataset.min);
-    Save.save(save);
-    render();
-  }));
+  lengthBtns.forEach((b) => b.addEventListener("click", () => setLength(Number(b.dataset.min))));
+  stepBtns.forEach((b) => b.addEventListener("click", () => setLength(save.timer.length + Number(b.dataset.step))));
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const text = input.value.trim();

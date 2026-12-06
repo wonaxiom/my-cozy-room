@@ -3924,7 +3924,34 @@ function startPetMeet() {
 
 function endPetMeet(p, happy = false) {
   Object.assign(p, { meet: null, mode: "idle", timer: 2 + Math.random() * 3 });
-  if (happy) p.heartT = 1.2;
+  if (happy) { p.heartT = 1.2; countPetHeart(); }
+}
+
+// ---- 오늘 모은 인사 하트 (PET_HEART_IDS 계정만) ----
+// 반려동물끼리 저절로 인사해서 뜬 하트만 셈 (한 번 인사하면 두 아이가 하나씩, 하트 2개). 눌러서 뜬 하트는 세지 않음
+// 저장: save.petHearts = { day: "2026-12-06", count: 0 }, 날짜가 바뀌면 0부터
+const petHeartPill = byId("pet-heart-pill");
+const petHeartText = byId("pet-hearts");
+function petHeartOn() {
+  return typeof Cloud !== "undefined" && !!Cloud.userId && PET_HEART_IDS.includes(Cloud.userId());
+}
+function petHeartDay() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function todayPetHearts() {
+  const h = save.petHearts;
+  return h && h.day === petHeartDay() ? h.count : 0;
+}
+function countPetHeart() {
+  if (visiting || !petHeartOn()) return; // 친구 방에서는 세지 않음
+  save.petHearts = { day: petHeartDay(), count: todayPetHearts() + 1 };
+  Save.save(save, { auto: true });
+  updatePetHeartPill();
+}
+function updatePetHeartPill() {
+  petHeartPill.hidden = !petHeartOn();
+  petHeartText.textContent = todayPetHearts().toLocaleString();
 }
 
 // 상대를 바라봄
@@ -5962,6 +5989,7 @@ function updateCoins(gained) {
 // 지난번 계산 이후 흐른 시간만큼 코인을 줍니다.
 // 2분 넘게 소식이 없었으면 꺼져 있던 것으로 보고 최대 180분까지만 쳐 줍니다.
 function earn() {
+  updatePetHeartPill(); // 로그인·날짜가 바뀐 것을 반영
   if (visiting) return; // 친구 방 구경 중에는 멈춤 (돌아오면 그동안의 코인이 한꺼번에 들어옴)
   if (typeof Focus !== "undefined") Focus.update();
   const nowMs = Date.now();
