@@ -5862,22 +5862,31 @@ function updateShopButtons() {
   });
 }
 
-// ---- 구매 확인 창 ----
-// 실수로 사지 않게 "○○을 N코인에 살까요?"를 한 번 물어봅니다.
+// ---- 확인 창 (구매, 선물) ----
+// 실수로 사거나 보내지 않게 한 번 물어봅니다.
 const confirmEl = byId("confirm");
 let confirmYes = null;
 
-function confirmBuy(name, price, preview, onYes, ask = "살까요?") {
-  if (save.coins < price) return;
-  byId("confirm-text").textContent = `${withObject(name)} ${ask}`;
-  byId("confirm-coins").textContent =
-    `${price.toLocaleString()}코인 · 사고 나면 ${(save.coins - price).toLocaleString()}코인 남아요`;
+function openConfirm({ text, sub, preview, yes = "구매", onYes }) {
+  byId("confirm-text").textContent = text;
+  byId("confirm-coins").textContent = sub || "";
+  byId("confirm-yes").textContent = yes;
   const box = byId("confirm-preview");
   box.innerHTML = "";
   if (preview) box.append(preview);
   confirmYes = onYes;
   confirmEl.hidden = false;
   byId("confirm-yes").focus();
+}
+
+function confirmBuy(name, price, preview, onYes, ask = "살까요?") {
+  if (save.coins < price) return;
+  openConfirm({
+    text: `${withObject(name)} ${ask}`,
+    sub: `${price.toLocaleString()}코인 · 사고 나면 ${(save.coins - price).toLocaleString()}코인 남아요`,
+    preview,
+    onYes,
+  });
 }
 
 function closeConfirm() {

@@ -692,7 +692,12 @@ const Friends = (() => {
       if (!Number.isInteger(n) || n < 1) return toast("1 이상의 정수로 입력해 주세요.");
       if (n > GIFT_MAX_COINS) return toast(`한 번에 ${GIFT_MAX_COINS.toLocaleString()}코인까지 선물할 수 있어요.`);
       if (n > save.coins) return toast("가진 코인보다 많이 보낼 수 없어요.");
-      sendGift("coins", n);
+      openConfirm({
+        text: `${target.name}님에게 ${n.toLocaleString()}코인을 선물할까요?`,
+        sub: `보내고 나면 ${(save.coins - n).toLocaleString()}코인 남아요`,
+        yes: "선물하기",
+        onYes: () => sendGift("coins", n),
+      });
     });
     bodyEl.append(custom);
 
