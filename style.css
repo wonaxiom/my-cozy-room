@@ -1400,6 +1400,7 @@ button.danger {
 }
 
 .emoji-grid.anim { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+.emoji-grid.monggle { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); }
 
 .emoji-grid button {
   padding: 2px;
@@ -1417,6 +1418,11 @@ button.danger {
   width: 36px;
   height: 36px;
   margin: 0 auto;
+}
+
+.emoji-grid.monggle img {
+  width: 52px;
+  height: 52px;
 }
 
 .emoji-note {
