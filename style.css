@@ -1174,8 +1174,6 @@ button[hidden] { display: none; }
   margin-bottom: 8px;
 }
 
-.chips + .friend-add { margin-top: 8px; }
-
 .friend-add input {
   flex: 1;
   min-width: 0;

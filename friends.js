@@ -7,7 +7,6 @@
 // =============================================================
 
 const HEART_COINS = 10;              // 하트 하나에 받는 코인
-const GIFT_COINS = [10, 50, 100, 1000];    // 빠르게 고를 수 있는 선물 코인
 const ONLINE_MS = 2 * 60 * 1000;     // 이 시간 안에 저장했으면 "접속 중"
 const POLL_MS = 20000;               // 실시간 알림이 끊겼을 때를 대비해 확인하는 간격
 const CHAT_POLL_MS = 4000;           // 대화창을 열어 둔 동안 확인하는 간격
@@ -673,15 +672,7 @@ const Friends = (() => {
   function renderGift() {
     subHead(`${target.name}님에게 선물`);
     bodyEl.append(el("div", "shop-section", `코인 (지금 ${save.coins.toLocaleString()}코인)`));
-    const coins = el("div", "chips");
-    for (const n of GIFT_COINS) {
-      const b = btn(`${n}코인`, () => sendGift("coins", n));
-      b.disabled = save.coins < n;
-      coins.append(b);
-    }
-    bodyEl.append(coins);
-
-    // 원하는 만큼 직접 입력해서 보내기
+    // 보낼 코인을 직접 입력
     const custom = el("form", "friend-add");
     const amount = el("input");
     amount.type = "number";
@@ -689,7 +680,7 @@ const Friends = (() => {
     amount.min = "1";
     amount.max = String(save.coins);
     amount.step = "1";
-    amount.placeholder = "보낼 코인 직접 입력";
+    amount.placeholder = "보낼 코인 입력";
     const sendBtn = el("button", "primary", "보내기");
     sendBtn.type = "submit";
     sendBtn.disabled = save.coins < 1;
