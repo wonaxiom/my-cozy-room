@@ -7,7 +7,7 @@
 // =============================================================
 
 const HEART_COINS = 10;              // 하트 하나에 받는 코인
-const GIFT_COINS = [10, 50, 100];    // 선물할 수 있는 코인
+const GIFT_COINS = [10, 50, 100, 1000];    // 빠르게 고를 수 있는 선물 코인
 const ONLINE_MS = 2 * 60 * 1000;     // 이 시간 안에 저장했으면 "접속 중"
 const POLL_MS = 20000;               // 실시간 알림이 끊겼을 때를 대비해 확인하는 간격
 const CHAT_POLL_MS = 4000;           // 대화창을 열어 둔 동안 확인하는 간격
@@ -328,7 +328,7 @@ const Friends = (() => {
       if (g.kind === "coins") {
         save.coins += g.amount;
         updateCoins(g.amount);
-        notify(`${nameOf(g.from_id)}님이 ${g.amount}코인을 선물했어요.`);
+        notify(`${nameOf(g.from_id)}님이 ${g.amount.toLocaleString()}코인을 선물했어요.`);
       } else if (FURNITURE[g.item_id]) {
         save.inventory[g.item_id] = (save.inventory[g.item_id] || 0) + 1;
         if (g.item_id === "birthdayCake") { showBirthday(nameOf(g.from_id)); continue; } // 생일 축하 창
@@ -680,6 +680,29 @@ const Friends = (() => {
       coins.append(b);
     }
     bodyEl.append(coins);
+
+    // 원하는 만큼 직접 입력해서 보내기
+    const custom = el("form", "friend-add");
+    const amount = el("input");
+    amount.type = "number";
+    amount.inputMode = "numeric";
+    amount.min = "1";
+    amount.max = String(save.coins);
+    amount.step = "1";
+    amount.placeholder = "보낼 코인 직접 입력";
+    const sendBtn = el("button", "primary", "보내기");
+    sendBtn.type = "submit";
+    sendBtn.disabled = save.coins < 1;
+    custom.append(amount, sendBtn);
+    custom.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const n = Number(amount.value);
+      if (!Number.isInteger(n) || n < 1) return toast("1 이상의 정수로 입력해 주세요.");
+      if (n > save.coins) return toast("가진 코인보다 많이 보낼 수 없어요.");
+      sendGift("coins", n);
+    });
+    bodyEl.append(custom);
+
     bodyEl.append(el("div", "shop-section", "보관함의 물건"));
     const ids = Object.keys(save.inventory).filter((id) => save.inventory[id] > 0 && FURNITURE[id]);
     if (!ids.length) {
@@ -723,7 +746,7 @@ const Friends = (() => {
       updateCoins();
       toast("선물을 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
     } else {
-      const what = kind === "coins" ? `${value}코인을` : `${withObject(FURNITURE[value].name)}`;
+      const what = kind === "coins" ? `${value.toLocaleString()}코인을` : `${withObject(FURNITURE[value].name)}`;
       toast(`${target.name}님에게 ${what} 선물했어요.`);
     }
     render();
