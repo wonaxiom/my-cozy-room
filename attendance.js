@@ -464,10 +464,16 @@ const Attendance = (() => {
   box.addEventListener("click", (e) => { if (e.target === box) close(); });
 
   // 켜 둔 채 날이 바뀌면 다시 찍기 (서버가 날짜를 정하고, 여기서는 바뀔 때쯤 물어보기만 함)
-  setInterval(() => { if (lastDay && kstDay() !== lastDay) check(); }, 60 * 1000);
+  // 아직 출석 정보를 못 받았으면(연결이 잠깐 끊겼을 때 등) 1분마다 다시 시도
+  setInterval(() => {
+    if (lastDay ? kstDay() !== lastDay : db() && !state) check();
+  }, 60 * 1000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && lastDay && kstDay() !== lastDay) check();
   });
+
+  // 이 파일이 늦게 받아져서 로그인이 먼저 끝났으면 (로그인 쪽에서 도장을 못 부름) 여기서 바로 찍기
+  if (db()) check();
 
   return { check, open, openShop: () => open("shop"), close, refresh, state: () => state };
 })();
