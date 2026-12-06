@@ -1342,6 +1342,116 @@ button.danger {
   font-size: 10px;
 }
 
+/* 대화: 움직이는 이모티콘 */
+.sticker {
+  width: 64px;
+  height: 64px;
+}
+
+.sticker-text {
+  font-size: 48px;
+  line-height: 64px;
+  text-align: center;
+}
+
+/* 대화: 이모지 고르기 */
+.chat-form .emoji-btn {
+  flex: none;
+  padding: 4px 8px;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.chat-form .emoji-btn.active { background: #efe7dd; }
+
+.emoji-picker {
+  margin-bottom: 8px;
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.emoji-picker[hidden] { display: none; }
+
+.emoji-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.emoji-tabs button {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.emoji-tabs button.active {
+  color: #ffffff;
+  background: #7a5034;
+  border-color: #7a5034;
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+  gap: 2px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.emoji-grid.anim { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+
+.emoji-grid button {
+  padding: 2px;
+  font-size: 20px;
+  line-height: 1.3;
+  background: none;
+  border: none;
+  border-radius: 6px;
+}
+
+.emoji-grid button:hover { background: #f1ece5; }
+
+.emoji-grid img {
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+}
+
+.emoji-note {
+  margin: 6px 0 0;
+  font-size: 10px;
+}
+
+.emoji-note[hidden] { display: none; }
+
+/* 방 화면 안의 작은 친구 창: 이모지 판을 열면 대화칸을 줄여서 한눈에 보이게 */
+body:not(.chat-pop) .panel-body:has(.emoji-picker:not([hidden])) .chat-box { height: 70px; }
+body:not(.chat-pop) .emoji-grid { max-height: 88px; }
+
+/* 대화 화면의 '새 창으로' 버튼은 제목 줄 오른쪽 끝 */
+.sub-head .pop-btn { margin-left: auto; }
+
+/* 대화를 새 창으로 옮겼을 때: 창 전체를 대화창으로 */
+body.chat-pop .panel {
+  position: fixed;
+  border-radius: 0;
+}
+
+body.chat-pop .panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+body.chat-pop .chat-box {
+  flex: 1;
+  height: auto;
+  min-height: 120px;
+}
+
 /* 친구 방 구경 중 */
 .visit-bar {
   display: none;

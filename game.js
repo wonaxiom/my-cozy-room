@@ -6204,10 +6204,8 @@ function openSideWindow() {
   if (typeof Side !== "undefined") Side.open(win); // 바로 세로 보기로
 }
 
-// 방 화면(app)을 작은 창·세로 창으로 옮김 (닫히면 원래 자리로)
-function moveAppTo(win) {
-  pipWin = win;
-  // 스타일을 새 창으로 복사
+// 페이지 스타일을 새 창으로 복사 (세로 창, 대화 새 창에서 함께 씀)
+function copyStylesTo(win) {
   for (const sheet of document.styleSheets) {
     try {
       const style = win.document.createElement("style");
@@ -6220,6 +6218,12 @@ function moveAppTo(win) {
       win.document.head.appendChild(link);
     }
   }
+}
+
+// 방 화면(app)을 작은 창·세로 창으로 옮김 (닫히면 원래 자리로)
+function moveAppTo(win) {
+  pipWin = win;
+  copyStylesTo(win);
   win.document.title = "My Cozy Room";
   win.document.addEventListener("keydown", onKey);
   win.document.body.classList.add("pip");
