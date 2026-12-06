@@ -7,6 +7,7 @@
 // =============================================================
 
 const HEART_COINS = 10;              // 하트 하나에 받는 코인
+const GIFT_MAX_COINS = 1000;         // 한 번에 선물할 수 있는 최대 코인
 const ONLINE_MS = 2 * 60 * 1000;     // 이 시간 안에 저장했으면 "접속 중"
 const POLL_MS = 20000;               // 실시간 알림이 끊겼을 때를 대비해 확인하는 간격
 const CHAT_POLL_MS = 4000;           // 대화창을 열어 둔 동안 확인하는 간격
@@ -671,17 +672,17 @@ const Friends = (() => {
   // ---- 선물 ----
   function renderGift() {
     subHead(`${target.name}님에게 선물`);
-    bodyEl.append(el("div", "shop-section", `코인 (지금 ${save.coins.toLocaleString()}코인)`));
+    bodyEl.append(el("div", "shop-section", `코인 (현재 ${save.coins.toLocaleString()}코인)`));
     // 보낼 코인을 직접 입력
     const custom = el("form", "friend-add");
     const amount = el("input");
     amount.type = "number";
     amount.inputMode = "numeric";
     amount.min = "1";
-    amount.max = String(save.coins);
+    amount.max = String(Math.min(save.coins, GIFT_MAX_COINS));
     amount.step = "1";
-    amount.placeholder = "보낼 코인 입력";
-    const sendBtn = el("button", "primary", "보내기");
+    amount.placeholder = `최대 ${GIFT_MAX_COINS.toLocaleString()}코인`;
+    const sendBtn = el("button", "primary", "선물하기");
     sendBtn.type = "submit";
     sendBtn.disabled = save.coins < 1;
     custom.append(amount, sendBtn);
@@ -689,6 +690,7 @@ const Friends = (() => {
       e.preventDefault();
       const n = Number(amount.value);
       if (!Number.isInteger(n) || n < 1) return toast("1 이상의 정수로 입력해 주세요.");
+      if (n > GIFT_MAX_COINS) return toast(`한 번에 ${GIFT_MAX_COINS.toLocaleString()}코인까지 선물할 수 있어요.`);
       if (n > save.coins) return toast("가진 코인보다 많이 보낼 수 없어요.");
       sendGift("coins", n);
     });
@@ -714,7 +716,7 @@ const Friends = (() => {
     if (visiting || !target) return;
     // 먼저 내 것에서 빼고, 실패하면 되돌립니다.
     if (kind === "coins") {
-      if (save.coins < value) return;
+      if (value > GIFT_MAX_COINS || save.coins < value) return;
       save.coins -= value;
     } else {
       if (!save.inventory[value]) return;
