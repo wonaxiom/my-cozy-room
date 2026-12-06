@@ -709,7 +709,13 @@ const Friends = (() => {
     }
     const bag = el("div", "inventory");
     for (const id of ids) {
-      const b = btn("", () => sendGift("item", id), "bag-item");
+      const b = btn("", () => openConfirm({
+        text: `${target.name}님에게 ${withObject(FURNITURE[id].name)} 선물할까요?`,
+        sub: save.inventory[id] > 1 ? `보관함에 ${save.inventory[id] - 1}개 남아요` : "보관함에서 빠져요",
+        preview: makePreview(id),
+        yes: "선물하기",
+        onYes: () => sendGift("item", id),
+      }), "bag-item");
       b.append(makePreview(id), el("span", null, FURNITURE[id].name));
       if (save.inventory[id] > 1) b.append(el("span", "count", String(save.inventory[id])));
       bag.append(b);
