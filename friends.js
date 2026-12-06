@@ -29,6 +29,19 @@ const CHAT_ANIM = [
   "1f389", "1f382", "1f381", "2615", "1f339", "1f308", "1f431", "1f415",
 ];
 const CHAT_ANIM_URL = (code) => `https://fonts.gstatic.com/s/e/notoemoji/latest/${code}/512.webp`;
+// 몽글 이모티콘: 직접 만든 움직이는 그림 (img/emoji/아이디.webp). 메시지에는 [c:아이디]만 저장
+const CHAT_MONGGLE = [
+  { id: "monggle-hi", name: "안녕" },
+  { id: "monggle-love", name: "좋아" },
+  { id: "monggle-laugh", name: "웃음" },
+  { id: "monggle-thanks", name: "고마워" },
+  { id: "monggle-best", name: "최고" },
+  { id: "monggle-cheer", name: "응원" },
+  { id: "monggle-sad", name: "슬픔" },
+  { id: "monggle-sleepy", name: "졸림" },
+  { id: "monggle-wow", name: "놀람" },
+  { id: "monggle-party", name: "축하" },
+];
 
 const Friends = (() => {
   let chatWin = null;   // 대화를 옮겨 놓은 새 창 (PC)
@@ -92,16 +105,23 @@ const Friends = (() => {
     return `${Math.floor(h / 24)}일 전`;
   }
 
-  // 움직이는 이모티콘 메시지면 코드, 아니면 null
-  function animOf(body) {
-    const m = /^\[e:([0-9a-f_]+)\]$/.exec(body || "");
-    return m && CHAT_ANIM.includes(m[1]) ? m[1] : null;
-  }
   const charOf = (code) => String.fromCodePoint(...code.split("_").map((h) => parseInt(h, 16)));
+  // 이모티콘 메시지면 { src: 그림 주소, text: 그림 대신 쓸 글자, label: 알림 글 }, 아니면 null
+  function stickerOf(body) {
+    const m = /^\[(e|c):([0-9a-z_-]+)\]$/.exec(body || "");
+    if (!m) return null;
+    if (m[1] === "e" && CHAT_ANIM.includes(m[2])) {
+      const ch = charOf(m[2]);
+      return { src: CHAT_ANIM_URL(m[2]), text: ch, label: `${ch} (움직이는 이모티콘)` };
+    }
+    const mg = m[1] === "c" && CHAT_MONGGLE.find((x) => x.id === m[2]);
+    if (mg) return { src: `img/emoji/${mg.id}.webp`, text: `몽글 '${mg.name}'`, label: `몽글 '${mg.name}' 이모티콘` };
+    return null;
+  }
   // 알림에 보일 짧은 내용
   function previewOf(body) {
-    const a = animOf(body);
-    if (a) return `${charOf(a)} (움직이는 이모티콘)`;
+    const s = stickerOf(body);
+    if (s) return s.label;
     return body.length > 30 ? body.slice(0, 30) + "…" : body;
   }
 
@@ -1015,19 +1035,37 @@ const Friends = (() => {
     setTimeout(() => input.focus(), 0);
   }
 
-  // 이모지 고르는 판: [이모지]는 입력창에 넣고, [움직이는]은 바로 보냄
+  // 이모지 고르는 판: [이모지]는 입력창에 넣고, [몽글]·[움직이는]은 바로 보냄
   function emojiPicker(input) {
     const box = el("div", "emoji-picker");
     box.hidden = true;
     const tabs = el("div", "emoji-tabs");
     const grid = el("div", "emoji-grid");
-    const note = el("p", "emoji-note muted", "누르면 바로 보내져요 · Noto Animated Emoji (CC BY 4.0)");
+    const note = el("p", "emoji-note muted");
     let kind = "plain";
+    // 그림 이모티콘 버튼: 누르면 판을 닫고 바로 보냄
+    function stickerBtn(body, src, title) {
+      const b = btn("", async () => {
+        box.hidden = true;
+        box.parentNode.querySelector(".emoji-btn")?.classList.remove("active");
+        await sendMessage(body);
+        input.focus();
+      });
+      b.title = title;
+      const img = el("img");
+      img.src = src;
+      img.alt = title;
+      img.loading = "lazy";
+      b.append(img);
+      return b;
+    }
     function fill() {
       tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.kind === kind));
       grid.innerHTML = "";
       grid.classList.toggle("anim", kind === "anim");
-      note.hidden = kind !== "anim";
+      grid.classList.toggle("monggle", kind === "monggle");
+      note.hidden = kind === "plain";
+      note.textContent = kind === "anim" ? "누르면 바로 보내져요 · Noto Animated Emoji (CC BY 4.0)" : "누르면 바로 보내져요";
       if (kind === "plain") {
         for (const ch of CHAT_EMOJI) {
           grid.append(btn(ch, () => {
@@ -1037,25 +1075,13 @@ const Friends = (() => {
             input.focus();
           }));
         }
+      } else if (kind === "monggle") {
+        for (const mg of CHAT_MONGGLE) grid.append(stickerBtn(`[c:${mg.id}]`, `img/emoji/${mg.id}.webp`, mg.name));
       } else {
-        for (const code of CHAT_ANIM) {
-          const b = btn("", async () => {
-            box.hidden = true;
-            box.parentNode.querySelector(".emoji-btn")?.classList.remove("active");
-            await sendMessage(`[e:${code}]`);
-            input.focus();
-          });
-          b.title = charOf(code);
-          const img = el("img");
-          img.src = CHAT_ANIM_URL(code);
-          img.alt = charOf(code);
-          img.loading = "lazy";
-          b.append(img);
-          grid.append(b);
-        }
+        for (const code of CHAT_ANIM) grid.append(stickerBtn(`[e:${code}]`, CHAT_ANIM_URL(code), charOf(code)));
       }
     }
-    for (const [k, label] of [["plain", "이모지"], ["anim", "움직이는"]]) {
+    for (const [k, label] of [["plain", "이모지"], ["monggle", "몽글"], ["anim", "움직이는"]]) {
       const t = btn(label, () => { kind = k; fill(); });
       t.dataset.kind = k;
       tabs.append(t);
@@ -1073,13 +1099,13 @@ const Friends = (() => {
     for (const m of st.messages) {
       const mine = m.sender_id === me.id;
       const row = el("div", "msg" + (mine ? " mine" : ""));
-      const anim = animOf(m.body);
-      if (anim) {
-        // 움직이는 이모티콘: 그림을 못 불러오면 일반 이모지 글자로
+      const sticker = stickerOf(m.body);
+      if (sticker) {
+        // 이모티콘: 그림을 못 불러오면 글자로 (움직이는 이모지는 일반 이모지, 몽글은 이름)
         const img = el("img", "sticker");
-        img.src = CHAT_ANIM_URL(anim);
-        img.alt = charOf(anim);
-        img.addEventListener("error", () => img.replaceWith(el("span", "sticker sticker-text", charOf(anim))));
+        img.src = sticker.src;
+        img.alt = sticker.text;
+        img.addEventListener("error", () => img.replaceWith(el("span", sticker.text.length > 2 ? "bubble" : "sticker sticker-text", sticker.text)));
         img.addEventListener("load", () => { box.scrollTop = box.scrollHeight; });
         row.append(img, el("span", "msg-time", timeText(m.created_at)));
       } else {

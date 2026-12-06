@@ -67,3 +67,9 @@ python3 art-src/tools/side_theme.py art-src/side_sakura.webp img/side 6.5 sakura
 
 - 피치 6.5는 기존 선반 장식(고양이 50×32)과 도트 크기가 같아지는 값입니다.
 - 이름은 시트에서 위 줄부터, 왼쪽에서 오른쪽 순서로 적습니다.
+
+## 대화 이모티콘 (2026-12: 몽글)
+
+| 파일 | 하는 일 |
+|---|---|
+| `emoji_proc.py` | GPT에서 받은 8프레임(투명 PNG 폴더 또는 칸으로 나뉜 한 장)을 128 × 128 움직이는 WebP(`img/emoji/`)로 합침. 배경이 그려져 있으면 지움 |
