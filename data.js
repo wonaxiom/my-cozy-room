@@ -14,8 +14,8 @@
 // 가구는 색 하나만 정하면 윗면은 밝게, 옆면은 어둡게 자동으로 칠해집니다.
 // 게임 주인(나) 계정 번호. 주인만 쓰는 기능(생일 케이크 사기, 구글 캘린더)에 씀
 const OWNER_ID = "f235ee74-5e77-4233-a222-de9ee3b65e6f";
-// 오늘 반려동물끼리 인사하며 모은 하트 수를 보여 줄 계정 (주인, 이현)
-const PET_HEART_IDS = [OWNER_ID, "7ca4eb38-a8db-4aed-abd9-46c077b5a1bc"];
+// 오늘 반려동물끼리 인사하며 모은 하트 수를 보여 줄 계정 (이현)
+const PET_HEART_IDS = ["7ca4eb38-a8db-4aed-abd9-46c077b5a1bc"];
 
 const PALETTE = {
   // 배경
