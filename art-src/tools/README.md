@@ -72,4 +72,4 @@ python3 art-src/tools/side_theme.py art-src/side_sakura.webp img/side 6.5 sakura
 
 | 파일 | 하는 일 |
 |---|---|
-| `emoji_proc.py` | GPT에서 받은 8프레임(투명 PNG 폴더 또는 칸으로 나뉜 한 장)의 위치를 맞추고, 128 × 128 움직이는 WebP(`img/emoji/`)로 합침. 배경이 그려져 있으면 지움 |
+| `emoji_proc.py` | GPT에서 받은 8프레임(투명 PNG 폴더 또는 칸으로 나뉜 한 장)을 128 × 128 움직이는 WebP(`img/emoji/`)로 합침. 배경이 그려져 있으면 지움 |

@@ -7,7 +7,8 @@
 - 입력은 프레임 PNG 여러 장이 든 폴더(이름 순서대로) 또는 한 장에 칸으로 나뉜 그림(왼쪽 위부터 가로로 읽음)
 - 배경: 진짜 투명이면 그대로, 흰색·회색 체크무늬로 그려져 있으면 색이 없는 밝은 부분을 지움
   (몽글 몸은 따뜻한 크림색이라 지워지지 않음)
-- 프레임마다 어긋난 위치를 머리(귀) 가운데와 발바닥 높이로 맞춤
+- 위치: GPT가 준 프레임은 보통 같은 자리에 맞춰져 있어서 그대로 씀 (몸을 흔드는 움직임도 살림)
+  프레임마다 크게 어긋나 있을 때만 --align 으로 머리(귀) 가운데와 발바닥 높이를 맞춤
 - 결과: img/emoji/<이름>.webp (128 × 128, 움직이는 WebP), 확인용 펼친 그림 art-src/emoji/<이름>/preview.png
 """
 import argparse
@@ -17,7 +18,8 @@ import sys
 from PIL import Image
 
 SIZE = 128          # 저장 크기 (대화창에서는 64 × 64로 보여 줌, 고해상도 화면에서도 선명하게)
-MARGIN = 0.06       # 그림 둘레 여백 (칸 크기 대비)
+MARGIN = 0.06       # --align 일 때 그림 둘레 여백 (그림 크기 대비)
+INSET = 0.05        # 맞추지 않을 때 원본 칸 둘레에서 잘라 낼 비율 (모든 이모티콘이 같은 크기로 보이게)
 FRAME_MS = 120      # 한 프레임 보여 주는 시간
 
 
@@ -91,16 +93,36 @@ def main():
     ap.add_argument("name")
     ap.add_argument("--cols", type=int, default=2)
     ap.add_argument("--rows", type=int, default=4)
+    ap.add_argument("--align", action="store_true", help="프레임마다 머리 가운데와 발바닥 높이를 맞춤")
     args = ap.parse_args()
 
     # 진짜 투명 배경이면 그대로 쓰고, 배경이 그려져 있을 때만 지움
     frames = [f if f.getchannel("A").getextrema()[0] == 0 else clear_background(f)
               for f in load_frames(args.src, args.cols, args.rows)]
-    anchors = [anchor(f) for f in frames]
+    anchors = [anchor(f) for f in frames] if args.align else [(0, 0)] * len(frames)
     ax = sum(a[0] for a in anchors) / len(anchors)
     ay = max(a[1] for a in anchors)
 
-    # 기준점을 같은 자리에 두고 겹쳤을 때 모든 프레임이 들어가는 범위
+    if not args.align:
+        # 원본 칸을 그대로 같은 비율로 줄임 → 이모티콘끼리 몽글 크기가 같음
+        w = max(f.width for f in frames)
+        side_i = int(round(w * (1 - 2 * INSET)))
+        cx = cy = w / 2
+    else:
+        side_i, cx, cy = fit_box(frames, anchors, ax, ay)
+
+    out = []
+    for f, (x, y) in zip(frames, anchors):
+        canvas = Image.new("RGBA", (side_i, side_i), (0, 0, 0, 0))
+        ox = int(round(side_i / 2 - cx + (ax - x)))
+        oy = int(round(side_i / 2 - cy + (ay - y)))
+        canvas.alpha_composite(f, (max(0, ox), max(0, oy)), (max(0, -ox), max(0, -oy)))
+        out.append(canvas.resize((SIZE, SIZE), Image.LANCZOS))
+    save(out, args.name)
+
+
+def fit_box(frames, anchors, ax, ay):
+    """기준점을 같은 자리에 두고 겹쳤을 때 모든 프레임이 들어가는 정사각형 (크기, 가운데 x, 가운데 y)"""
     boxes = []
     for f, (x, y) in zip(frames, anchors):
         bb = f.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
@@ -111,23 +133,16 @@ def main():
     right = max(b[2] for b in boxes)
     bottom = max(b[3] for b in boxes)
     side = max(right - left, bottom - top) * (1 + 2 * MARGIN)
-    cx, cy = (left + right) / 2, (top + bottom) / 2
-    side_i = int(round(side))
+    return int(round(side)), (left + right) / 2, (top + bottom) / 2
 
-    out = []
-    for f, (x, y) in zip(frames, anchors):
-        canvas = Image.new("RGBA", (side_i, side_i), (0, 0, 0, 0))
-        ox = int(round(side_i / 2 - cx + (ax - x)))
-        oy = int(round(side_i / 2 - cy + (ay - y)))
-        canvas.alpha_composite(f, (max(0, ox), max(0, oy)), (max(0, -ox), max(0, -oy)))
-        out.append(canvas.resize((SIZE, SIZE), Image.LANCZOS))
 
+def save(out, name):
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    dst = os.path.join(root, "img", "emoji", args.name + ".webp")
+    dst = os.path.join(root, "img", "emoji", name + ".webp")
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     out[0].save(dst, save_all=True, append_images=out[1:], duration=FRAME_MS, loop=0, lossless=False, quality=90, method=6)
 
-    prev_dir = os.path.join(root, "art-src", "emoji", args.name)
+    prev_dir = os.path.join(root, "art-src", "emoji", name)
     os.makedirs(prev_dir, exist_ok=True)
     strip = Image.new("RGBA", (SIZE * len(out), SIZE), (250, 248, 245, 255))
     for i, f in enumerate(out):

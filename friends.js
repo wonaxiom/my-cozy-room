@@ -32,6 +32,15 @@ const CHAT_ANIM_URL = (code) => `https://fonts.gstatic.com/s/e/notoemoji/latest/
 // 몽글 이모티콘: 직접 만든 움직이는 그림 (img/emoji/아이디.webp). 메시지에는 [c:아이디]만 저장
 const CHAT_MONGGLE = [
   { id: "monggle-hi", name: "안녕" },
+  { id: "monggle-love", name: "좋아" },
+  { id: "monggle-laugh", name: "웃음" },
+  { id: "monggle-thanks", name: "고마워" },
+  { id: "monggle-best", name: "최고" },
+  { id: "monggle-cheer", name: "응원" },
+  { id: "monggle-sad", name: "슬픔" },
+  { id: "monggle-sleepy", name: "졸림" },
+  { id: "monggle-wow", name: "놀람" },
+  { id: "monggle-party", name: "축하" },
 ];
 
 const Friends = (() => {

@@ -24,7 +24,7 @@ GPT 프로젝트 지침([gpt-project-instructions.md](gpt-project-instructions.m
 | 순서 | 이름 | 첨부 그림 | 상태 |
 |---|---|---|---|
 | 1 | 몽글 '안녕' (움직임 샘플) | `monggle-sample.png` | 완료 |
-| 2 | 몽글 나머지 9개 | `monggle-sample.png` | 대기 |
+| 2 | 몽글 나머지 9개 | `monggle-sample.png` | 완료 |
 
 ## 공통 기준
 
@@ -75,6 +75,10 @@ GPT 프로젝트 지침([gpt-project-instructions.md](gpt-project-instructions.m
 
 ## 요청 2. 몽글 나머지 9개
 
+> 넣었습니다 (2026-12-06). 원본 `art-src/emoji/monggle-이름/`, 결과 `img/emoji/monggle-이름.webp`.
+> GPT의 8장은 이미 같은 자리에 맞춰져 있어서 위치는 그대로 두고(웃음처럼 몸을 흔드는 움직임을 살림), 모든 이모티콘을 같은 비율로 줄여 몽글 크기를 맞췄습니다.
+> 최고·고마워 등 몇 개는 GPT 원본의 효과 둘레에 검은·빨간 잡티가 조금 있지만, 대화창 크기(64 × 64)에서는 거의 보이지 않아 그대로 두었습니다.
+
 요청 1이 마음에 들면, 아래 글을 **이모티콘마다 한 번씩** 보냅니다. `[ ]` 부분만 아래 표에서 골라 바꿔 넣습니다.
 요청 1과 같은 대화에서 이어서 요청하면 그림체를 맞추기 쉽습니다.
 
@@ -116,7 +120,7 @@ GPT 프로젝트 지침([gpt-project-instructions.md](gpt-project-instructions.m
 받은 ZIP은 GitHub의 `art-src/emoji/` 폴더에 올리거나, 8장을 순서대로 대화창에 붙여 넣어 Claude에게 전달합니다.
 
 - 원본: `art-src/emoji/monggle-hi/`처럼 이모티콘마다 폴더를 만들어 8장을 둠
-- `python3 art-src/tools/emoji_proc.py art-src/emoji/monggle-hi monggle-hi`: 8장의 위치를 맞추고, 128 × 128의 움직이는 WebP 한 장(프레임당 0.12초)으로 합쳐 `img/emoji/monggle-hi.webp`에 넣음
+- `python3 art-src/tools/emoji_proc.py art-src/emoji/monggle-hi monggle-hi`: 8장을 128 × 128의 움직이는 WebP 한 장(프레임당 0.12초)으로 합쳐 `img/emoji/monggle-hi.webp`에 넣음 (프레임 위치가 크게 어긋나 있으면 `--align`)
 - `friends.js`의 `CHAT_MONGGLE`에 `{ id: "monggle-hi", name: "안녕" }`처럼 한 줄 추가하면 대화의 **[몽글]** 탭에 나옴
 - 메시지에는 `[c:monggle-hi]`만 저장 (움직이는 이모지의 `[e:코드]`와 같은 방식이라 서버 변경 없음)
 - 대화창에서는 64 × 64로 보여 줌
