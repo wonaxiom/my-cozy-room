@@ -1824,6 +1824,21 @@ body.side-mode #cafe { display: none; } /* 카페는 세로 보기에서 쓰지 
 .notice-list li.new span::before { color: #d0573f; content: "● "; }
 .notice-empty { justify-content: center !important; color: #9a9087; }
 
+/* 우편함 (친구가 보낸 선물) */
+.mail-pill[hidden] { display: none; }
+body.visiting .mail-pill,
+body.visiting .mail-panel { display: none; }
+
+.mail-panel .notice-head { min-height: 24px; }
+.mail-actions { display: flex; gap: 4px; }
+.mail-list-item { align-items: center; }
+.mail-list-item .mail-pic { flex: none; display: flex; align-items: center; justify-content: center; width: 28px; }
+.mail-list-item .mail-pic canvas { width: 28px; height: auto; image-rendering: pixelated; }
+.mail-list-item .mail-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mail-list-item button { flex: none; padding: 3px 10px; font-size: 11px; }
+.mail-list-item.done { opacity: 0.45; }
+.mail-list-item .mail-done { flex: none; color: #9a9087; font-size: 11px; }
+
 /* 업데이트 공지 창 */
 .news-card { max-width: 420px; gap: 10px; }
 .news-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
