@@ -1,5 +1,5 @@
 // =============================================================
-// friends.js — 친구 (요청, 목록, 방 구경, 하트, 방명록, 선물, 채팅)
+// friends.js — 친구 (요청, 목록, 방 구경, 하트, 방명록, 선물, 우편함, 채팅)
 // 누가 무엇을 볼 수 있는지는 데이터베이스 규칙(RLS)이 지킵니다.
 //   - 방명록: 쓴 사람과 방 주인만
 //   - 채팅: 보낸 사람과 받은 사람만
@@ -7,7 +7,7 @@
 // =============================================================
 
 const HEART_COINS = 10;              // 하트 하나에 받는 코인
-const GIFT_COINS = [10, 50, 100];    // 선물할 수 있는 코인
+const GIFT_MAX_COINS = 1000;         // 한 번에 선물할 수 있는 최대 코인
 const ONLINE_MS = 2 * 60 * 1000;     // 이 시간 안에 저장했으면 "접속 중"
 const POLL_MS = 20000;               // 실시간 알림이 끊겼을 때를 대비해 확인하는 간격
 const CHAT_POLL_MS = 4000;           // 대화창을 열어 둔 동안 확인하는 간격
@@ -19,6 +19,8 @@ const Friends = (() => {
   const bodyEl = $("friends-body");
   const pill = $("friends-pill");
   const badge = $("friends-badge");
+  const mailPill = $("mail-pill");
+  const mailPanel = $("mail-panel");
 
   let db = null;        // Supabase 연결
   let me = null;        // 로그인한 사용자
@@ -39,6 +41,7 @@ const Friends = (() => {
     newGuest: 0,    // 아직 안 본 방명록 수
     messages: [],   // 열려 있는 대화
     book: [],       // 보고 있는 방명록
+    mail: [],       // 우편함 (받은 선물)
   };
 
   // ---- 작은 도우미 ----
@@ -202,6 +205,7 @@ const Friends = (() => {
     db = client;
     me = user;
     pill.hidden = false;
+    mailPill.hidden = false;
     await refresh();
     await claim();
     subscribe();
@@ -228,6 +232,9 @@ const Friends = (() => {
     clearInterval(pollTimer);
     clearInterval(chatTimer);
     pill.hidden = true;
+    mailPill.hidden = true;
+    toggleMail(false);
+    st.mail = [];
     close();
     db = null;
     me = null;
@@ -288,12 +295,12 @@ const Friends = (() => {
   }
 
   // 같은 소식은 한 번만 기록 (기록한 소식 번호를 저장에 기억, 최근 300개)
-  function noticeOnce(key, text) {
+  function noticeOnce(key, text, opts = {}) {
     save.noticeKeys = save.noticeKeys || [];
     if (save.noticeKeys.includes(key)) return;
     save.noticeKeys.push(key);
     if (save.noticeKeys.length > 300) save.noticeKeys.splice(0, save.noticeKeys.length - 300);
-    notify(text, { toast: false });
+    notify(text, { toast: !!opts.toast });
   }
 
   const friends = () => st.rows.filter((r) => r.status === "accepted").map((r) => ({ id: other(r), row: r, name: nameOf(other(r)) }));
@@ -309,7 +316,7 @@ const Friends = (() => {
     $("gb-count").textContent = st.newGuest || "";
   }
 
-  // ---- 받은 하트·선물 받기 ----
+  // ---- 받은 하트 받기, 우편함 새로 고침 ----
   async function claim() {
     if (!db || visiting) return;
     const { data: hearts } = await db.from("hearts")
@@ -322,26 +329,118 @@ const Friends = (() => {
       const who = [...new Set(hearts.map((h) => nameOf(h.giver_id)))].join(", ");
       notify(`${who}님이 하트를 남겼어요. ${gained}코인을 받았어요.`);
     }
-    const { data: gifts } = await db.from("gifts")
-      .update({ claimed: true }).eq("to_id", me.id).eq("claimed", false).select("from_id, kind, item_id, amount");
+    await loadMail(); // 선물은 우편함으로 (받기를 눌러야 들어옴)
+  }
+
+  // ---- 우편함 ----
+  // 친구가 보낸 선물이 쌓이고, "받기"를 눌러야 코인·보관함에 들어갑니다.
+  // 받은 선물은 흐리게 남아 있다가 "받은 선물 지우기"로 목록에서 숨깁니다. (숨긴 목록은 내 저장 데이터에 기억)
+  const MAIL_DONE_SHOW = 30; // 받은 선물은 최근 것만 보여 줌
+
+  async function loadMail() {
+    if (!db || visiting) return;
+    const cols = "id, from_id, kind, item_id, amount, claimed, created_at";
+    const [{ data: wait }, { data: done }] = await Promise.all([
+      db.from("gifts").select(cols).eq("to_id", me.id).eq("claimed", false).order("created_at", { ascending: false }),
+      db.from("gifts").select(cols).eq("to_id", me.id).eq("claimed", true).order("created_at", { ascending: false }).limit(MAIL_DONE_SHOW * 2),
+    ]);
+    const hidden = new Set(save.mailHidden || []);
+    st.mail = [...(wait || []), ...(done || []).filter((g) => !hidden.has(g.id)).slice(0, MAIL_DONE_SHOW)];
+    // 새로 온 선물은 한 번만 알려 줌
+    for (const g of wait || []) {
+      noticeOnce(`gift:${g.id}`, `${nameOf(g.from_id)}님이 선물을 보냈어요. 우편함을 확인해 보세요.`, { toast: true });
+    }
+    renderMail();
+  }
+
+  function giftLabel(g) {
+    if (g.kind === "coins") return `${g.amount.toLocaleString()}코인`;
+    return FURNITURE[g.item_id] ? FURNITURE[g.item_id].name : "알 수 없는 물건";
+  }
+
+  function renderMail() {
+    const waiting = st.mail.filter((g) => !g.claimed);
+    const mb = $("mail-badge");
+    mb.hidden = !waiting.length;
+    mb.textContent = waiting.length > 99 ? "99+" : String(waiting.length);
+    $("mail-all").hidden = waiting.length < 2;
+    $("mail-clear").hidden = !st.mail.some((g) => g.claimed);
+    if (mailPanel.hidden) return;
+    const ul = $("mail-list");
+    ul.innerHTML = "";
+    if (!st.mail.length) {
+      ul.append(el("li", "notice-empty", "도착한 선물이 없어요."));
+      return;
+    }
+    for (const g of st.mail) {
+      const li = el("li", "mail-list-item" + (g.claimed ? " done" : ""));
+      const pic = el("span", "mail-pic");
+      if (g.kind === "coins") pic.append(el("i", "coin"));
+      else if (FURNITURE[g.item_id]) pic.append(makePreview(g.item_id));
+      const info = el("span", "mail-info");
+      info.append(el("span", null, `${nameOf(g.from_id)}님 · ${giftLabel(g)}`), el("small", null, agoText(Date.parse(g.created_at))));
+      li.append(pic, info);
+      if (g.claimed) li.append(el("span", "mail-done", "받음"));
+      else li.append(btn("받기", () => receive([g.id]), "primary"));
+      ul.append(li);
+    }
+  }
+
+  // 선물 받기 (아직 안 받은 것만 바꾸므로 두 번 눌러도 한 번만 들어옴)
+  async function receive(ids) {
+    if (!db || visiting || !ids.length) return;
+    const { data: gifts, error } = await db.from("gifts")
+      .update({ claimed: true }).eq("to_id", me.id).eq("claimed", false).in("id", ids)
+      .select("id, from_id, kind, item_id, amount");
+    if (error) return toast("선물을 받지 못했어요. 잠시 후 다시 시도해 주세요.");
+    let coins = 0, items = 0, cakeFrom = null;
     for (const g of gifts || []) {
       if (g.kind === "coins") {
         save.coins += g.amount;
-        updateCoins(g.amount);
-        notify(`${nameOf(g.from_id)}님이 ${g.amount}코인을 선물했어요.`);
+        coins += g.amount;
       } else if (FURNITURE[g.item_id]) {
         save.inventory[g.item_id] = (save.inventory[g.item_id] || 0) + 1;
-        if (g.item_id === "birthdayCake") { showBirthday(nameOf(g.from_id)); continue; } // 생일 축하 창
-        notify(`${nameOf(g.from_id)}님이 ${FURNITURE[g.item_id].name}을(를) 선물했어요. 보관함을 확인해 보세요.`);
+        items += 1;
+        if (g.item_id === "birthdayCake") cakeFrom = nameOf(g.from_id);
       }
     }
     if (gifts && gifts.length) {
       Save.save(save);
+      updateCoins(coins);
+      const parts = [];
+      if (coins) parts.push(`${coins.toLocaleString()}코인`);
+      if (items) parts.push(`물건 ${items}개`);
+      if (cakeFrom) showBirthday(cakeFrom); // 생일 축하 창
+      else if (parts.length) toast(`${withObject(parts.join(", "))} 받았어요.${items ? " 보관함을 확인해 보세요." : ""}`);
       // 열려 있는 보관함과 선물 화면을 바로 새로 그리기
       if (editing) renderBag();
       if (!panel.hidden && view === "gift") render();
     }
+    await loadMail();
   }
+
+  function toggleMail(open = mailPanel.hidden) {
+    mailPanel.hidden = !open;
+    mailPill.classList.toggle("active", open);
+    if (open) {
+      if (!noticePanel.hidden) toggleNotices(false); // 알림 창이 열려 있으면 닫기
+      loadMail();
+    }
+    renderMail();
+  }
+
+  mailPill.addEventListener("click", (e) => { e.stopPropagation(); toggleMail(); });
+  mailPanel.addEventListener("click", (e) => e.stopPropagation());
+  $("bell-btn").addEventListener("click", () => toggleMail(false)); // 알림을 열면 우편함은 닫음
+  app.addEventListener("click", () => { if (!mailPanel.hidden) toggleMail(false); });
+  $("mail-all").addEventListener("click", () => receive(st.mail.filter((g) => !g.claimed).map((g) => g.id)));
+  $("mail-clear").addEventListener("click", () => {
+    const done = st.mail.filter((g) => g.claimed).map((g) => g.id);
+    save.mailHidden = [...(save.mailHidden || []), ...done].slice(-300);
+    Save.save(save);
+    st.mail = st.mail.filter((g) => !g.claimed);
+    renderMail();
+  });
 
   // ---- 생일 축하 창 (생일 케이크를 선물받았을 때) ----
   function showBirthday(from) {
@@ -369,7 +468,7 @@ const Friends = (() => {
       on("friendships", `from_id=eq.${me.id}`, () => refresh()),
       on("guestbook", `owner_id=eq.${me.id}`, () => refresh(), "INSERT"),
       on("hearts", `owner_id=eq.${me.id}`, () => claim(), "INSERT"),
-      on("gifts", `to_id=eq.${me.id}`, () => claim(), "INSERT"),
+      on("gifts", `to_id=eq.${me.id}`, () => loadMail(), "INSERT"),
     ];
     channel = db.channel(`cozy-${me.id}`);
     for (const s of subs) {
@@ -672,14 +771,35 @@ const Friends = (() => {
   // ---- 선물 ----
   function renderGift() {
     subHead(`${target.name}님에게 선물`);
-    bodyEl.append(el("div", "shop-section", `코인 (지금 ${save.coins.toLocaleString()}코인)`));
-    const coins = el("div", "chips");
-    for (const n of GIFT_COINS) {
-      const b = btn(`${n}코인`, () => sendGift("coins", n));
-      b.disabled = save.coins < n;
-      coins.append(b);
-    }
-    bodyEl.append(coins);
+    bodyEl.append(el("div", "shop-section", `코인 (현재 ${save.coins.toLocaleString()}코인)`));
+    // 보낼 코인을 직접 입력
+    const custom = el("form", "friend-add");
+    const amount = el("input");
+    amount.type = "number";
+    amount.inputMode = "numeric";
+    amount.min = "1";
+    amount.max = String(Math.min(save.coins, GIFT_MAX_COINS));
+    amount.step = "1";
+    amount.placeholder = `최대 ${GIFT_MAX_COINS.toLocaleString()}코인`;
+    const sendBtn = el("button", "primary", "선물하기");
+    sendBtn.type = "submit";
+    sendBtn.disabled = save.coins < 1;
+    custom.append(amount, sendBtn);
+    custom.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const n = Number(amount.value);
+      if (!Number.isInteger(n) || n < 1) return toast("1 이상의 정수로 입력해 주세요.");
+      if (n > GIFT_MAX_COINS) return toast(`한 번에 ${GIFT_MAX_COINS.toLocaleString()}코인까지 선물할 수 있어요.`);
+      if (n > save.coins) return toast("가진 코인보다 많이 보낼 수 없어요.");
+      openConfirm({
+        text: `${target.name}님에게 ${n.toLocaleString()}코인을 선물할까요?`,
+        sub: `보내고 나면 ${(save.coins - n).toLocaleString()}코인 남아요`,
+        yes: "선물하기",
+        onYes: () => sendGift("coins", n),
+      });
+    });
+    bodyEl.append(custom);
+
     bodyEl.append(el("div", "shop-section", "보관함의 물건"));
     const ids = Object.keys(save.inventory).filter((id) => save.inventory[id] > 0 && FURNITURE[id]);
     if (!ids.length) {
@@ -688,7 +808,13 @@ const Friends = (() => {
     }
     const bag = el("div", "inventory");
     for (const id of ids) {
-      const b = btn("", () => sendGift("item", id), "bag-item");
+      const b = btn("", () => openConfirm({
+        text: `${target.name}님에게 ${withObject(FURNITURE[id].name)} 선물할까요?`,
+        sub: save.inventory[id] > 1 ? `보관함에 ${save.inventory[id] - 1}개 남아요` : "보관함에서 빠져요",
+        preview: makePreview(id),
+        yes: "선물하기",
+        onYes: () => sendGift("item", id),
+      }), "bag-item");
       b.append(makePreview(id), el("span", null, FURNITURE[id].name));
       if (save.inventory[id] > 1) b.append(el("span", "count", String(save.inventory[id])));
       bag.append(b);
@@ -700,7 +826,7 @@ const Friends = (() => {
     if (visiting || !target) return;
     // 먼저 내 것에서 빼고, 실패하면 되돌립니다.
     if (kind === "coins") {
-      if (save.coins < value) return;
+      if (value > GIFT_MAX_COINS || save.coins < value) return;
       save.coins -= value;
     } else {
       if (!save.inventory[value]) return;
@@ -723,7 +849,7 @@ const Friends = (() => {
       updateCoins();
       toast("선물을 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
     } else {
-      const what = kind === "coins" ? `${value}코인을` : `${withObject(FURNITURE[value].name)}`;
+      const what = kind === "coins" ? `${value.toLocaleString()}코인을` : `${withObject(FURNITURE[value].name)}`;
       toast(`${target.name}님에게 ${what} 선물했어요.`);
     }
     render();
