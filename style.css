@@ -501,6 +501,16 @@ button:disabled {
   min-width: 88px;
 }
 
+/* 집중 시간 5분씩 바꾸기 */
+.timer-len {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.timer-len button { min-width: 32px; padding: 4px 8px; font-size: 14px; line-height: 1; }
+.timer-min { min-width: 48px; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+
 .muted {
   margin: 0;
   color: var(--sub);
