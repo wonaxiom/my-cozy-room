@@ -228,6 +228,10 @@ body.pip #sel-name { color: #e9e3da; }
   border-radius: 999px;
 }
 
+/* 오늘 모은 인사 하트 (정해 둔 계정만 보임) */
+.pet-heart-pill[hidden] { display: none; }
+.pet-heart { color: #e0707a; font-style: normal; font-size: 11px; line-height: 1; }
+
 /* 자리가 모자라면 시계 칸만 줄이고 넘치는 글자는 … 으로 */
 #clock { display: block; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
 
@@ -1488,6 +1492,7 @@ body.visiting .visit-bar { display: flex; flex-wrap: wrap; }
 
 body.visiting .toolbar,
 body.visiting .coin-pill,
+body.visiting .pet-heart-pill,
 body.visiting #timer-pill { display: none; }
 
 body.pip .visit-bar {
