@@ -12,9 +12,30 @@ const ONLINE_MS = 2 * 60 * 1000;     // 이 시간 안에 저장했으면 "접�
 const POLL_MS = 20000;               // 실시간 알림이 끊겼을 때를 대비해 확인하는 간격
 const CHAT_POLL_MS = 4000;           // 대화창을 열어 둔 동안 확인하는 간격
 
+// 일반 이모지: 고르면 입력창에 글자로 들어감
+const CHAT_EMOJI = [
+  "😀", "😄", "😆", "😂", "🤣", "😊", "🥰", "😍", "😘", "😋", "😜", "😎",
+  "🤗", "🤔", "😮", "😴", "😢", "😭", "🥺", "😡", "😱", "🥳", "😅", "🙄",
+  "👍", "👏", "🙏", "👋", "✌️", "💪", "❤️", "🧡", "💛", "💚", "💙", "💜",
+  "💖", "✨", "🔥", "🎉", "🎂", "🎁", "☕", "🍰", "🌸", "🌈", "🐱", "🐶",
+];
+// 움직이는 이모티콘: Google Noto Animated Emoji (CC BY 4.0)
+// 메시지에는 [e:코드]만 저장하고, 화면에 그릴 때 움직이는 그림으로 바꿈
+const CHAT_ANIM = [
+  "1f600", "1f604", "1f606", "1f602", "1f923", "1f60a", "1f970", "1f60d",
+  "1f929", "1f618", "1f60b", "1f61c", "1f917", "1f914", "1f92d", "1f60e",
+  "1f634", "1f971", "1f622", "1f62d", "1f97a", "1f621", "1f631", "1f973",
+  "1f44d", "1f44f", "1f64f", "1f44b", "2764_fe0f", "1f496", "2728", "1f525",
+  "1f389", "1f382", "1f381", "2615", "1f339", "1f308", "1f431", "1f415",
+];
+const CHAT_ANIM_URL = (code) => `https://fonts.gstatic.com/s/e/notoemoji/latest/${code}/512.webp`;
+
 const Friends = (() => {
+  let chatWin = null;   // 대화를 옮겨 놓은 새 창 (PC)
+  let panelHome = null; // 새 창으로 옮기기 전 친구 창의 자리
   // 작은 창(항상 위)으로 옮겨진 화면에서도 찾을 수 있게: 원래 창에 없으면 방 화면(app) 안에서 찾음
-  const $ = (id) => document.getElementById(id) || app.querySelector("#" + id);
+  // 대화를 새 창으로 옮겼으면 그 창에서도 찾음
+  const $ = (id) => document.getElementById(id) || app.querySelector("#" + id) || (chatWin && chatWin.document.getElementById(id));
   const panel = $("friends");
   const bodyEl = $("friends-body");
   const pill = $("friends-pill");
@@ -69,6 +90,19 @@ const Friends = (() => {
     const h = Math.floor(m / 60);
     if (h < 24) return `${h}시간 전`;
     return `${Math.floor(h / 24)}일 전`;
+  }
+
+  // 움직이는 이모티콘 메시지면 코드, 아니면 null
+  function animOf(body) {
+    const m = /^\[e:([0-9a-f_]+)\]$/.exec(body || "");
+    return m && CHAT_ANIM.includes(m[1]) ? m[1] : null;
+  }
+  const charOf = (code) => String.fromCodePoint(...code.split("_").map((h) => parseInt(h, 16)));
+  // 알림에 보일 짧은 내용
+  function previewOf(body) {
+    const a = animOf(body);
+    if (a) return `${charOf(a)} (움직이는 이모티콘)`;
+    return body.length > 30 ? body.slice(0, 30) + "…" : body;
   }
 
   function timeText(iso) {
@@ -231,6 +265,11 @@ const Friends = (() => {
     channel = null;
     clearInterval(pollTimer);
     clearInterval(chatTimer);
+    if (chatWin) { // 로그아웃하면 새 창도 닫음
+      const w = chatWin;
+      returnPanel();
+      w.close();
+    }
     pill.hidden = true;
     mailPill.hidden = true;
     toggleMail(false);
@@ -485,8 +524,8 @@ const Friends = (() => {
     } else {
       st.unread[msg.sender_id] = (st.unread[msg.sender_id] || 0) + 1;
       updateBadge();
-      toast(`${nameOf(msg.sender_id)}: ${msg.body.length > 30 ? msg.body.slice(0, 30) + "…" : msg.body}`);
-      noticeOnce(`msg:${msg.id}`, `${nameOf(msg.sender_id)}님이 메시지를 보냈어요: ${msg.body.length > 30 ? msg.body.slice(0, 30) + "…" : msg.body}`);
+      toast(`${nameOf(msg.sender_id)}: ${previewOf(msg.body)}`);
+      noticeOnce(`msg:${msg.id}`, `${nameOf(msg.sender_id)}님이 메시지를 보냈어요: ${previewOf(msg.body)}`);
       if (!panel.hidden && view === "list") render();
     }
   }
@@ -494,6 +533,10 @@ const Friends = (() => {
   // ---- 패널 ----
   function open(v = "list") {
     if (!db) return;
+    if (chatWin) { // 새 창에 옮겨져 있으면 그 창에서 보여 줌
+      chatWin.focus();
+      return show(v);
+    }
     if (editing) setEditing(false);
     closeShop();
     if (typeof Focus !== "undefined") Focus.close();
@@ -504,6 +547,7 @@ const Friends = (() => {
   }
 
   function close() {
+    if (chatWin) return; // 새 창으로 옮긴 대화는 다른 화면을 열어도 그대로 둠
     panel.hidden = true;
     pill.classList.remove("active");
     clearInterval(chatTimer);
@@ -539,7 +583,52 @@ const Friends = (() => {
     const row = el("div", "sub-head");
     row.append(btn("‹ 목록", () => show(visiting && view === "visitbook" ? "visitbook" : "list")), el("strong", null, title));
     if (view === "visitbook") row.firstChild.remove();
+    // PC에서는 대화를 새 창으로 옮길 수 있음
+    if (view === "chat" && !chatWin && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      const pop = btn("새 창으로", popOut, "pop-btn");
+      pop.title = "대화를 따로 떼어 새 창으로 옮겨요";
+      row.append(pop);
+    }
     bodyEl.append(row);
+  }
+
+  // ---- 대화를 새 창으로 (PC) ----
+  function popOut() {
+    if (chatWin || !target) return;
+    const w = 380, h = 560, sc = window.screen;
+    const left = (sc.availLeft || 0) + sc.availWidth - w - 40, top = (sc.availTop || 0) + 80;
+    const win = window.open("", "cozy-chat", `popup,width=${w},height=${h},left=${left},top=${top}`);
+    if (!win) return toast("새 창을 열지 못했어요. 브라우저의 팝업 차단을 풀어 주세요.");
+    win.document.open();
+    win.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>');
+    win.document.close();
+    copyStylesTo(win);
+    win.document.title = "My Cozy Room 대화";
+    win.document.body.classList.add("chat-pop");
+    const draft = bodyEl.querySelector(".chat-form input");
+    const text = draft ? draft.value : "";
+    panelHome = { parent: panel.parentNode, next: panel.nextSibling };
+    chatWin = win;
+    win.document.body.append(panel);
+    panel.hidden = false;
+    render(); // '새 창으로' 버튼을 빼고 다시 그림
+    const input = bodyEl.querySelector(".chat-form input");
+    if (input) input.value = text;
+    // 새 창을 닫으면 원래 자리로 돌아오고 친구 창도 닫힘
+    win.addEventListener("pagehide", () => {
+      if (chatWin !== win) return;
+      returnPanel();
+      close();
+    });
+  }
+
+  // 새 창에 옮겨 둔 친구 창을 원래 자리로
+  function returnPanel() {
+    if (!chatWin) return;
+    chatWin = null;
+    const { parent, next } = panelHome;
+    parent.insertBefore(panel, next && next.parentNode === parent ? next : null);
+    panelHome = null;
   }
 
   // ---- 친구 목록 ----
@@ -881,6 +970,18 @@ const Friends = (() => {
     updateBadge();
   }
 
+  async function sendMessage(text, input) {
+    const { data, error } = await db.from("messages")
+      .insert({ sender_id: me.id, receiver_id: target.id, body: cleanText(text) }).select("id, sender_id, receiver_id, body, created_at");
+    if (error) {
+      if (input && !input.value) input.value = text;
+      toast("보내지 못했어요. 친구 관계를 확인하거나 잠시 후 다시 시도해 주세요.");
+      return false;
+    }
+    addMessages(data || []);
+    return true;
+  }
+
   function renderChat() {
     subHead(`${target.name}님과 대화`);
     const box = el("div", "chat-box");
@@ -891,26 +992,77 @@ const Friends = (() => {
     input.placeholder = "메시지 보내기";
     input.maxLength = 500;
     input.autocomplete = "off";
+    const picker = emojiPicker(input);
+    const emojiBtn = btn("😊", () => {
+      picker.hidden = !picker.hidden;
+      emojiBtn.classList.toggle("active", !picker.hidden);
+      box.scrollTop = box.scrollHeight; // 대화칸 크기가 바뀌어도 마지막 메시지가 보이게
+      if (picker.hidden) input.focus();
+    }, "emoji-btn");
+    emojiBtn.title = "이모지";
     const send = el("button", "primary", "보내기");
     send.type = "submit";
-    form.append(input, send);
+    form.append(emojiBtn, input, send);
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = input.value.trim();
       if (!text) return;
       input.value = "";
-      const { data, error } = await db.from("messages")
-        .insert({ sender_id: me.id, receiver_id: target.id, body: cleanText(text) }).select("id, sender_id, receiver_id, body, created_at");
-      if (error) {
-        input.value = text;
-        return toast("보내지 못했어요. 친구 관계를 확인하거나 잠시 후 다시 시도해 주세요.");
-      }
-      addMessages(data || []);
-      input.focus();
+      if (await sendMessage(text, input)) input.focus();
     });
-    bodyEl.append(form);
+    bodyEl.append(picker, form);
     drawMessages();
     setTimeout(() => input.focus(), 0);
+  }
+
+  // 이모지 고르는 판: [이모지]는 입력창에 넣고, [움직이는]은 바로 보냄
+  function emojiPicker(input) {
+    const box = el("div", "emoji-picker");
+    box.hidden = true;
+    const tabs = el("div", "emoji-tabs");
+    const grid = el("div", "emoji-grid");
+    const note = el("p", "emoji-note muted", "누르면 바로 보내져요 · Noto Animated Emoji (CC BY 4.0)");
+    let kind = "plain";
+    function fill() {
+      tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.kind === kind));
+      grid.innerHTML = "";
+      grid.classList.toggle("anim", kind === "anim");
+      note.hidden = kind !== "anim";
+      if (kind === "plain") {
+        for (const ch of CHAT_EMOJI) {
+          grid.append(btn(ch, () => {
+            if (input.value.length + ch.length > input.maxLength) return;
+            const at = input.selectionStart ?? input.value.length;
+            input.setRangeText(ch, at, input.selectionEnd ?? at, "end");
+            input.focus();
+          }));
+        }
+      } else {
+        for (const code of CHAT_ANIM) {
+          const b = btn("", async () => {
+            box.hidden = true;
+            box.parentNode.querySelector(".emoji-btn")?.classList.remove("active");
+            await sendMessage(`[e:${code}]`);
+            input.focus();
+          });
+          b.title = charOf(code);
+          const img = el("img");
+          img.src = CHAT_ANIM_URL(code);
+          img.alt = charOf(code);
+          img.loading = "lazy";
+          b.append(img);
+          grid.append(b);
+        }
+      }
+    }
+    for (const [k, label] of [["plain", "이모지"], ["anim", "움직이는"]]) {
+      const t = btn(label, () => { kind = k; fill(); });
+      t.dataset.kind = k;
+      tabs.append(t);
+    }
+    box.append(tabs, grid, note);
+    fill();
+    return box;
   }
 
   function drawMessages() {
@@ -921,7 +1073,18 @@ const Friends = (() => {
     for (const m of st.messages) {
       const mine = m.sender_id === me.id;
       const row = el("div", "msg" + (mine ? " mine" : ""));
-      row.append(el("span", "bubble", m.body), el("span", "msg-time", timeText(m.created_at)));
+      const anim = animOf(m.body);
+      if (anim) {
+        // 움직이는 이모티콘: 그림을 못 불러오면 일반 이모지 글자로
+        const img = el("img", "sticker");
+        img.src = CHAT_ANIM_URL(anim);
+        img.alt = charOf(anim);
+        img.addEventListener("error", () => img.replaceWith(el("span", "sticker sticker-text", charOf(anim))));
+        img.addEventListener("load", () => { box.scrollTop = box.scrollHeight; });
+        row.append(img, el("span", "msg-time", timeText(m.created_at)));
+      } else {
+        row.append(el("span", "bubble", m.body), el("span", "msg-time", timeText(m.created_at)));
+      }
       box.append(row);
     }
     box.scrollTop = box.scrollHeight;
@@ -929,8 +1092,15 @@ const Friends = (() => {
 
   // ---- 버튼 연결 ----
   // 위쪽 [친구]는 언제나 내 친구 목록 (친구 방 방명록은 아래 [방명록] 버튼으로)
-  pill.addEventListener("click", () => (panel.hidden || view === "visitbook" ? open("list") : close()));
-  $("friends-close").addEventListener("click", close);
+  pill.addEventListener("click", () => {
+    if (chatWin) return chatWin.focus(); // 대화가 새 창에 있으면 그 창을 앞으로
+    if (panel.hidden || view === "visitbook") open("list");
+    else close();
+  });
+  // 새 창에서 [닫기]를 누르면 새 창도 닫음 (원래 자리로 돌아온 뒤 친구 창이 닫힘)
+  $("friends-close").addEventListener("click", () => (chatWin ? chatWin.close() : close()));
+  // 원래 탭을 닫으면 대화 새 창도 닫음
+  window.addEventListener("pagehide", () => { if (chatWin) chatWin.close(); });
   panel.querySelectorAll("#friends-tabs .tab").forEach((t) => t.addEventListener("click", () => show(t.dataset.view)));
   $("visit-heart").addEventListener("click", giveHeart);
   $("visit-guestbook").addEventListener("click", () => open("visitbook"));
