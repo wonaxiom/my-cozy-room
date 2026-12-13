@@ -910,7 +910,9 @@ const Friends = (() => {
     bodyEl.append(custom);
 
     bodyEl.append(el("div", "shop-section", "보관함의 물건"));
-    const ids = Object.keys(save.inventory).filter((id) => save.inventory[id] > 0 && FURNITURE[id]);
+    // 주인 전용 물건(생일 케이크)은 주인만 선물할 수 있음 (데이터베이스 규칙과 같게)
+    const ids = Object.keys(save.inventory).filter((id) => save.inventory[id] > 0 && FURNITURE[id]
+      && (!FURNITURE[id].ownerOnly || isOwnerAccount()));
     if (!ids.length) {
       bodyEl.append(el("p", "muted left", "보관함이 비어 있어요. 방에 놓인 물건은 보관함에 넣은 뒤 선물할 수 있어요."));
       return;
@@ -956,12 +958,21 @@ const Friends = (() => {
       else save.inventory[value] = (save.inventory[value] || 0) + 1;
       Save.save(save);
       updateCoins();
-      toast("선물을 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
+      toast(giftErrorText(error));
     } else {
       const what = kind === "coins" ? `${value.toLocaleString()}코인을` : `${withObject(FURNITURE[value].name)}`;
       toast(`${target.name}님에게 ${what} 선물했어요.`);
     }
     render();
+  }
+
+  // 선물을 못 보냈을 때 이유 (한도는 데이터베이스 규칙 check_gift_limits에서 정함)
+  function giftErrorText(error) {
+    const msg = (error && error.message) || "";
+    if (msg.includes("gift_daily_coins")) return "오늘은 코인을 더 선물할 수 없어요. 하루에 2,000코인까지 보낼 수 있어요.";
+    if (msg.includes("gift_daily_count")) return "오늘은 선물을 더 보낼 수 없어요. 하루에 30개까지 보낼 수 있어요.";
+    if (msg.includes("gift_item_not_allowed")) return "이 물건은 선물할 수 없어요.";
+    return "선물을 보내지 못했어요. 잠시 후 다시 시도해 주세요.";
   }
 
   // ---- 채팅 ----

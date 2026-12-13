@@ -6009,7 +6009,9 @@ function earn() {
 }
 
 // 테스트용: 주소 뒤에 ?coins=1000 을 붙이면 코인이 그 값으로 바뀝니다.
-if (params.has("coins")) {
+// 만들면서 확인할 때(파일로 직접 열기, localhost)만 동작하고, 실제 사이트에서는 무시합니다.
+const LOCAL_TEST = location.protocol === "file:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+if (LOCAL_TEST && params.has("coins")) {
   save.coins = Number(params.get("coins")) || 0;
   Save.save(save);
 }
