@@ -96,7 +96,13 @@ async function checkScreens(browser, base, art) {
   const label = art === "detail" ? "ver.세밀" : "ver.하찮";
   const errors = [];
   const srv = { save: null, session: null };
-  const page = await openDevice(browser, base, { name: label, local: saveData(5000, 1000, 1000), art, srv, pages: [], errors });
+  // 판매가 끝난 물건(캐노피 침대)을 보관함에 넣어 두면, 불러오는 동안 환불 알림이 나와야 함
+  const local = Object.assign(saveData(5000, 1000, 1000), { inventory: { canopyBed: 1 } });
+  const page = await openDevice(browser, base, { name: label, local, art, srv, pages: [], errors });
+  const refund = await page.evaluate(() => ({
+    text: (save.notices || []).map((n) => n.text).join(" "), left: !!(save.inventory || {}).canopyBed,
+  }));
+  check(`${label}: 판매 끝난 물건 환불 알림`, /캐노피 침대/.test(refund.text) && !refund.left, refund.text.slice(0, 40));
 
   check(`${label}: 방 화면이 열림`, (await stateOf(page)).state === "game");
   await page.screenshot({ path: path.join(OUT, `${art}-room.png`) });
