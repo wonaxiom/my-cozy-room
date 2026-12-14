@@ -890,7 +890,9 @@ body.pip .toolbar button:not(.active) {
 
 body[data-state="loading"] #loading,
 body[data-state="login"] #gate,
-body[data-state="onboard"] #onboard { display: flex; }
+body[data-state="onboard"] #onboard,
+body[data-state="kicked"] #kicked { display: flex; }
+#kicked p { word-break: keep-all; } /* 낱말 중간에서 줄이 바뀌지 않게 */
 
 body:not([data-state="game"]) .page { display: none; }
 

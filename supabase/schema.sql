@@ -3,7 +3,7 @@
 -- 2026-12-13에 서버에서 그대로 뽑아 정리한 것입니다.
 -- 데이터베이스를 바꾸면 이 파일도 함께 고칩니다. (GUIDE.md › 저장과 동기화 규칙)
 --
--- 순서: 표 → 색인 → 함수 → 트리거 → 행 규칙(RLS) → 권한
+-- 순서: 표 → 색인 → 함수 → 트리거 → 행 규칙(RLS) → 권한 → 실시간 알림
 -- 새 프로젝트에 되살릴 때는 이 파일을 위에서부터 한 번에 실행합니다.
 -- =============================================================
 
@@ -203,6 +203,20 @@ create table if not exists public.profiles (
   constraint friend_code_format CHECK ((friend_code ~ '^[A-HJ-NP-Z2-9]{8}$'::text))
 );
 alter table public.profiles enable row level security;
+
+-- 지금 쓰는 기기 (한 계정은 한 기기에서만, 마지막으로 접속한 기기가 이어받음)
+create table if not exists public.play_sessions (
+  user_id uuid not null,
+  session_id text not null,
+  device text default ''::text not null,
+  started_at timestamp with time zone default now() not null,
+  constraint play_sessions_pkey PRIMARY KEY (user_id),
+  constraint play_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
+  constraint play_sessions_session_id_check CHECK (((char_length(session_id) >= 8) AND (char_length(session_id) <= 64))),
+  constraint play_sessions_device_check CHECK ((char_length(device) <= 40))
+);
+alter table public.play_sessions enable row level security;
+alter table public.play_sessions replica identity full;
 
 -- 친구에게 보여 주는 방 모습
 create table if not exists public.room_snapshots (
@@ -538,6 +552,27 @@ begin
 end;
 $function$;
 
+-- 이 기기를 지금 쓰는 기기로 정함 (cloud.js의 claimSession, 2026-12-14 추가)
+CREATE OR REPLACE FUNCTION public.claim_play_session(p_session text, p_device text DEFAULT ''::text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'login required'; end if;
+  if p_session is null or char_length(p_session) not between 8 and 64 then raise exception 'bad session'; end if;
+  insert into public.play_sessions (user_id, session_id, device, started_at)
+  values (uid, p_session, left(coalesce(p_device, ''), 40), now())
+  on conflict (user_id) do update
+    set session_id = excluded.session_id, device = excluded.device, started_at = excluded.started_at;
+end;
+$function$;
+revoke execute on function public.claim_play_session(text, text) from public, anon;
+grant execute on function public.claim_play_session(text, text) to authenticated;
+
 -- 트리거용: 수정 시각
 CREATE OR REPLACE FUNCTION public.touch_updated_at()
  RETURNS trigger
@@ -727,6 +762,9 @@ create policy "update own profile" on public.profiles as PERMISSIVE for UPDATE t
   using ((( SELECT auth.uid() AS uid) = user_id))
   with check ((( SELECT auth.uid() AS uid) = user_id));
 
+create policy "read own session" on public.play_sessions as PERMISSIVE for SELECT to authenticated
+  using ((( SELECT auth.uid() AS uid) = user_id));
+
 create policy "read own or friend snapshot" on public.room_snapshots as PERMISSIVE for SELECT to authenticated
   using (((( SELECT auth.uid() AS uid) = user_id) OR is_friend(user_id)));
 create policy "update own snapshot" on public.room_snapshots as PERMISSIVE for UPDATE to authenticated
@@ -772,6 +810,16 @@ grant select on public.profiles to authenticated;
 grant insert (user_id, friend_code, display_name) on public.profiles to authenticated;
 grant update (display_name, updated_at) on public.profiles to authenticated;
 
+grant select on public.play_sessions to authenticated; -- 쓰기는 claim_play_session 함수로만
+
 grant select on public.room_snapshots to authenticated;
 grant insert (user_id, data) on public.room_snapshots to authenticated;
 grant update (user_id, data) on public.room_snapshots to authenticated;
+
+
+-- -------------------------------------------------------------
+-- 실시간 알림 (바뀌면 브라우저에 바로 알려 주는 표)
+-- -------------------------------------------------------------
+
+alter publication supabase_realtime add table public.friendships, public.hearts, public.gifts,
+  public.guestbook, public.messages, public.play_sessions;
