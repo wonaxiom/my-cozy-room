@@ -33,6 +33,7 @@
 | `supabase/schema.sql` | 데이터베이스 구조 백업 (표, 규칙, 서버 함수) |
 | `hero-art.js`, `acc-art.js`, `pet-art.js` | ver.세밀 캐릭터, 장식, 반려동물 그림 (자동 생성) |
 | `art-src/` | 그림 원본과 정리 스크립트 |
+| `tests/` | 자동 점검 (`node tests/check.js`, 가짜 로그인 서버로 화면·저장 확인) |
 | `game.js` | 게임 동작 |
 
 ## 직접 바꿔보기

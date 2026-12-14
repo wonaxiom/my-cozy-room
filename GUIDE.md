@@ -196,7 +196,9 @@
 ### 업데이트 순서
 
 1. 코드를 고친 뒤 `index.html`의 `?v=` 번호를 올립니다.
-2. 브라우저 테스트로 확인합니다 (ver.하찮, ver.세밀 둘 다).
+2. 자동 점검 `node tests/check.js`를 돌려 모두 통과하는지 확인합니다. (ver.하찮·ver.세밀의 모든 방과 주요 창, 두 기기 접속)
+   - 새 기능은 필요하면 `tests/check.js`에 점검을 하나 더합니다. 화면 캡처는 `tests/out/`에 남습니다.
+   - PR을 만들거나 main에 올리면 GitHub에서도 같은 점검이 자동으로 돕니다. (`.github/workflows/check.yml`)
 3. 기능이 바뀌면 `README.md`와 이 문서를 함께 고칩니다.
 4. `main`에 올립니다.
 
