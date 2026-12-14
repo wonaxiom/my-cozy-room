@@ -150,7 +150,7 @@ const Settings = (() => {
     renderKeys();
   });
 
-  // ---- 키 누름 (game.js의 onKey에서 부름). 처리했으면 true ----
+  // ---- 키 누름 (game-edit.js의 onKey에서 부름). 처리했으면 true ----
   const shown = (el) => el && !el.hidden && !el.disabled && el.getClientRects().length > 0;
   const typing = (t) => t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
 

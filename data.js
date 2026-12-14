@@ -832,7 +832,7 @@ const FURNITURE = {
     name: "머그잔",
     category: "prop", kind: "goods", price: 20,
     small: true,
-    steam: true, // 위로 김이 피어오름 (game.js drawEffects)
+    steam: true, // 위로 김이 피어오름 (game-people.js drawEffects)
   },
   notebook: {
     size: [3, 3.3, 1], image: "img/furn/notebook.png", imageSimple: "img/furn/s/notebook.png", hires: true,
@@ -1239,7 +1239,7 @@ const FURNITURE = {
 
   // ---- 창문과 시계 (벽에 거는 장식) ----
   // decor: "window"(창문) / "clock"(시계) / "digital"(전자 시계), style: 창문 모양
-  // parts는 벽에서 차지하는 크기(가로·높이)를 정하는 데 씁니다. 실제 모양은 game.js가 그립니다.
+  // parts는 벽에서 차지하는 크기(가로·높이)를 정하는 데 씁니다. 실제 모양은 game-room.js가 그립니다.
   windowCurtain: {
     name: "커튼 창문", type: "wall", decor: "window", style: "curtain",
     category: "prop", price: 120,
@@ -1486,7 +1486,7 @@ FURNITURE.rockingChair.imageBack = "img/furn/rockingChairBack.png"; // 뒷모습
 FURNITURE.rockingChair.imageSimpleBack = "img/furn/s/rockingChairBack.png";
 FURNITURE.rockingChair.backClipBack = [0, 0, 0.6, 0.7];        // 뒤쪽 그림에서 앞에 선 등받이 칸 (앉은 몸을 가림)
 
-// ---- 판매를 그만둔 가구 (가진 사람에게는 산 값을 코인으로 돌려줌, game.js retireItems) ----
+// ---- 판매를 그만둔 가구 (가진 사람에게는 산 값을 코인으로 돌려줌, game-edit.js retireItems) ----
 // 캐노피 침대: 돌린 그림이 맞지 않아 나중에 다시 만들 예정 (그림은 art-src/canopy_archive)
 const RETIRED_ITEMS = { canopyBed: { name: "캐노피 침대", price: 360 } };
 

@@ -1,0 +1,192 @@
+// =============================================================
+// tests/check.js — 자동 점검
+// 게임을 브라우저로 직접 열어 화면 오류가 없는지, 저장·접속이 제대로 되는지 확인합니다.
+// 진짜 로그인 서버 대신 가짜 서버(tests/fake-supabase.js)를 끼워 넣어서, 실제 계정 데이터는 건드리지 않습니다.
+//
+// 실행: 저장소 폴더에서  node tests/check.js
+//   (처음 한 번: npm install --no-save playwright && npx playwright install chromium)
+// 결과: 점검마다 통과/실패를 적고, 하나라도 실패하면 종료 코드 1
+// 화면 캡처는 tests/out/ 에 남습니다. (저장소에는 올리지 않음)
+// =============================================================
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const ROOT = path.join(__dirname, "..");
+const OUT = path.join(__dirname, "out");
+const FAKE = fs.readFileSync(path.join(__dirname, "fake-supabase.js"), "utf8");
+const UID = "11111111-2222-3333-4444-555555555555";
+const SAVE_KEY = "cozyroom-save-v2";
+const WAIT = 2500; // 페이지를 연 뒤 기다리는 시간 (ms)
+
+// ---- 작은 파일 서버 ----
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png",
+  ".webp": "image/webp", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml" };
+function startServer() {
+  const server = http.createServer((req, res) => {
+    const file = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]));
+    if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise((ok) => server.listen(0, "127.0.0.1", () => ok(server)));
+}
+
+// ---- 점검 결과 ----
+const results = [];
+function check(name, ok, detail = "") {
+  results.push({ name, ok });
+  console.log(`${ok ? "통과" : "실패"}  ${name}${detail ? "  (" + detail + ")" : ""}`);
+}
+
+// ---- 기기 하나 열기 (브라우저 저장 공간이 따로인 창) ----
+// srv: 가짜 서버가 기억하는 계정 저장·접속 기기, pages: 같은 계정으로 열린 다른 기기들
+function saveData(coins, savedAt, cloudSavedAt) {
+  return { coins, owner: UID, profileDone: true, editedAt: 1000, savedAt, cloudSavedAt, lastSeen: Date.now(),
+    profile: { name: "점검", city: null } };
+}
+
+async function openDevice(browser, base, { name, local, art = "simple", srv, pages, errors }) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  // 바깥 주소는 막고(글꼴·날씨 등), 로그인 라이브러리만 가짜로 바꿔 끼움
+  await ctx.route((url) => !url.href.startsWith(base), (r) => r.abort());
+  await ctx.route(/cdn\.jsdelivr\.net\/npm\/@supabase/, (r) => r.fulfill({ contentType: "text/javascript", body: FAKE }));
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !/Failed to load resource|ERR_FAILED|net::/.test(m.text())) errors.push(`${name}: ${m.text()}`);
+  });
+  await page.exposeBinding("__srv", async (src, q) => {
+    if (q.rpc === "ensure_profile") return { data: "ABCDEFGH", error: null };
+    if (q.rpc === "claim_play_session") {
+      srv.session = { user_id: UID, session_id: q.args.p_session, device: q.args.p_device };
+      for (const p of pages) {
+        if (p !== src.page) p.evaluate((row) => window.__fire && window.__fire("play_sessions", row), srv.session).catch(() => {});
+      }
+      return { data: null, error: null };
+    }
+    if (q.table === "play_sessions") return { data: srv.session, error: null };
+    if (q.table === "game_saves") {
+      if (q.action === "upsert") { srv.save = q.payload.data; return { data: null, error: null }; }
+      return { data: srv.save ? { data: srv.save } : null, error: null };
+    }
+    return { data: null, error: null };
+  });
+  // 처음 한 번만 이 기기의 저장 데이터와 그림 스타일을 넣어 둠 (다시 열 때는 그대로)
+  await page.addInitScript(([key, val, art]) => {
+    if (sessionStorage.getItem("check-seeded")) return;
+    localStorage.setItem(key, val);
+    localStorage.setItem("cozyroom-art", art);
+    sessionStorage.setItem("check-seeded", "1");
+  }, [SAVE_KEY, JSON.stringify(local), art]);
+  pages.push(page);
+  await page.goto(`${base}/index.html`, { waitUntil: "load" });
+  await page.waitForTimeout(WAIT);
+  return page;
+}
+
+const stateOf = (p) => p.evaluate(() => ({
+  state: document.body.dataset.state, coins: save.coins, stopped: !!Save.stopped,
+}));
+
+// ---- 점검 1: 그림 스타일마다 모든 방과 주요 창 ----
+async function checkScreens(browser, base, art) {
+  const label = art === "detail" ? "ver.세밀" : "ver.하찮";
+  const errors = [];
+  const srv = { save: null, session: null };
+  // 판매가 끝난 물건(캐노피 침대)을 보관함에 넣어 두면, 불러오는 동안 환불 알림이 나와야 함
+  const local = Object.assign(saveData(5000, 1000, 1000), { inventory: { canopyBed: 1 } });
+  const page = await openDevice(browser, base, { name: label, local, art, srv, pages: [], errors });
+  const refund = await page.evaluate(() => ({
+    text: (save.notices || []).map((n) => n.text).join(" "), left: !!(save.inventory || {}).canopyBed,
+  }));
+  check(`${label}: 판매 끝난 물건 환불 알림`, /캐노피 침대/.test(refund.text) && !refund.left, refund.text.slice(0, 40));
+
+  check(`${label}: 방 화면이 열림`, (await stateOf(page)).state === "game");
+  await page.screenshot({ path: path.join(OUT, `${art}-room.png`) });
+
+  // 모든 방을 차례로 띄움
+  const rooms = await page.evaluate(() => ROOMS.map((r) => r.id));
+  for (const id of rooms) {
+    await page.evaluate((id) => setRoom(id), id);
+    await page.waitForTimeout(250);
+  }
+  await page.evaluate((id) => setRoom(id), rooms[0]);
+  check(`${label}: 방 ${rooms.length}개를 모두 그림`, errors.length === 0, errors[0] || "");
+
+  // 주요 창을 열었다 닫음 (단축키 목록의 버튼을 그대로 누름)
+  const before = errors.length;
+  const opened = await page.evaluate(() => KEY_ACTIONS.map((a) => a.btn));
+  for (const btn of opened) {
+    await page.evaluate((id) => { const b = document.getElementById(id); if (b && !b.hidden) b.click(); }, btn);
+    await page.waitForTimeout(300);
+    if (btn === "shop-btn") await page.screenshot({ path: path.join(OUT, `${art}-shop.png`) });
+    await page.keyboard.press("Escape");
+    await page.evaluate((id) => { // Esc로 안 닫히는 창(상점·집중·꾸미기 등)은 같은 버튼으로 닫음
+      const b = document.getElementById(id);
+      const open = [...document.querySelectorAll(".modal, .panel, #shop, #focus, #cafe")].some((m) => !m.hidden && m.offsetParent);
+      if (open && b && !b.hidden) b.click();
+    }, btn);
+    await page.waitForTimeout(200);
+  }
+  check(`${label}: 창 ${opened.length}개를 열고 닫음`, errors.length === before, errors[before] || "");
+
+  check(`${label}: 화면 오류 없음`, errors.length === 0, errors.join(" / "));
+  await page.context().close();
+}
+
+// ---- 점검 2: 한 계정은 한 기기에서만 (cloud.js) ----
+async function checkTwoDevices(browser, base) {
+  const errors = [];
+  const pages = [];
+  const srv = { save: saveData(900, 5000, 5000), session: null }; // 기기 A가 마지막으로 올린 내용 (900코인)
+
+  const A = await openDevice(browser, base, { name: "기기 A", local: saveData(900, 5000, 5000), srv, pages, errors });
+  check("두 기기: A가 접속함", (await stateOf(A)).state === "game");
+
+  const B = await openDevice(browser, base, { name: "기기 B", local: saveData(500, 3000, 3000), srv, pages, errors });
+  const a1 = await stateOf(A), b1 = await stateOf(B);
+  check("두 기기: B가 접속하면 A가 멈춤", a1.state === "kicked" && a1.stopped);
+  check("두 기기: B는 A가 올린 코인을 받아 옴 (500 → 900)", b1.state === "game" && b1.coins >= 900, `B 코인 ${b1.coins}`);
+  await A.screenshot({ path: path.join(OUT, "kicked.png") });
+
+  await A.click("#kicked-resume");
+  await A.waitForTimeout(WAIT);
+  const a2 = await stateOf(A), b2 = await stateOf(B);
+  check("두 기기: A에서 계속하기를 누르면 B가 멈춤", a2.state === "game" && b2.state === "kicked");
+
+  const kept = JSON.stringify(srv.save);
+  await B.evaluate(() => { save.coins = 99999; Save.save(save); return Cloud.upload(); });
+  check("두 기기: 멈춘 B는 계정에 저장하지 않음", JSON.stringify(srv.save) === kept);
+
+  // 실시간 알림을 놓친 경우: 계정에 올리기 직전 확인에서 멈춰야 함
+  srv.session = { user_id: UID, session_id: "other-device-0001", device: "휴대폰" };
+  const kept2 = JSON.stringify(srv.save);
+  await A.evaluate(() => { save.coins = 12345; Save.save(save); return Cloud.upload(); });
+  const a3 = await stateOf(A);
+  check("두 기기: 알림을 놓쳐도 올리기 직전에 멈춤", a3.state === "kicked" && JSON.stringify(srv.save) === kept2);
+
+  check("두 기기: 화면 오류 없음", errors.length === 0, errors.join(" / "));
+  for (const p of pages) await p.context().close();
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = await startServer();
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch();
+  try {
+    await checkScreens(browser, base, "simple");
+    await checkScreens(browser, base, "detail");
+    await checkTwoDevices(browser, base);
+  } catch (e) {
+    check("점검 스크립트가 끝까지 돎", false, e.message.split("\n")[0]);
+  }
+  await browser.close();
+  server.close();
+  const failed = results.filter((r) => !r.ok).length;
+  console.log(`\n${results.length - failed}개 통과, ${failed}개 실패 · 화면 캡처: tests/out/`);
+  process.exit(failed ? 1 : 0);
+})();
