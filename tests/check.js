@@ -145,6 +145,41 @@ async function checkScreens(browser, base, art) {
     return { cutOk: floorValid(cut), turns, out, arrived: Math.hypot(hero.x - goal.x, hero.y - goal.y) < 0.5 };
   });
   check(`${label}: L자 거실 (잘린 곳에 못 놓음, 돌아서 걸음)`, !lroom.cutOk && lroom.turns === 1 && lroom.out === 0 && lroom.arrived, JSON.stringify(lroom));
+
+  // 복층 A: 계단으로 2층에 올라갔다가 내려옴, 계단 자리와 2층 아래 큰 가구는 못 놓음
+  // 가진 방이어야 캐릭터가 보이므로 시험용으로 복층 A를 가진 것으로
+  await page.evaluate(() => { save.ownedRooms = [...new Set([...(save.ownedRooms || []), "loftA"])]; setRoom("loftA"); });
+  await page.waitForTimeout(250);
+  await shot(`${art}-loft.png`);
+  const loft = await page.evaluate(() => {
+    const L = loftOf(), lr = loftRect(), sr = stairsRect();
+    const walk = (target) => {
+      Object.assign(hero, { mode: "walk", target, seat: null });
+      let bad = 0, maxZ = 0, t = 0;
+      for (; t < 900 && hero.mode === "walk"; t++) {
+        updateHero(0.05, 12);
+        const z = standZ(hero);
+        maxZ = Math.max(maxZ, z);
+        // 2층 높이인데 2층·계단 밖이거나, 1층 높이인데 계단 위에 있으면 잘못
+        if (z >= L.z - 0.01 && !onLoft(hero.x, hero.y) && !hero.climb) bad++;
+        if (!hero.lv && !hero.climb && overlaps({ x: hero.x, y: hero.y, w: 0.01, d: 0.01 }, sr)) bad++;
+      }
+      return { arrived: hero.mode !== "walk", lv: hero.lv || 0, z: standZ(hero), bad, maxZ };
+    };
+    Object.assign(hero, { x: 10, y: RD() - 8, lv: 0, climb: false });
+    const up = walk({ x: lr.w - 10, y: 8, lv: 1 });
+    const down = walk({ x: 12, y: RD() - 10, lv: 0 });
+    const onStairs = floorValid({ id: "cushion", x: sr.x + 1, y: sr.y + 4, z: 0, type: undefined, size: [9, 9, 2] });
+    const tallUnder = floorValid(Object.assign({}, FURNITURE.tallBookcase, { id: "tallBookcase", x: 20, y: 2, z: 0, rot: 0 }));
+    return { up, down, onStairs, tallUnder };
+  });
+  await page.evaluate(() => { Object.assign(hero, { x: 30, y: 10, lv: 1, climb: false, mode: "idle", timer: 999 }); });
+  await page.waitForTimeout(250);
+  await shot(`${art}-loft-up.png`);
+  check(`${label}: 복층 A (계단으로 오르내림, 계단·2층 아래 큰 가구는 못 놓음)`,
+    loft.up.arrived && loft.up.lv === 1 && loft.up.z === 24 && loft.up.bad === 0
+    && loft.down.arrived && loft.down.lv === 0 && loft.down.z === 0 && loft.down.bad === 0
+    && !loft.onStairs && !loft.tallUnder, JSON.stringify(loft));
   await page.evaluate((id) => setRoom(id), rooms[0]);
 
   // 확대·축소: 버튼, 크게 본 화면에서 캐릭터 누르기, 끌어서 옮기기, 휠
