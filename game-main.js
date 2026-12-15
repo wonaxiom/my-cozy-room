@@ -159,7 +159,7 @@ function visitSave(snap) {
   const roomId = roomById(snap.roomId) ? snap.roomId : "studio";
   // 친구가 가진 방 전부 (예전 정보에는 지금 방만 있음)
   const here = (snap.rooms || {})[roomId] || {};
-  const rooms = Object.assign({}, snap.rooms || {}, { [roomId]: { layout: snap.layout, styles: snap.styles, name: here.name, size: here.size } });
+  const rooms = Object.assign({}, snap.rooms || {}, { [roomId]: { layout: snap.layout, styles: snap.styles, name: here.name, size: here.size, stairs: here.stairs } });
   const ids = roomList(Object.keys(rooms)).map((r) => r.id).filter((id) => rooms[id]);
   return Object.assign(Save.defaults(), {
     roomId,
@@ -167,6 +167,7 @@ function visitSave(snap) {
     layouts: Object.fromEntries(ids.map((id) => [id, Array.isArray(rooms[id].layout) ? rooms[id].layout : []])),
     roomStyles: Object.fromEntries(ids.map((id) => [id, rooms[id].styles || {}])),
     roomSizes: Object.fromEntries(ids.filter((id) => rooms[id].size > 0).map((id) => [id, Number(rooms[id].size) || 0])), // 넓힌 단계
+    stairsAt: Object.fromEntries(ids.filter((id) => Number.isFinite(rooms[id].stairs)).map((id) => [id, rooms[id].stairs])), // 옮긴 계단
     // 친구가 바꾼 방 이름 (글자만, 길이 제한)
     roomNames: Object.fromEntries(ids.filter((id) => typeof rooms[id].name === "string" && rooms[id].name.trim())
       .map((id) => [id, rooms[id].name.trim().slice(0, ROOM_NAME_MAX)])),

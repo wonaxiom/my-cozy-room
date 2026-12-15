@@ -19,7 +19,7 @@ const hero = {
 
 // 가구에 부딪히지 않는 곳인지 확인 (lv: 층. 1이면 복층 방의 2층 위)
 function isFree(x, y, lv = 0) {
-  if (lv) return onLoft(x, y, LOFT_MARGIN);
+  if (lv) return onLoft(x, y, LOFT_MARGIN) && !loftBlockers.some((b) => x > b.x - 2.5 && x < b.x + b.w + 2.5 && y > b.y - 2.5 && y < b.y + b.d + 2.5);
   if (!insideFloor(x, y, 4)) return false;
   return !blockers.some((b) => x > b.x - 2.5 && x < b.x + b.w + 2.5 && y > b.y - 2.5 && y < b.y + b.d + 2.5);
 }
@@ -143,34 +143,34 @@ function bedSide() {
   return spotNear(b, sleepPoint(b, "side"));
 }
 
-// 가구 옆에 설 자리 (정해 둔 자리가 막혀 있으면 가구 주변의 빈 곳)
+// 가구 옆에 설 자리 (정해 둔 자리가 막혀 있으면 가구 주변의 빈 곳). 복층 방에서는 그 가구가 놓인 층에서
 function spotNear(b, offset) {
-  const x = b.x + offset[0], y = b.y + offset[1];
-  if (isFree(x, y)) return { x, y };
+  const x = b.x + offset[0], y = b.y + offset[1], lv = itemLv(b);
+  if (isFree(x, y, lv)) return { x, y, lv };
   const f = footprint(b);
   for (let t = 0.5, n = 0; n < 9; n++, t = 0.5 + (n % 2 ? 1 : -1) * Math.ceil(n / 2) / 8) {
     for (const [cx, cy] of [
       [f.x - 3, f.y + f.d * t], [f.x + f.w + 3, f.y + f.d * t],
       [f.x + f.w * t, f.y + f.d + 3], [f.x + f.w * t, f.y - 3],
     ]) {
-      if (isFree(cx, cy)) return { x: cx, y: cy };
+      if (isFree(cx, cy, lv)) return { x: cx, y: cy, lv };
     }
   }
-  return { x, y };
+  return { x, y, lv };
 }
 
 // ---- 책상 (집중 타이머) -------------------------------------------
 // 집중하는 동안 캐릭터가 가서 일할 가구 (data.js에서 work가 있는 가구)
 // 일할 수 있는 가구가 여러 개면 옆에 의자가 있는 쪽을 먼저 고름
 function workItem() {
-  const list = items.filter((f) => f.work && f.z === 0);
+  const list = items.filter((f) => f.work && f.z === baseZ(f));
   return list.find((d) => workChair(d)) || list[0];
 }
 
 // 책상 가까이에 놓인 등받이 의자 (없으면 null)
 function workChair(desk) {
   const df = footprint(desk);
-  return items.find((o) => o.seat && o.seat.back && o.z === 0 && (() => {
+  return items.find((o) => o.seat && o.seat.back && o.z === baseZ(o) && itemLv(o) === itemLv(desk) && (() => {
     const f = footprint(o);
     return Math.hypot(f.x + f.w / 2 - (df.x + df.w / 2), f.y + f.d / 2 - (df.y + df.d / 2)) < 16;
   })()) || null;
@@ -338,26 +338,28 @@ function useSpot(item, act) {
     if (wall === "round") return null;
     const e = wallExtent(item), a = (wall === "right" ? item.x : item.y) + (e.a1 + e.a2) / 2;
     const spot = wall === "right" ? { x: a, y: 7 } : { x: 7, y: a };
-    return isFree(spot.x, spot.y) ? spot : null;
+    // 복층 방: 2층 바닥보다 높이 건 것은 2층에서 봄
+    spot.lv = loftOf() && item.z >= loftOf().z && onLoft(spot.x, spot.y) ? 1 : 0;
+    return isFree(spot.x, spot.y, spot.lv) ? spot : null;
   }
-  const f = footprint(item);
-  if (act === "sit" || act === "chair") return { x: f.x + f.w / 2, y: f.y + f.d / 2 };
+  const f = footprint(item), lv = itemLv(item);
+  if (act === "sit" || act === "chair") return { x: f.x + f.w / 2, y: f.y + f.d / 2, lv };
   if (FRONT_ACTS.includes(act) || (act === "lamp" && item.id === "fireplace")) {
-    const spot = frontSpot(item, act === "piano" ? 2.6 : 3.5);
-    return isFree(spot.x, spot.y) ? spot : null;
+    const spot = Object.assign(frontSpot(item, act === "piano" ? 2.6 : 3.5), { lv });
+    return isFree(spot.x, spot.y, lv) ? spot : null;
   }
   if (item.imageOpen) {
     // 문이 열리는 가구(냉장고): 문이 달린 앞쪽에 섬 (그림을 뒤집으면 앞쪽도 바뀜)
     // 문 반대쪽(손잡이 쪽)으로 조금 비켜 서서, 열린 문과 냉장고 안이 보이게 함
     const back = backView(item); // 뒤쪽 그림이면 문이 반대쪽
-    const spot = swapped(item) ? { x: f.x + f.w * 0.8, y: back ? f.y - 4 : f.y + f.d + 4 } : { x: back ? f.x - 4 : f.x + f.w + 4, y: f.y + f.d * 0.8 };
-    return isFree(spot.x, spot.y) ? spot : null;
+    const spot = swapped(item) ? { x: f.x + f.w * 0.8, y: back ? f.y - 4 : f.y + f.d + 4, lv } : { x: back ? f.x - 4 : f.x + f.w + 4, y: f.y + f.d * 0.8, lv };
+    return isFree(spot.x, spot.y, lv) ? spot : null;
   }
   const sides = [
-    { x: f.x + f.w / 2, y: f.y + f.d + 3.5 }, { x: f.x + f.w + 3.5, y: f.y + f.d / 2 },
-    { x: f.x + f.w / 2, y: f.y - 3.5 }, { x: f.x - 3.5, y: f.y + f.d / 2 },
+    { x: f.x + f.w / 2, y: f.y + f.d + 3.5, lv }, { x: f.x + f.w + 3.5, y: f.y + f.d / 2, lv },
+    { x: f.x + f.w / 2, y: f.y - 3.5, lv }, { x: f.x - 3.5, y: f.y + f.d / 2, lv },
   ];
-  return sides.find((p) => isFree(p.x, p.y)) || null;
+  return sides.find((p) => isFree(p.x, p.y, lv)) || null;
 }
 
 function pickInteraction(h) {
@@ -370,7 +372,7 @@ function pickInteraction(h) {
     if (!act) continue;
     // 조명: 저녁에 한 번 켜러, 아침에 한 번 끄러 감. 이 시간대에 이미 켜고 끈 조명(직접 만진 것 포함)은 그대로 둠
     if (act === "lamp" && (night === isLit(item) || item.lightAt === lightPeriod())) continue;
-    if (act === "snack" && item.z > 0) continue;
+    if (act === "snack" && item.z > baseZ(item)) continue;
     const spot = useSpot(item, act);
     if (spot) plans.push({ item, act, spot });
   }
@@ -462,7 +464,7 @@ function updateHeroLocal(dt, h) {
     // 책상 가까이에 의자가 있으면 의자에 앉아서, 없으면 책상 옆 바닥에서
     const chair = workChair(desk);
     hero.workSeat = chair;
-    if (chair) { const f = footprint(chair); hero.target = { x: f.x + f.w / 2, y: f.y + f.d / 2 }; }
+    if (chair) { const f = footprint(chair); hero.target = { x: f.x + f.w / 2, y: f.y + f.d / 2, lv: itemLv(chair) }; }
     else hero.target = spotNear(desk, turnedPoint(desk, desk.work));
   }
   if (!desk && (hero.mode === "work" || hero.mode === "toWork")) {

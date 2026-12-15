@@ -6,6 +6,8 @@
 //   loft  : { depth: 2층 깊이, z: 2층 바닥 높이 } — 오른쪽 벽(y = 0)을 따라 방 가로 전체에 걸침
 //   stairs: { at: 2층 가장자리에서 계단이 시작하는 x 위치, width: 폭, length: 길이 }
 //           계단은 2층 앞 가장자리(y = depth)에서 방 앞쪽(+y)으로 내려옴
+//           꾸미기에서 계단을 끌면 2층 가장자리를 따라 옮길 수 있음 (save.stairsAt { 방: x 위치 })
+// 2층 위에도 가구를 놓을 수 있음 (가구 z = 2층 높이). 2층 가장자리의 계단 입구(landing)는 비워 둠
 // 캐릭터는 lv(층: 0 = 1층, 1 = 2층)를 가지고, 계단을 오르내리는 동안에는 climb가 켜져 높이가 계단을 따라감
 // =============================================================
 
@@ -24,11 +26,37 @@ function loftRect() {
   return l ? { x: 0, y: 0, w: RW(), d: l.depth } : null;
 }
 
+// 계단 위치 (옮겼으면 그 위치). 2층 가로 안에 들어가게
+function stairsAt() {
+  const s = room.stairs, moved = save.stairsAt && save.stairsAt[room.id];
+  const at = Number.isFinite(moved) ? moved : s.at;
+  return Math.max(1, Math.min(RW() - s.width - 1, at));
+}
+
 // 계단 범위 (바닥 자리)
 function stairsRect() {
   const l = loftOf(), s = room.stairs;
-  return l && s ? { x: s.at, y: l.depth, w: s.width, d: s.length } : null;
+  return l && s ? { x: stairsAt(), y: l.depth, w: s.width, d: s.length } : null;
 }
+
+// 2층 계단 입구 (가구를 놓지 않고 비워 두는 곳)
+const LANDING = 6;
+function landingRect() {
+  const s = stairsRect();
+  return s ? { x: s.x - 1, y: s.y - LANDING, w: s.w + 2, d: LANDING } : null;
+}
+
+// 2층 위에 놓인 가구인지
+function itemLv(item) {
+  const l = loftOf();
+  return l && item.type !== "wall" && item.z >= l.z - 0.5 ? 1 : 0;
+}
+
+// 그 가구가 놓인 층의 바닥 높이
+const baseZ = (item) => (itemLv(item) ? loftOf().z : 0);
+
+// 2층 위 가구 자리 (2층에서 걸을 때 피함)
+let loftBlockers = [];
 
 // 2층 위인지 (m: 가장자리에서 띄울 거리)
 function onLoft(x, y, m = 0) {
@@ -75,6 +103,41 @@ function stairRoute(c, t) {
     : [top, Object.assign({ climb: true }, bottom)];
 }
 
+// 2층에 가구를 놓을 수 있는지 (ignore: 함께 옮기는 물건)
+function loftPlaceValid(item, ignore = []) {
+  const r = loftRect(), fp = footprint(item);
+  if (item.type === "floor") return false; // 러그 등 바닥에 까는 것은 1층에만
+  if (fp.x < r.x || fp.y < r.y || fp.x + fp.w > r.x + r.w - 1 || fp.y + fp.d > r.y + r.d - 1) return false; // 난간 안쪽
+  if (overlaps(fp, landingRect())) return false;
+  if (loftOf().z + itemHeight(item) > room.wallHeight - 1) return false;
+  const others = objects.filter((o) => o !== item && !ignore.includes(o) && Math.abs(o.z - loftOf().z) < 0.01);
+  return !others.some((o) => overlaps(fp, footprint(o)));
+}
+
+// 계단을 그 위치로 옮길 수 있는지 (1층 가구, 2층 계단 입구의 가구와 겹치지 않게)
+function stairsValidAt(at) {
+  const s = room.stairs, l = loftOf();
+  if (at < 1 || at > RW() - s.width - 1) return false;
+  const foot = { x: at - 1, y: l.depth, w: s.width + 2, d: s.length + 2 };
+  const land = { x: at - 1, y: l.depth - LANDING, w: s.width + 2, d: LANDING };
+  return !objects.some((o) => (o.z === 0 && overlaps(foot, footprint(o))) || (itemLv(o) && overlaps(land, footprint(o))));
+}
+
+// 화면의 그 점이 계단 위인지 (꾸미기에서 계단을 잡을 때)
+function stairsHit(p) {
+  const s = stairsRect();
+  if (!s) return false;
+  const z = loftOf().z;
+  for (let i = 0; i < STAIR_STEPS; i++) {
+    const step = s.d / STAIR_STEPS, h = (z * (STAIR_STEPS - i)) / STAIR_STEPS, y = s.y + i * step;
+    const pts = [[s.x, y, h], [s.x + s.w, y, h], [s.x + s.w, y + step, h], [s.x + s.w, y + step, 0], [s.x, y + step, 0], [s.x, y + step, h]]
+      .map((q) => project(...q));
+    const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y);
+    if (p.x >= Math.min(...xs) && p.x <= Math.max(...xs) && p.y >= Math.min(...ys) && p.y <= Math.max(...ys)) return true;
+  }
+  return false;
+}
+
 // ---- 그리기 ----
 // 2층 바닥과 받치는 기둥
 function drawLoftFloor() {
@@ -102,11 +165,13 @@ function drawLoftRail() {
   }
 }
 
-// 계단 (뒤쪽 높은 칸부터)
+// 계단 (뒤쪽 높은 칸부터). 꾸미기에서 옮길 수 없는 자리로 끌고 있으면 빨갛게
+const STAIR_BAD = { top: "#d98a80", left: "#a8544b", right: "#c06a60" };
 function drawStairs() {
   const s = stairsRect(), z = loftOf().z, step = s.d / STAIR_STEPS;
+  const colors = typeof stairDrag !== "undefined" && stairDrag && !stairDrag.valid ? STAIR_BAD : STAIR_COLORS;
   for (let i = 0; i < STAIR_STEPS; i++) {
-    box(s.x, s.y + i * step, 0, s.w, step, (z * (STAIR_STEPS - i)) / STAIR_STEPS, STAIR_COLORS);
+    box(s.x, s.y + i * step, 0, s.w, step, (z * (STAIR_STEPS - i)) / STAIR_STEPS, colors);
   }
 }
 

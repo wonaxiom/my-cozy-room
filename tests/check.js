@@ -173,7 +173,64 @@ async function checkScreens(browser, base, art) {
     const tallUnder = floorValid(Object.assign({}, FURNITURE.tallBookcase, { id: "tallBookcase", x: 20, y: 2, z: 0, rot: 0 }));
     return { up, down, onStairs, tallUnder };
   });
-  await page.evaluate(() => { Object.assign(hero, { x: 30, y: 10, lv: 1, climb: false, mode: "idle", timer: 999 }); });
+  // 2층에 가구 놓기 (끌어서), 2층 잠자리로 자러 가기, 계단 옮기기
+  const loft2 = await page.evaluate(() => {
+    const h = loftOf().z, res = {};
+    // 1층의 방석을 끌어 2층 (36, 6) 자리로: 화면에서 그 자리가 보이는 곳까지 끔
+    const cushion = makeItem({ id: "cushion", x: 6, y: 56, z: 0, rot: 0 });
+    items.push(cushion); refreshItems();
+    const a = project(cushion.x + 1, cushion.y + 1, 0), b = project(36 + 1, 6 + 1, h);
+    startDrag(cushion, a); moveDrag(b);
+    res.drag = { x: cushion.x, y: cushion.y, z: cushion.z, valid: drag.valid };
+    endDrag(null);
+    // 2층 잠자리
+    const futon = makeItem({ id: "futon", x: 4, y: 4, z: h, rot: 0 });
+    res.futonOk = floorValid(futon);
+    items.push(futon); refreshItems();
+    const s0 = stairsRect();
+    res.landingBlocked = !loftPlaceValid(makeItem({ id: "cushion", x: s0.x, y: s0.y - 5, z: h, rot: 0 }));
+    Object.assign(hero, { x: 10, y: RD() - 8, lv: 0, climb: false, seat: null, mode: "toBed", target: bedSide() });
+    let t = 0;
+    for (; t < 900 && hero.mode === "toBed"; t++) updateHero(0.05, 23);
+    res.sleep = { mode: hero.mode, lv: hero.lv, z: standZ(hero), targetLv: bedSide().lv };
+    // 계단 옮기기: 1층 가구와 겹치는 자리는 안 되고, 빈 자리로는 옮겨짐
+    const blocker = makeItem({ id: "cushion", x: 60, y: s0.y + 4, z: 0, rot: 0 });
+    items.push(blocker); refreshItems();
+    res.stairsBlocked = !stairsValidAt(58);
+    items.splice(items.indexOf(blocker), 1); refreshItems();
+    res.stairsFree = stairsValidAt(58);
+    save.stairsAt = { loftA: 58 }; refreshItems();
+    res.stairsMoved = stairsRect().x === 58;
+    Object.assign(hero, { x: 20, y: RD() - 6, lv: 0, climb: false, mode: "walk", seat: null, target: { x: 40, y: 8, lv: 1 } });
+    for (t = 0; t < 900 && hero.mode === "walk"; t++) updateHero(0.05, 12);
+    res.upAfterMove = hero.lv === 1 && Math.abs(hero.x - 40) < 0.5 && hero.route.length === 0;
+    // 꾸미기에서 계단을 직접 끌기 (화면 좌표로 누르고 오른쪽 아래로 끔)
+    save.stairsAt = {}; refreshItems();
+    setEditing(true);
+    const r = view.getBoundingClientRect(), sv = viewSrc();
+    const toClient = (q) => ({ x: r.left + ((q.x * RES - sv.sx) / sv.sw) * r.width, y: r.top + ((q.y * RES - sv.sy) / sv.sh) * r.height });
+    const s1 = stairsRect();
+    const c0 = toClient(project(s1.x + s1.w / 2, s1.y + s1.d / 2, h / 2)), c1 = toClient(project(s1.x + s1.w / 2 + 10, s1.y + s1.d / 2, h / 2));
+    const fire = (type, c) => view.dispatchEvent(new PointerEvent(type, { clientX: c.x, clientY: c.y, pointerId: 9, bubbles: true }));
+    fire("pointerdown", c0); fire("pointermove", c1); fire("pointerup", c1);
+    res.pointerMove = stairsRect().x - s1.x;
+    setEditing(false);
+    // 원래대로
+    save.stairsAt = {};
+    for (const it of [cushion, futon]) items.splice(items.indexOf(it), 1);
+    refreshItems();
+    return res;
+  });
+  check(`${label}: 복층 A 2단계 (2층에 끌어 놓기, 2층에서 자기, 계단 옮기기)`,
+    loft2.drag.z === 24 && Math.abs(loft2.drag.x - 36) < 1.5 && Math.abs(loft2.drag.y - 6) < 1.5 && loft2.drag.valid
+    && loft2.futonOk && loft2.landingBlocked && loft2.sleep.mode === "sleep" && loft2.sleep.lv === 1 && loft2.sleep.targetLv === 1
+    && loft2.stairsBlocked && loft2.stairsFree && loft2.stairsMoved && loft2.upAfterMove && loft2.pointerMove === 10, JSON.stringify(loft2));
+  await page.evaluate(() => {
+    const h = loftOf().z;
+    items.push(makeItem({ id: "futon", x: 4, y: 4, z: h, rot: 0 }), makeItem({ id: "plant", x: 62, y: 3, z: h, rot: 0 }));
+    refreshItems();
+    Object.assign(hero, { x: 36, y: 12, lv: 1, climb: false, mode: "idle", timer: 999 });
+  });
   await page.waitForTimeout(250);
   await shot(`${art}-loft-up.png`);
   check(`${label}: 복층 A (계단으로 오르내림, 계단·2층 아래 큰 가구는 못 놓음)`,
