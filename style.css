@@ -1690,7 +1690,8 @@ body.pip.side-mode #edit-btn,
 body.pip.side-mode #shop-btn,
 body.side-mode #minigame-btn,
 body.side-mode #minigames,
-body.side-mode #cafe { display: none; } /* 미니게임은 세로 보기에서 쓰지 않음 (화면 비율이 맞지 않음) */
+body.side-mode #cafe,
+body.side-mode .tycoon { display: none; } /* 미니게임은 세로 보기에서 쓰지 않음 (화면 비율이 맞지 않음) */
 
 /* 시계도 다른 칸처럼 어두운 카드에 (밝은 낮 배경·사진 위에서도 읽히게) */
 .side-clock { padding: 10px 14px; background: #3b332e; border-radius: 14px; box-shadow: 0 2px 6px rgba(70, 45, 25, 0.25); }
@@ -2353,3 +2354,21 @@ body.pip #side-win-btn { display: none; }
 .set-key.empty { color: var(--sub); font-weight: 400; }
 .set-key.waiting { min-width: 96px; color: #7a5034; border-color: #b08a66; background: #fbf3ea; font-weight: 400; font-size: 12px; }
 @media (max-width: 380px) { .set-keys { grid-template-columns: 1fr; } }
+
+/* 타이쿤 공통 (tycoon-engine.js): 카페 창 모양(.cafe-*)을 함께 쓰고, 일시정지 가림막과 게임별 그림 띠만 더함 */
+.tycoon-pause {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #faf6f0; /* 멈춘 동안 화면을 가림 (영업 화면이 보이지 않게) */
+  border-radius: 6px;
+}
+.tycoon-pause[hidden] { display: none; }
+.tycoon-pause strong { font-size: 15px; color: #7a5034; }
+.tycoon-pause p { margin: 0; color: var(--sub); font-size: 12px; }
+.tycoon-pause-btn { margin-left: auto; padding: 1px 10px; font-size: 12px; border-radius: 999px; }
+.tycoon-hero-bungeoppang { background: linear-gradient(#1f2847, #3d4a72 70%, #dfe5ef 70%); } /* 그림이 오기 전 임시 */

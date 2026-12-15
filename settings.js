@@ -166,6 +166,7 @@ const Settings = (() => {
     ["bag", () => find("bag-close").click()],
     ["shop", () => find("shop-close").click()],
     ["cafe", () => find("cafe-close").click()],
+    ["bungeoppang", () => find("bungeoppang-close").click()],
     ["minigames", () => find("minigames-close").click()],
     ["focus", () => find("focus-close").click()],
     ["friends", () => find("friends-close").click()],
