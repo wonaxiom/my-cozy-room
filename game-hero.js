@@ -32,11 +32,46 @@ function pathIsFree(x1, y1, x2, y2) {
   return true;
 }
 
+// ---- 돌아가는 길 (L자 방) ----
+// 곧장 가면 바닥이 잘린 곳을 지나야 할 때는, 잘린 곳의 안쪽 모서리 옆을 거쳐서 감
+// L자 바닥은 안쪽 모서리 옆에서 모든 곳이 곧장 보이므로, 거쳐 가는 점 하나면 충분함
+const ROUTE_MARGIN = 4; // 잘린 곳에서 떨어져 걷는 거리 (isFree의 벽 여유와 같음)
+
+function floorRoute(x1, y1, x2, y2) {
+  const nc = notchCorner();
+  if (!nc) return [];
+  const cx = nc[0] - ROUTE_MARGIN, cy = nc[1] - ROUTE_MARGIN;
+  const steps = Math.ceil(Math.hypot(x2 - x1, y2 - y1));
+  for (let i = 0; i <= steps; i++) {
+    const t = steps ? i / steps : 0;
+    if (x1 + (x2 - x1) * t > cx && y1 + (y2 - y1) * t > cy) return [{ x: cx, y: cy }];
+  }
+  return [];
+}
+
+// 지금 걸어갈 곳: 거쳐 갈 점이 남아 있으면 그곳, 아니면 목적지 (목적지나 방이 바뀌면 길을 다시 찾음)
+function goalOf(c) {
+  if (c.routeFor !== c.target || c.routeRoom !== room) {
+    c.routeFor = c.target;
+    c.routeRoom = room;
+    c.route = c.target ? floorRoute(c.x, c.y, c.target.x, c.target.y) : [];
+  }
+  while (c.route.length && Math.hypot(c.route[0].x - c.x, c.route[0].y - c.y) < 0.3) c.route.shift();
+  return c.route[0] || c.target;
+}
+
+// 가구에 부딪히지 않고 갈 수 있는 곳인지 (곧장, 또는 L자 방의 모서리를 거쳐서)
+function canReach(x1, y1, x2, y2) {
+  const pts = [{ x: x1, y: y1 }, ...floorRoute(x1, y1, x2, y2), { x: x2, y: y2 }];
+  for (let i = 1; i < pts.length; i++) if (!pathIsFree(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y)) return false;
+  return true;
+}
+
 function pickTarget() {
   for (let i = 0; i < 30; i++) {
     const x = 4 + Math.random() * (RW() - 8);
     const y = 4 + Math.random() * (RD() - 8);
-    if (pathIsFree(hero.x, hero.y, x, y)) return { x, y };
+    if (canReach(hero.x, hero.y, x, y)) return { x, y };
   }
   return null;
 }
@@ -151,7 +186,7 @@ function applyMove(c, m) {
 // 목적지까지 걷기만 (스스로 정하지 않음)
 function walkOnly(c, dt) {
   if (!c.target || !["walk", "toBed", "toWork"].includes(c.mode)) return;
-  const dx = c.target.x - c.x, dy = c.target.y - c.y;
+  const g = goalOf(c), dx = g.x - c.x, dy = g.y - c.y;
   const dist = Math.hypot(dx, dy);
   if (dist < 0.3) {
     c.x = c.target.x;
@@ -441,7 +476,7 @@ function updateHeroLocal(dt, h) {
       }
     }
   } else if (hero.mode === "walk" || hero.mode === "toBed" || hero.mode === "toWork" || hero.mode === "toUse") {
-    const dx = hero.target.x - hero.x, dy = hero.target.y - hero.y;
+    const g = goalOf(hero), dx = g.x - hero.x, dy = g.y - hero.y;
     const dist = Math.hypot(dx, dy);
     if (dist < 0.3) {
       hero.x = hero.target.x;
