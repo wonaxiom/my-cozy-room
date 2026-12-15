@@ -147,6 +147,56 @@ async function checkScreens(browser, base, art) {
   check(`${label}: L자 거실 (잘린 곳에 못 놓음, 돌아서 걸음)`, !lroom.cutOk && lroom.turns === 1 && lroom.out === 0 && lroom.arrived, JSON.stringify(lroom));
   await page.evaluate((id) => setRoom(id), rooms[0]);
 
+  // 확대·축소: 버튼, 크게 본 화면에서 캐릭터 누르기, 끌어서 옮기기, 휠
+  const zoom = await page.evaluate(() => {
+    const r = view.getBoundingClientRect();
+    const fire = (type, x, y, extra = {}) => view.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 7, bubbles: true, ...extra }));
+    // 게임 좌표 → 화면 좌표 (toGamePos를 거꾸로)
+    const toClient = (gx, gy) => {
+      const s = viewSrc();
+      return { x: r.left + ((gx * RES - s.sx) / s.sw) * r.width, y: r.top + ((gy * RES - s.sy) / s.sh) * r.height };
+    };
+    const res = {};
+    byId("zoom-in").click(); byId("zoom-in").click();
+    res.level = cam.level;
+    res.inOff = byId("zoom-in").disabled;
+    res.followShown = !byId("zoom-follow").hidden;
+    // 캐릭터를 세워 두고, 크게 본 화면에서 캐릭터를 누르면 손을 흔듦
+    Object.assign(hero, { mode: "idle", timer: 999, heartT: 0, seat: null });
+    Object.assign(cam, followPoint());
+    clampCam();
+    const hb = heroBounds();
+    const c = toClient(hb.x + hb.w / 2, hb.y + hb.h / 2);
+    view.dispatchEvent(new MouseEvent("click", { clientX: c.x, clientY: c.y, bubbles: true }));
+    res.heroHit = hero.heartT > 0;
+    // 끌어서 옮기면 화면이 움직이고 따라가기가 꺼지며, 끝난 뒤 클릭은 무시
+    cam.follow = true;
+    const before = cam.x;
+    fire("pointerdown", c.x, c.y);
+    fire("pointermove", c.x + 40, c.y);
+    fire("pointerup", c.x + 40, c.y);
+    hero.heartT = 0;
+    view.dispatchEvent(new MouseEvent("click", { clientX: c.x + 40, clientY: c.y, bubbles: true }));
+    res.panned = cam.x < before - 1;
+    res.followOff = !cam.follow;
+    res.clickSkipped = hero.heartT === 0;
+    // 휠을 내리면 한 단계 작게
+    view.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, clientX: c.x, clientY: c.y, bubbles: true, cancelable: true }));
+    res.wheel = cam.level;
+    res.saved = JSON.parse(localStorage.getItem(ZOOM_KEY)).level;
+    setZoom(0);
+    cam.follow = true;
+    return res;
+  });
+  // 가장 크게 본 화면 저장 (캐릭터 따라가기)
+  await page.evaluate(() => { setZoom(ZOOMS.length - 1); Object.assign(cam, followPoint()); });
+  await page.waitForTimeout(400);
+  await shot(`${art}-zoom.png`);
+  await page.evaluate(() => setZoom(0));
+  check(`${label}: 확대·축소 (버튼, 캐릭터 누르기, 끌어서 옮기기, 휠)`,
+    zoom.level === 2 && zoom.inOff && zoom.followShown && zoom.heroHit && zoom.panned && zoom.followOff && zoom.clickSkipped && zoom.wheel === 1 && zoom.saved === 1,
+    JSON.stringify(zoom));
+
   // 주요 창을 열었다 닫음 (단축키 목록의 버튼을 그대로 누름)
   const before = errors.length;
   const opened = await page.evaluate(() => KEY_ACTIONS.map((a) => a.btn));

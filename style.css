@@ -232,6 +232,29 @@ body.pip #sel-name { color: #e9e3da; }
 .pet-heart-pill[hidden] { display: none; }
 .pet-heart { color: #e0707a; font-style: normal; font-size: 11px; line-height: 1; }
 
+/* ---- 확대·축소 버튼 (방 오른쪽 위, 시계 아래) ---- */
+.zoom-ctl {
+  position: absolute;
+  top: 34px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.zoom-btn {
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  border: none;
+  cursor: pointer;
+}
+.zoom-btn:disabled { opacity: 0.45; cursor: default; }
+.zoom-btn[hidden] { display: none; }
+.zoom-follow.active { color: #fff; background: rgba(122, 86, 56, 0.9); }
+
 /* 자리가 모자라면 시계 칸만 줄이고 넘치는 글자는 … 으로 */
 #clock { display: block; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
 
