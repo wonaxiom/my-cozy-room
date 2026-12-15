@@ -116,6 +116,37 @@ async function checkScreens(browser, base, art) {
   await page.evaluate((id) => setRoom(id), rooms[0]);
   check(`${label}: 방 ${rooms.length}개를 모두 그림`, errors.length === 0, errors[0] || "");
 
+  // L자 거실: 잘린 바닥에는 가구를 못 놓고, 캐릭터는 모서리를 돌아서 반대편 끝까지 감
+  await page.evaluate(() => setRoom("lroom"));
+  await page.waitForTimeout(250);
+  // 방 그림만 저장 (위에 뜬 안내 창과 상관없이), 처음 크기와 가장 넓힌 크기
+  const shot = async (name) => {
+    const url = await page.evaluate(() => document.getElementById("game").toDataURL("image/png"));
+    fs.writeFileSync(path.join(OUT, name), Buffer.from(url.split(",")[1], "base64"));
+  };
+  await shot(`${art}-lroom.png`);
+  await page.evaluate(() => { save.roomSizes = Object.assign({}, save.roomSizes, { lroom: ROOM_GROW_PRICES.length }); setRoom("lroom"); });
+  await page.waitForTimeout(250);
+  await shot(`${art}-lroom-big.png`);
+  await page.evaluate(() => { delete save.roomSizes.lroom; setRoom("lroom"); });
+  const lroom = await page.evaluate(() => {
+    const W = RW(), D = RD();
+    const cut = { id: "cushion", x: W - 12, y: D - 12, z: 0, type: "prop" };
+    // 뒤쪽 오른편 끝에서 앞으로 나온 왼쪽 끝으로 (곧장 가면 잘린 곳을 지나는 길)
+    const [nx, ny] = notchCorner();
+    const stand = { x: W - 6, y: ny - 6 }, goal = { x: nx - 8, y: D - 6 };
+    const turns = floorRoute(stand.x, stand.y, goal.x, goal.y).length;
+    Object.assign(hero, stand, { mode: "walk", target: goal, seat: null });
+    let out = 0, t = 0;
+    for (; t < 600 && hero.mode === "walk"; t++) {
+      updateHero(0.05, 12);
+      if (!insideFloor(hero.x, hero.y)) out++;
+    }
+    return { cutOk: floorValid(cut), turns, out, arrived: Math.hypot(hero.x - goal.x, hero.y - goal.y) < 0.5 };
+  });
+  check(`${label}: L자 거실 (잘린 곳에 못 놓음, 돌아서 걸음)`, !lroom.cutOk && lroom.turns === 1 && lroom.out === 0 && lroom.arrived, JSON.stringify(lroom));
+  await page.evaluate((id) => setRoom(id), rooms[0]);
+
   // 주요 창을 열었다 닫음 (단축키 목록의 버튼을 그대로 누름)
   const before = errors.length;
   const opened = await page.evaluate(() => KEY_ACTIONS.map((a) => a.btn));

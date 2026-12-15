@@ -547,9 +547,18 @@ const RW = () => (room.width || ROOM) + roomGrowAdd(room, growLevel())[0]; // �
 const RD = () => (room.depth || ROOM) + roomGrowAdd(room, growLevel())[1]; // 바닥 세로 길이 (y 방향)
 const RC = () => RW() / 2;             // 원형 방의 중심 위치이자 반지름 (넓히면 커짐)
 
+// L자 방: 바닥 앞쪽 오른편 모서리를 notch [가로, 세로]만큼 잘라 낸 방 (rooms.js의 notch)
+// 잘린 곳의 안쪽 모서리 [x, y]. 잘린 곳이 없으면 null
+function notchCorner() {
+  if (room.shape !== "box" || !room.notch) return null;
+  return [RW() - room.notch[0], RD() - room.notch[1]];
+}
+
 // 바닥 안쪽인지 (m: 가장자리에서 띄울 거리)
 function insideFloor(x, y, m = 0) {
   if (room.shape === "round") return Math.hypot(x - RC(), y - RC()) <= RC() - m;
+  const nc = notchCorner();
+  if (nc && x > nc[0] - m && y > nc[1] - m) return false;
   return x >= m && y >= m && x <= RW() - m && y <= RD() - m;
 }
 
@@ -563,6 +572,8 @@ function floorOutline() {
     }
     return pts;
   }
+  const nc = notchCorner();
+  if (nc) return [[0, 0, 0], [RW(), 0, 0], [RW(), nc[1], 0], [nc[0], nc[1], 0], [nc[0], RD(), 0], [0, RD(), 0]];
   return [[0, 0, 0], [RW(), 0, 0], [RW(), RD(), 0], [0, RD(), 0]];
 }
 
@@ -657,7 +668,14 @@ function drawBoxShell() {
   const wh = room.wallHeight, w = RW(), d = RD();
   box(-4, -4, -5, 4, d + 4, wh + 5, { top: "wallTop", left: "wallEdge", right: "wallLeft" });
   box(0, -4, -5, w, 4, wh + 5, { top: "wallTop", left: "wallRight", right: "wallEdge" });
-  box(0, 0, -5, w, d, 5, { top: "floor", left: "floorEdge", right: "floorEdge" });
+  const nc = notchCorner();
+  if (nc) {
+    // L자 방: 뒤쪽 넓은 바닥을 먼저, 앞으로 튀어나온 왼쪽 바닥을 나중에 그림
+    box(0, 0, -5, w, nc[1], 5, { top: "floor", left: "floorEdge", right: "floorEdge" });
+    box(0, nc[1], -5, nc[0], d - nc[1], 5, { top: "floor", left: "floorEdge", right: "floorEdge" });
+  } else {
+    box(0, 0, -5, w, d, 5, { top: "floor", left: "floorEdge", right: "floorEdge" });
+  }
 }
 
 function drawRoundShell() {

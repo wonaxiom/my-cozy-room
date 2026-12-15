@@ -5,6 +5,7 @@
 //
 // shape    : 방 모양. "box"(네모난 방) / "attic"(삼각 지붕 다락방) / "round"(원형 탑방) / "train"(기차 객실)
 // width, depth : 바닥 크기 (기본 72 x 72, game.js의 ROOM)
+// notch    : (네모난 방만) 바닥 앞쪽 오른편 모서리를 [가로, 세로]만큼 잘라 L자 방으로. 캐릭터는 안쪽 모서리를 돌아서 걸음
 // grow     : 방 넓히기 한 단계마다 늘어나는 [가로, 세로] 길이 (없으면 가로·세로 모두 ROOM_GROW_STEP)
 // offset   : 화면에서 방 위치를 옮기는 값 [좌우, 위아래] (방이 가운데 오도록)
 // price    : 방을 여는 가격 (0이면 처음부터 열려 있음)
@@ -134,6 +135,35 @@ const ROOMS = [
     layout: [],
   },
   {
+    // L자 거실: 바닥 앞쪽 오른편이 잘린 L자 모양 (notch). 뒤쪽은 넓고, 왼쪽이 앞으로 길게 나옴
+    // 다른 방보다 조금 커서(80) 화면 가운데에 오도록 조금 올리고, 넓히기는 한 단계에 4씩
+    id: "lroom",
+    name: "L자 거실",
+    shape: "box",
+    width: 80,
+    depth: 80,
+    notch: [32, 32],
+    grow: [4, 4],
+    offset: [0, -4],
+    price: 2000,
+    wallHeight: 44,
+    colors: {},
+    wallpaper: "sagePanel",
+    floor: "lightOak",
+    windows: [],
+    clock: null,
+    decor: [
+      { id: "windowCurtain", x: 0, y: 20, z: 13, flip: true },
+      { id: "windowCurtain", x: 42, y: 0, z: 13 },
+      { id: "wallClock", x: 30, y: 0, z: 28 },
+    ],
+    layout: [
+      { id: "rug", x: 12, y: 54, z: 0 },
+      { id: "cushion", x: 20, y: 60, z: 0 },
+      { id: "lamp", x: 2, y: 2, z: 0 },
+    ],
+  },
+  {
     // 출석 상점 특별 방: 원룸 모양에 통나무 벽, 넓은 판자 바닥, 나무 창문
     id: "cabin",
     name: "통나무 집",
@@ -248,6 +278,8 @@ const WALLPAPERS = [
     colors: { wallLeft: "#c98c74", wallRight: "#bd806a", wallDot: "#a86a56" } },
   { id: "cabinLogs", name: "통나무 벽", price: 0, pattern: "logs",
     colors: { wallLeft: "#c98448", wallRight: "#b8743d", wallDot: "#6e3f20" } },
+  { id: "sagePanel", name: "세이지 판넬", price: 0, pattern: "panel",
+    colors: { wallLeft: "#dfe5d3", wallRight: "#d3dac6", wallDot: "#8f9c7a" } },
 ];
 
 const FLOORS = [
@@ -267,4 +299,6 @@ const FLOORS = [
     colors: { floor: "#7d5638", floorLine: "#68462d" } },
   { id: "honeyPlank", name: "꿀색 판자", price: 0, pattern: "planks",
     colors: { floor: "#d69a5c", floorLine: "#b57a43" } },
+  { id: "lightOak", name: "밝은 마루", price: 0, pattern: "wood",
+    colors: { floor: "#c99a6b", floorLine: "#b08155" } },
 ];

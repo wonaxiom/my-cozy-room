@@ -31,7 +31,7 @@ function guestTarget() {
       x = 4 + Math.random() * (RW() - 8);
       y = 4 + Math.random() * (RD() - 8);
     }
-    if (pathIsFree(guest.x, guest.y, x, y)) return { x, y };
+    if (canReach(guest.x, guest.y, x, y)) return { x, y };
   }
   return null;
 }
@@ -55,7 +55,7 @@ function updateGuest(dt) {
       }
     }
   } else if (guest.mode === "walk") {
-    const dx = guest.target.x - guest.x, dy = guest.target.y - guest.y;
+    const g = goalOf(guest), dx = g.x - guest.x, dy = g.y - guest.y;
     const dist = Math.hypot(dx, dy);
     if (dist < 0.3) {
       guest.mode = "idle";

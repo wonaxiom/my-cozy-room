@@ -77,7 +77,7 @@ function petTarget() {
       x = 4 + Math.random() * (RW() - 8);
       y = 4 + Math.random() * (RD() - 8);
     }
-    if (pathIsFree(pet.x, pet.y, x, y)) return { x, y };
+    if (canReach(pet.x, pet.y, x, y)) return { x, y };
   }
   return null;
 }
@@ -261,7 +261,7 @@ function updatePet(dt, h) {
     return;
   }
   if (pet.mode === "toAct") {
-    const dx = pet.target.x - pet.x, dy = pet.target.y - pet.y, dist = Math.hypot(dx, dy);
+    const g = goalOf(pet), dx = g.x - pet.x, dy = g.y - pet.y, dist = Math.hypot(dx, dy);
     if (dist < 0.3) { arrivePetAct(); return; }
     const step = Math.min(dist, PET_SPEED * dt);
     pet.x += (dx / dist) * step; pet.y += (dy / dist) * step;
@@ -272,7 +272,7 @@ function updatePet(dt, h) {
   if (pet.mode === "toMeet") {
     const o = pet.meet;
     if (!o || o.meet !== pet || o.mode !== "waitMeet" || !petStates.includes(o)) { endPetMeet(pet); return; }
-    const dx = pet.target.x - pet.x, dy = pet.target.y - pet.y, dist = Math.hypot(dx, dy);
+    const g = goalOf(pet), dx = g.x - pet.x, dy = g.y - pet.y, dist = Math.hypot(dx, dy);
     if (dist < 0.3) {
       // 도착: 둘이 마주 보고 인사 시작
       for (const p of [pet, o]) Object.assign(p, { mode: "greet", timer: PET_GREET_TIME, greetPh: 0 });
@@ -354,7 +354,7 @@ function updatePet(dt, h) {
       else { pet.mode = "idle"; pet.timer = 1; }
     }
   } else if (pet.mode === "walk") {
-    const dx = pet.target.x - pet.x, dy = pet.target.y - pet.y;
+    const g = goalOf(pet), dx = g.x - pet.x, dy = g.y - pet.y;
     const dist = Math.hypot(dx, dy);
     if (dist < 0.3) {
       pet.mode = "idle";
