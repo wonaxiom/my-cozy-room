@@ -63,6 +63,7 @@ function makeRoomPreview(r, style, grow = null) {
   setOrigin(r);
   previewStyle = style || null;
   applyStyle();
+  drawOutside();
   drawShell();
   drawWallPattern();
   drawFloorPattern();

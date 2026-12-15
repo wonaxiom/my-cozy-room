@@ -6,6 +6,7 @@
 // shape    : 방 모양. "box"(네모난 방) / "attic"(삼각 지붕 다락방) / "round"(원형 탑방) / "train"(기차 객실)
 // width, depth : 바닥 크기 (기본 72 x 72, game.js의 ROOM)
 // loft, stairs : (네모난 방만) 복층 방의 2층과 계단. 자세한 설명은 game-loft.js 맨 위
+// outside      : 방 바깥 모습. "tree"면 방이 큰 나무 위에 얹힘 (줄기·가지·나뭇잎, 창밖에도 나뭇잎). game-room.js의 drawOutside
 // notch    : (네모난 방만) 바닥 앞쪽 오른편 모서리를 [가로, 세로]만큼 잘라 L자 방으로. 캐릭터는 안쪽 모서리를 돌아서 걸음
 // grow     : 방 넓히기 한 단계마다 늘어나는 [가로, 세로] 길이 (없으면 가로·세로 모두 ROOM_GROW_STEP)
 // offset   : 화면에서 방 위치를 옮기는 값 [좌우, 위아래] (방이 가운데 오도록)
@@ -244,6 +245,35 @@ const ROOMS = [
     ],
   },
   {
+    // 나무 위 아지트: 큰 나무 위에 얹힌 판자 방. 방 아래로 줄기와 가지, 뒤로 나뭇잎 (outside: "tree")
+    // 방 안 뒤쪽 모서리로 나무 줄기(가구 treeTrunk)가 올라옴. 나무를 그릴 자리가 있게 조금 작게(64) 시작
+    id: "treehouse",
+    name: "나무 위 아지트",
+    shape: "box",
+    width: 64,
+    depth: 64,
+    grow: [4, 4],
+    offset: [0, -6],
+    outside: "tree",
+    price: 2500,
+    wallHeight: 44,
+    colors: { floorEdge: "#7a5232" },
+    wallpaper: "treePlanks",
+    floor: "treeDeck",
+    windows: [],
+    clock: null,
+    decor: [
+      { id: "windowRound", x: 0, y: 34, z: 16, flip: true },
+      { id: "windowCurtain", x: 30, y: 0, z: 14 },
+    ],
+    layout: [
+      { id: "treeTrunk", x: 0, y: 0, z: 0 },
+      { id: "rug", x: 22, y: 30, z: 0 },
+      { id: "cushion", x: 28, y: 36, z: 0 },
+      { id: "paperLantern", x: 52, y: 4, z: 0 },
+    ],
+  },
+  {
     // 출석 상점 특별 방: 원룸 모양에 통나무 벽, 넓은 판자 바닥, 나무 창문
     id: "cabin",
     name: "통나무 집",
@@ -362,6 +392,8 @@ const WALLPAPERS = [
     colors: { wallLeft: "#dfe5d3", wallRight: "#d3dac6", wallDot: "#8f9c7a" } },
   { id: "loftPlaster", name: "하얀 회벽", price: 0, pattern: "plain",
     colors: { wallLeft: "#efe9df", wallRight: "#e4ddd1", wallDot: "#d9d1c3" } },
+  { id: "treePlanks", name: "아지트 판자", price: 0, pattern: "planks",
+    colors: { wallLeft: "#c29a6c", wallRight: "#b28a5e", wallDot: "#916b45" } },
   { id: "loftBricks", name: "작업실 벽돌", price: 0, pattern: "bricks",
     colors: { wallLeft: "#b98a74", wallRight: "#ab7d68", wallDot: "#8f6553" } },
   { id: "walnutPlanks", name: "짙은 나무 벽", price: 0, pattern: "planks",
@@ -387,6 +419,8 @@ const FLOORS = [
     colors: { floor: "#d69a5c", floorLine: "#b57a43" } },
   { id: "lightOak", name: "밝은 마루", price: 0, pattern: "wood",
     colors: { floor: "#c99a6b", floorLine: "#b08155" } },
+  { id: "treeDeck", name: "아지트 마루", price: 0, pattern: "planks",
+    colors: { floor: "#b9875a", floorLine: "#946840" } },
   { id: "smokyOak", name: "그을린 마루", price: 0, pattern: "wood",
     colors: { floor: "#7a5c45", floorLine: "#654a37" } },
   { id: "wineCarpet", name: "와인 카펫", price: 0, pattern: "carpet",

@@ -423,6 +423,7 @@ function tick(dt) {
   ctx.setTransform(RES, 0, 0, RES, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, W, H);
+  drawOutside();
   drawShell();
   drawWallPattern();
   drawFloorPattern();
