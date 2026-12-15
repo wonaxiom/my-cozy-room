@@ -125,7 +125,7 @@ view.addEventListener("pointerdown", (e) => {
   if (!item && loftOf() && !visiting && stairsHit(p)) {
     // 복층 방의 계단: 2층 가장자리를 따라 옆으로만 옮김
     select(null);
-    stairDrag = { startX: unproject(p.x, p.y, loftOf().z / 2).x, from: stairsAt(), valid: true };
+    stairDrag = { startA: alongOf(unproject(p.x, p.y, loftOf().z / 2)), from: stairsAt(), valid: true };
     try { view.setPointerCapture(e.pointerId); } catch (err) { /* 끌기는 그대로 */ }
     e.preventDefault();
     return;
@@ -141,11 +141,11 @@ view.addEventListener("pointerup", (e) => { if (drag) endDrag(e); if (stairDrag)
 view.addEventListener("pointercancel", () => { if (drag) endDrag(null); if (stairDrag) endStairDrag(false); });
 
 // ---- 계단 옮기기 (복층 방) ----
-let stairDrag = null; // 끌고 있는 계단 { startX, from, valid }
+let stairDrag = null; // 끌고 있는 계단 { startA: 잡은 곳(벽을 따라), from, valid }
 
 function moveStairDrag(p) {
-  const at = Math.round(stairDrag.from + unproject(p.x, p.y, loftOf().z / 2).x - stairDrag.startX);
-  const s = room.stairs, clamped = Math.max(1, Math.min(RW() - s.width - 1, at));
+  const at = Math.round(stairDrag.from + alongOf(unproject(p.x, p.y, loftOf().z / 2)) - stairDrag.startA);
+  const s = room.stairs, clamped = Math.max(1, Math.min(loftLen() - s.width - 1, at));
   save.stairsAt = Object.assign({}, save.stairsAt, { [room.id]: clamped });
   stairDrag.valid = stairsValidAt(clamped);
   refreshItems();
@@ -304,8 +304,8 @@ function wallObstacles(wall) {
   const lr = loftRect();
   if (lr) {
     const z2 = loftOf().z + 1;
-    if (wall === "right") list.push({ a1: -1, a2: lr.w + 1, z1: -1, z2 });
-    if (wall === "left") list.push({ a1: -1, a2: lr.d + 1, z1: -1, z2 });
+    if (wall === "right") list.push({ a1: -1, a2: lr.x + lr.w + 1, z1: -1, z2 });
+    if (wall === "left") list.push({ a1: -1, a2: lr.y + lr.d + 1, z1: -1, z2 });
   }
   return list;
 }
@@ -340,7 +340,7 @@ function floorValid(item, ignore = [], pad = 0) {
   if (room.shape === "attic" && itemHeight(item) > Math.min(roofZ(fp.y), roofZ(fp.y + fp.d))) return false;
   // 복층 방: 계단 자리에는 못 놓고, 2층 아래에는 2층 바닥에 닿지 않는 낮은 가구만
   const sr = stairsRect(), lr = loftRect();
-  if (sr && overlaps(fp, { x: sr.x - 1, y: sr.y, w: sr.w + 2, d: sr.d + 2 })) return false;
+  if (sr && overlaps(fp, stairsFoot())) return false;
   if (lr && overlaps(fp, lr) && item.z + itemHeight(item) > loftOf().z - LOFT_THICK - 1) return false;
   return true;
 }

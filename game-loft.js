@@ -3,10 +3,14 @@
 // (game.js에서 나눈 파일. 불러오는 순서는 game.js 맨 위 설명 참고)
 //
 // rooms.js의 방에 loft(2층)와 stairs(계단)를 적으면 복층 방이 됩니다.
-//   loft  : { depth: 2층 깊이, z: 2층 바닥 높이 } — 오른쪽 벽(y = 0)을 따라 방 가로 전체에 걸침
-//   stairs: { at: 2층 가장자리에서 계단이 시작하는 x 위치, width: 폭, length: 길이 }
-//           계단은 2층 앞 가장자리(y = depth)에서 방 앞쪽(+y)으로 내려옴
-//           꾸미기에서 계단을 끌면 2층 가장자리를 따라 옮길 수 있음 (save.stairsAt { 방: x 위치 })
+//   loft  : { side, depth: 2층 깊이, z: 2층 바닥 높이 }
+//           side "right"(기본): 오른쪽 벽(y = 0)을 따라 방 가로 전체에 걸침
+//           side "left"       : 왼쪽 벽(x = 0)을 따라 방 세로 전체에 걸침
+//   stairs: { at: 2층 가장자리에서 계단이 시작하는 위치(벽을 따라), width: 폭, length: 길이 }
+//           계단은 2층 앞 가장자리(벽에서 depth만큼 떨어진 곳)에서 방 앞쪽으로 내려옴
+//           꾸미기에서 계단을 끌면 2층 가장자리를 따라 옮길 수 있음 (save.stairsAt { 방: 위치 })
+// 아래 함수들은 "벽을 따라가는 방향(a)"과 "벽에서 멀어지는 방향(o)"으로 계산한 뒤 방 좌표(x, y)로 바꿉니다.
+// (오른쪽 2층은 a = x, o = y / 왼쪽 2층은 a = y, o = x — 왼쪽은 오른쪽을 좌우로 뒤집은 모양)
 // 2층 위에도 가구를 놓을 수 있음 (가구 z = 2층 높이). 2층 가장자리의 계단 입구(landing)는 비워 둠
 // 캐릭터는 lv(층: 0 = 1층, 1 = 2층)를 가지고, 계단을 오르내리는 동안에는 climb가 켜져 높이가 계단을 따라감
 // =============================================================
@@ -17,33 +21,52 @@ const RAIL_HEIGHT = 7;     // 난간 높이
 const STAIR_STEPS = 8;     // 계단 칸 수
 const STAIR_COLORS = { top: "#c99c6c", left: "#8e623e", right: "#a9784d" }; // 기본 나무 계단
 const RAIL_COLOR = "#8a5f3c";
+const LANDING = 6;         // 2층 계단 입구 깊이 (가구를 놓지 않고 비워 둠)
 
 const loftOf = () => (room.shape === "box" && room.loft ? room.loft : null);
+const loftLeft = () => loftOf().side === "left";
+
+// (a, o) → 방 좌표 [x, y], 사각형 (a, o, 길이, 깊이) → { x, y, w, d }
+const loftPt = (a, o) => (loftLeft() ? [o, a] : [a, o]);
+const loftBox = (a, o, wa, wo) => (loftLeft() ? { x: o, y: a, w: wo, d: wa } : { x: a, y: o, w: wa, d: wo });
+// 방 좌표에서 벽을 따라가는 위치(a)와 벽에서 떨어진 거리(o)
+const alongOf = (p) => (loftLeft() ? p.y : p.x);
+const outOf = (p) => (loftLeft() ? p.x : p.y);
+// 2층이 걸친 벽의 길이
+const loftLen = () => (loftLeft() ? RD() : RW());
+
+// 사각형 { x, y, w, d }를 z에서 h 높이로
+const boxRect = (r, z, h, color) => box(r.x, r.y, z, r.w, r.d, h, color);
 
 // 2층 바닥 범위 (방 좌표)
 function loftRect() {
   const l = loftOf();
-  return l ? { x: 0, y: 0, w: RW(), d: l.depth } : null;
+  return l ? loftBox(0, 0, loftLen(), l.depth) : null;
 }
 
-// 계단 위치 (옮겼으면 그 위치). 2층 가로 안에 들어가게
+// 계단 위치 (옮겼으면 그 위치). 2층 길이 안에 들어가게
 function stairsAt() {
   const s = room.stairs, moved = save.stairsAt && save.stairsAt[room.id];
   const at = Number.isFinite(moved) ? moved : s.at;
-  return Math.max(1, Math.min(RW() - s.width - 1, at));
+  return Math.max(1, Math.min(loftLen() - s.width - 1, at));
 }
 
 // 계단 범위 (바닥 자리)
 function stairsRect() {
   const l = loftOf(), s = room.stairs;
-  return l && s ? { x: stairsAt(), y: l.depth, w: s.width, d: s.length } : null;
+  return l && s ? loftBox(stairsAt(), l.depth, s.width, s.length) : null;
+}
+
+// 계단 둘레 (1층 가구를 놓지 않는 곳: 계단 양옆 1칸, 앞 2칸)
+function stairsFoot(at = stairsAt()) {
+  const s = room.stairs;
+  return loftBox(at - 1, loftOf().depth, s.width + 2, s.length + 2);
 }
 
 // 2층 계단 입구 (가구를 놓지 않고 비워 두는 곳)
-const LANDING = 6;
-function landingRect() {
-  const s = stairsRect();
-  return s ? { x: s.x - 1, y: s.y - LANDING, w: s.w + 2, d: LANDING } : null;
+function landingRect(at = stairsAt()) {
+  const s = room.stairs;
+  return s ? loftBox(at - 1, loftOf().depth - LANDING, s.width + 2, LANDING) : null;
 }
 
 // 2층 위에 놓인 가구인지
@@ -66,24 +89,21 @@ function onLoft(x, y, m = 0) {
 
 // 계단 아래·위에서 서는 자리 (1층 쪽은 계단 앞, 2층 쪽은 2층 가장자리 안쪽)
 function stairEnds() {
-  const s = stairsRect();
-  const cx = s.x + s.w / 2;
-  return {
-    bottom: { x: cx, y: s.y + s.d + 3, lv: 0 },
-    top: { x: cx, y: s.y - LOFT_MARGIN, lv: 1 },
-  };
+  const s = room.stairs, d = loftOf().depth, a = stairsAt() + s.width / 2;
+  const [bx, by] = loftPt(a, d + s.length + 3), [tx, ty] = loftPt(a, d - LOFT_MARGIN);
+  return { bottom: { x: bx, y: by, lv: 0 }, top: { x: tx, y: ty, lv: 1 } };
 }
 
-// 계단 위 높이 (y 위치에 따라. 2층 쪽 끝이 2층 높이)
-function stairZ(y) {
-  const s = stairsRect(), z = loftOf().z;
-  return z * Math.max(0, Math.min(1, (s.y + s.d - y) / s.d));
+// 계단 위 높이 (벽에서 떨어진 거리에 따라. 2층 쪽 끝이 2층 높이)
+function stairZ(x, y) {
+  const s = room.stairs, l = loftOf();
+  return l.z * Math.max(0, Math.min(1, (l.depth + s.length - outOf({ x, y })) / s.length));
 }
 
 // 캐릭터가 서 있는 높이
 function standZ(c) {
   if (!loftOf()) return 0;
-  if (c.climb) return stairZ(c.y);
+  if (c.climb) return stairZ(c.x, c.y);
   return c.lv ? loftOf().z : 0;
 }
 
@@ -105,9 +125,9 @@ function stairRoute(c, t) {
 
 // 2층에 가구를 놓을 수 있는지 (ignore: 함께 옮기는 물건)
 function loftPlaceValid(item, ignore = []) {
-  const r = loftRect(), fp = footprint(item);
   if (item.type === "floor") return false; // 러그 등 바닥에 까는 것은 1층에만
-  if (fp.x < r.x || fp.y < r.y || fp.x + fp.w > r.x + r.w - 1 || fp.y + fp.d > r.y + r.d - 1) return false; // 난간 안쪽
+  const fp = footprint(item), inner = loftBox(0, 0, loftLen() - 1, loftOf().depth - 1); // 난간 안쪽
+  if (fp.x < inner.x || fp.y < inner.y || fp.x + fp.w > inner.x + inner.w || fp.y + fp.d > inner.y + inner.d) return false;
   if (overlaps(fp, landingRect())) return false;
   if (loftOf().z + itemHeight(item) > room.wallHeight - 1) return false;
   const others = objects.filter((o) => o !== item && !ignore.includes(o) && Math.abs(o.z - loftOf().z) < 0.01);
@@ -116,75 +136,79 @@ function loftPlaceValid(item, ignore = []) {
 
 // 계단을 그 위치로 옮길 수 있는지 (1층 가구, 2층 계단 입구의 가구와 겹치지 않게)
 function stairsValidAt(at) {
-  const s = room.stairs, l = loftOf();
-  if (at < 1 || at > RW() - s.width - 1) return false;
-  const foot = { x: at - 1, y: l.depth, w: s.width + 2, d: s.length + 2 };
-  const land = { x: at - 1, y: l.depth - LANDING, w: s.width + 2, d: LANDING };
+  if (at < 1 || at > loftLen() - room.stairs.width - 1) return false;
+  const foot = stairsFoot(at), land = landingRect(at);
   return !objects.some((o) => (o.z === 0 && overlaps(foot, footprint(o))) || (itemLv(o) && overlaps(land, footprint(o))));
+}
+
+// 계단 칸 (뒤쪽 높은 칸부터): { r: 바닥 자리, h: 높이 }
+function stairSteps() {
+  const s = room.stairs, d = loftOf().depth, at = stairsAt(), step = s.length / STAIR_STEPS;
+  const list = [];
+  for (let i = 0; i < STAIR_STEPS; i++) {
+    list.push({ r: loftBox(at, d + i * step, s.width, step), h: (loftOf().z * (STAIR_STEPS - i)) / STAIR_STEPS });
+  }
+  return list;
 }
 
 // 화면의 그 점이 계단 위인지 (꾸미기에서 계단을 잡을 때)
 function stairsHit(p) {
-  const s = stairsRect();
-  if (!s) return false;
-  const z = loftOf().z;
-  for (let i = 0; i < STAIR_STEPS; i++) {
-    const step = s.d / STAIR_STEPS, h = (z * (STAIR_STEPS - i)) / STAIR_STEPS, y = s.y + i * step;
-    const pts = [[s.x, y, h], [s.x + s.w, y, h], [s.x + s.w, y + step, h], [s.x + s.w, y + step, 0], [s.x, y + step, 0], [s.x, y + step, h]]
-      .map((q) => project(...q));
+  if (!stairsRect()) return false;
+  return stairSteps().some(({ r, h }) => {
+    const pts = [];
+    for (const [x, y] of [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.d], [r.x + r.w, r.y + r.d]]) {
+      pts.push(project(x, y, 0), project(x, y, h));
+    }
     const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y);
-    if (p.x >= Math.min(...xs) && p.x <= Math.max(...xs) && p.y >= Math.min(...ys) && p.y <= Math.max(...ys)) return true;
-  }
-  return false;
+    return p.x >= Math.min(...xs) && p.x <= Math.max(...xs) && p.y >= Math.min(...ys) && p.y <= Math.max(...ys);
+  });
 }
 
 // ---- 그리기 ----
 // 2층 바닥과 받치는 기둥
 function drawLoftFloor() {
-  const r = loftRect(), z = loftOf().z;
-  for (const px of [2, r.w / 2, r.w - 3]) box(px - 1, r.d - 2, 0, 2, 2, z - LOFT_THICK, RAIL_COLOR);
-  box(r.x, r.y, z - LOFT_THICK, r.w, r.d, LOFT_THICK, { top: "floor", left: "floorEdge", right: "floorEdge" });
-  // 마루 줄무늬
-  for (let y = 4; y < r.d; y += 4) line([r.x, y, z], [r.x + r.w, y, z], "floorLine");
+  const l = loftOf(), len = loftLen(), z = l.z;
+  for (const pa of [2, len / 2, len - 3]) boxRect(loftBox(pa - 1, l.depth - 2, 2, 2), 0, z - LOFT_THICK, RAIL_COLOR);
+  boxRect(loftRect(), z - LOFT_THICK, LOFT_THICK, { top: "floor", left: "floorEdge", right: "floorEdge" });
+  // 마루 줄무늬 (벽과 나란히)
+  for (let o = 4; o < l.depth; o += 4) line([...loftPt(0, o), z], [...loftPt(len, o), z], "floorLine");
 }
 
 // 2층 가장자리 난간 (계단 자리는 비움)
 function drawLoftRail() {
-  const r = loftRect(), s = stairsRect(), z = loftOf().z;
-  const open = (x) => s && x > s.x - 0.5 && x < s.x + s.w + 0.5;
-  // 오른쪽 끝 (x = 방 가로 끝)
-  for (let y = 1; y < r.d; y += 6) box(r.w - 1, y, z, 1, 1, RAIL_HEIGHT, RAIL_COLOR);
-  box(r.w - 1, 0, z + RAIL_HEIGHT - 1, 1, r.d, 1, RAIL_COLOR);
-  // 앞 가장자리 (y = 2층 깊이)
-  const segs = s ? [[0, s.x], [s.x + s.w, r.w]] : [[0, r.w]];
+  const l = loftOf(), len = loftLen(), z = l.z, s = room.stairs, at = stairsAt();
+  const post = (a, o) => boxRect(loftBox(a, o, 1, 1), z, RAIL_HEIGHT, RAIL_COLOR);
+  // 2층 끝 (벽을 따라간 끝)
+  for (let o = 1; o < l.depth; o += 6) post(len - 1, o);
+  boxRect(loftBox(len - 1, 0, 1, l.depth), z + RAIL_HEIGHT - 1, 1, RAIL_COLOR);
+  // 앞 가장자리 (계단 입구는 비움)
+  const segs = s ? [[0, at], [at + s.width, len]] : [[0, len]];
   for (const [a, b] of segs) {
     if (b - a < 1) continue;
-    for (let x = a; x <= b - 1; x += 6) if (!open(x + 0.5)) box(x, r.d - 1, z, 1, 1, RAIL_HEIGHT, RAIL_COLOR);
-    box(b - 1, r.d - 1, z, 1, 1, RAIL_HEIGHT, RAIL_COLOR);
-    box(a, r.d - 1, z + RAIL_HEIGHT - 1, b - a, 1, 1, RAIL_COLOR);
+    for (let x = a; x <= b - 1; x += 6) post(x, l.depth - 1);
+    post(b - 1, l.depth - 1);
+    boxRect(loftBox(a, l.depth - 1, b - a, 1), z + RAIL_HEIGHT - 1, 1, RAIL_COLOR);
   }
 }
 
 // 계단 (뒤쪽 높은 칸부터). 꾸미기에서 옮길 수 없는 자리로 끌고 있으면 빨갛게
 const STAIR_BAD = { top: "#d98a80", left: "#a8544b", right: "#c06a60" };
 function drawStairs() {
-  const s = stairsRect(), z = loftOf().z, step = s.d / STAIR_STEPS;
   const colors = typeof stairDrag !== "undefined" && stairDrag && !stairDrag.valid ? STAIR_BAD : STAIR_COLORS;
-  for (let i = 0; i < STAIR_STEPS; i++) {
-    box(s.x, s.y + i * step, 0, s.w, step, (z * (STAIR_STEPS - i)) / STAIR_STEPS, colors);
-  }
+  for (const { r, h } of stairSteps()) boxRect(r, 0, h, colors);
 }
 
 // 복층 방에서 물건·사람을 그리는 순서:
 // 2층 아래(1층 뒤쪽) → 2층 바닥 → 2층 위 → 난간 → 1층 앞쪽(계단 포함, 계단 위 사람은 계단 다음)
-// list: drawObjects가 만든 { fp, draw, lv, climb } 목록
+// list: drawObjects가 만든 { fp, draw, lv, climb, z } 목록
 function drawLoftScene(list, drawSorted) {
-  const r = loftRect(), z = loftOf().z;
+  const l = loftOf(), z = l.z;
   const upper = [], under = [], front = [], climbing = [];
   for (const it of list) {
+    const mid = { x: it.fp.x + it.fp.w / 2, y: it.fp.y + it.fp.d / 2 };
     if (it.climb) climbing.push(it);
     else if (it.lv || (it.z != null && it.z >= z - 0.5)) upper.push(it);
-    else if (it.fp.y + it.fp.d / 2 < r.d) under.push(it);
+    else if (outOf(mid) < l.depth) under.push(it);
     else front.push(it);
   }
   const s = stairsRect();
