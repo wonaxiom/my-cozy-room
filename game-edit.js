@@ -340,6 +340,9 @@ function floorValid(item, ignore = [], pad = 0) {
   // 복층 방: 계단 자리에는 못 놓고, 2층 아래에는 2층 바닥에 닿지 않는 낮은 가구만
   const sr = stairsRect();
   if (sr && overlaps(fp, stairsFoot())) return false;
+  // 나무 위 아지트: 바닥 문 위에는 가구를 놓지 않음 (러그 등 바닥에 까는 것은 위에서 이미 통과)
+  const hr = hatchRect();
+  if (hr && overlaps(fp, hr)) return false;
   if (loftOf() && overLoft(fp) && item.z + itemHeight(item) > loftOf().z - LOFT_THICK - 1) return false;
   return true;
 }

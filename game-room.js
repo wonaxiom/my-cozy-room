@@ -230,6 +230,21 @@ function drawItem(item) {
     if (item.twinkle && key.startsWith("bulb")) key = twinkleColor(key);
     box(item.x + dx, item.y + dy, item.z + dz, w, d, h, key);
   }
+  if (item.canopy) drawCanopy(item);
+}
+
+// 둥근 나뭇잎 (나무 가구의 canopy: [x, y, z, 반지름] 가구 기준). 상자 대신 바깥 나무와 같은 둥근 잎으로
+// 벽에 거는 가구를 왼쪽 벽에 걸거나 가구를 돌리면 위치도 같이 돌림 (partsOf와 같은 방식)
+function drawCanopy(item) {
+  const r = rotOf(item);
+  const list = item.canopy.map(([dx, dy, dz, rad]) => {
+    if (item.type === "wall" && item.flip) [dx, dy] = [dy, dx];
+    else if (r) [dx, dy] = rotPoint(item, dx, dy);
+    const p = project(item.x + dx, item.y + dy, item.z + dz);
+    return [p.x, p.y, rad * WS];
+  });
+  if (artStyle === "detail") for (const [x, y, rad] of list) leafBlob(x, y, rad + 1 / 3, OUTLINE);
+  leafClusters(list);
 }
 
 // 반짝이는 전구: bulb1~bulb4가 시간에 따라 빨강·노랑·파랑·초록을 돌아가며 바뀜
@@ -726,6 +741,48 @@ function drawTreeOutside() {
     canopy.push([p.x + sx * 3, p.y + 6, 9], [p.x + sx * 2, p.y + 16, 7], [p.x + sx * 1, (p.y + (sx < 0 ? left : right).y) / 2 + 12, 6]);
   }
   leafClusters(canopy);
+}
+
+// 방 바깥 중 방 앞에 그리는 것 (바닥 다음, 가구 전에): 나무 위 아지트의 바닥 문과 아래로 내려가는 사다리
+// room.ladder: 사다리 위치 (방 앞 왼쪽 가장자리를 따라 x). 사다리 폭은 LADDER_W
+const LADDER_W = 8;
+function drawOutsideFront() {
+  if (room.ladder == null) return;
+  const d = RD(), x1 = room.ladder, x2 = x1 + LADDER_W;
+  // 바닥 문 (닫힌 뚜껑과 손잡이)
+  box(x1 - 1, d - 8, 0, LADDER_W + 2, 8, 0.01, "floorEdge");
+  box(x1, d - 7, 0, LADDER_W, 6, 0.01, "floorLine");
+  for (let y = d - 6; y < d - 1; y += 2) line([x1, y, 0], [x2, y, 0], "floorEdge");
+  box(x1 + LADDER_W / 2 - 1, d - 4.5, 0, 2, 1, 0.5, "metal");
+  // 사다리: 바닥 가장자리에 걸려 방 아래로 늘어짐 (화면 아래 방향)
+  const top1 = project(x1 + 1, d, -1), top2 = project(x2 - 1, d, -1), len = 40;
+  const rail = (p) => {
+    ctx.fillStyle = colorOf("wood");
+    ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 2, len);
+    ctx.fillStyle = colorOf("woodDark");
+    ctx.fillRect(Math.round(p.x), Math.round(p.y) - 1, 1, len);
+  };
+  // 가로대 (기울어진 바닥 가장자리를 따라 비스듬히)
+  for (let k = 4; k < len - 1; k += 5) {
+    const n = Math.ceil(top2.x - top1.x);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      ctx.fillStyle = colorOf("wood");
+      ctx.fillRect(Math.round(top1.x + (top2.x - top1.x) * t), Math.round(top1.y + (top2.y - top1.y) * t + k), 1, 1);
+      ctx.fillStyle = colorOf("woodDark");
+      ctx.fillRect(Math.round(top1.x + (top2.x - top1.x) * t), Math.round(top1.y + (top2.y - top1.y) * t + k) + 1, 1, 1);
+    }
+  }
+  rail(top1);
+  rail(top2);
+  // 바닥 가장자리에 거는 고리
+  box(x1 + 0.5, d - 1, 0, 1, 1.5, 0.8, "woodDark");
+  box(x2 - 1.5, d - 1, 0, 1, 1.5, 0.8, "woodDark");
+}
+
+// 바닥 문 자리 (가구를 놓지 않음)
+function hatchRect() {
+  return room.ladder == null ? null : { x: room.ladder - 1, y: RD() - 8, w: LADDER_W + 2, d: 8 };
 }
 
 // 창밖 나뭇잎 (나무 위 아지트): 위에서 늘어진 잎과 아래 구석의 잎, 바람에 조금 흔들림
