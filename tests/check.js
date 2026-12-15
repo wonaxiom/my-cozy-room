@@ -221,6 +221,14 @@ async function checkScreens(browser, base, art) {
     refreshItems();
     return res;
   });
+  // 상점의 방 그림에도 2층과 계단이 보임 (2층이 없는 같은 방 그림과 달라야 함)
+  const preview = await page.evaluate(() => {
+    const r = roomById("loftA");
+    const a = makeRoomPreview(r), b = makeRoomPreview(Object.assign({}, r, { loft: null }));
+    return { same: a.toDataURL() === b.toDataURL(), url: a.toDataURL("image/png") };
+  });
+  fs.writeFileSync(path.join(OUT, `${art}-loft-preview.png`), Buffer.from(preview.url.split(",")[1], "base64"));
+  check(`${label}: 상점 방 그림에 복층이 보임`, !preview.same);
   check(`${label}: 복층 A 2단계 (2층에 끌어 놓기, 2층에서 자기, 계단 옮기기)`,
     loft2.drag.z === 24 && Math.abs(loft2.drag.x - 36) < 1.5 && Math.abs(loft2.drag.y - 6) < 1.5 && loft2.drag.valid
     && loft2.futonOk && loft2.landingBlocked && loft2.sleep.mode === "sleep" && loft2.sleep.lv === 1 && loft2.sleep.targetLv === 1
