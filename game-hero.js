@@ -59,8 +59,11 @@ function routeBetween(c, t) {
     return [end, ...routeBetween({ x: end.x, y: end.y, lv: end.lv }, t)];
   }
   const st = stairRoute(c, t);
-  if (!st) return floorRoute(c.x, c.y, t.x, t.y);
-  return c.lv ? st : [...floorRoute(c.x, c.y, st[0].x, st[0].y), ...st];
+  // 같은 층 안에서 돌아가는 길 (1층: L자 방의 모서리, 2층: ㄱ자 2층의 안쪽 모서리)
+  const level = (lv, x1, y1, x2, y2) => (lv ? loftRoute(x1, y1, x2, y2) : floorRoute(x1, y1, x2, y2));
+  if (!st) return level(c.lv || 0, c.x, c.y, t.x, t.y);
+  const [a, b] = st;
+  return [...level(c.lv || 0, c.x, c.y, a.x, a.y), ...st, ...level(b.lv, b.x, b.y, t.x, t.y)];
 }
 
 // 지금 걸어갈 곳: 거쳐 갈 점이 남아 있으면 그곳, 아니면 목적지 (목적지나 방이 바뀌면 길을 다시 찾음)
@@ -107,9 +110,9 @@ function pickTarget() {
   for (let i = 0; i < 30; i++) {
     let x, y, lv = 0;
     if (up) {
-      const r = loftRect();
-      x = LOFT_MARGIN + Math.random() * (r.w - LOFT_MARGIN * 2);
-      y = LOFT_MARGIN + Math.random() * (r.d - LOFT_MARGIN * 2);
+      const rs = loftRects(), r = rs[Math.floor(Math.random() * rs.length)]; // ㄱ자면 팔 하나를 골라서
+      x = r.x + LOFT_MARGIN + Math.random() * (r.w - LOFT_MARGIN * 2);
+      y = r.y + LOFT_MARGIN + Math.random() * (r.d - LOFT_MARGIN * 2);
       lv = 1;
     } else {
       x = 4 + Math.random() * (RW() - 8);
