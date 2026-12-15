@@ -99,13 +99,18 @@ view.addEventListener("click", (e) => {
 view.addEventListener("pointermove", (e) => {
   const p = toGamePos(e);
   if (editing) {
+    if (stairDrag) {
+      moveStairDrag(p);
+      view.style.cursor = "grabbing";
+      return;
+    }
     if (drag) {
       moveDrag(p);
       editBar.classList.toggle("drop", isOverBag(e));
     } else {
       hoverItem = itemAt(p);
     }
-    view.style.cursor = drag ? "grabbing" : hoverItem ? "grab" : "default";
+    view.style.cursor = drag ? "grabbing" : hoverItem || (loftOf() && !visiting && stairsHit(p)) ? "grab" : "default";
     return;
   }
   const hit = (hero.mode !== "sleep" && inside(p, heroBounds())) || petStates.some((o) => eachPet(() => petVisible() && inside(p, petBounds()), [o]))
@@ -117,6 +122,14 @@ view.addEventListener("pointerdown", (e) => {
   if (!editing) return;
   const p = toGamePos(e);
   const item = itemAt(p);
+  if (!item && loftOf() && !visiting && stairsHit(p)) {
+    // 복층 방의 계단: 2층 가장자리를 따라 옆으로만 옮김
+    select(null);
+    stairDrag = { startX: unproject(p.x, p.y, loftOf().z / 2).x, from: stairsAt(), valid: true };
+    try { view.setPointerCapture(e.pointerId); } catch (err) { /* 끌기는 그대로 */ }
+    e.preventDefault();
+    return;
+  }
   if (!item) return;
   select(item);
   startDrag(item, p);
@@ -124,8 +137,29 @@ view.addEventListener("pointerdown", (e) => {
   e.preventDefault();
 });
 
-view.addEventListener("pointerup", (e) => { if (drag) endDrag(e); });
-view.addEventListener("pointercancel", () => { if (drag) endDrag(null); });
+view.addEventListener("pointerup", (e) => { if (drag) endDrag(e); if (stairDrag) endStairDrag(true); });
+view.addEventListener("pointercancel", () => { if (drag) endDrag(null); if (stairDrag) endStairDrag(false); });
+
+// ---- 계단 옮기기 (복층 방) ----
+let stairDrag = null; // 끌고 있는 계단 { startX, from, valid }
+
+function moveStairDrag(p) {
+  const at = Math.round(stairDrag.from + unproject(p.x, p.y, loftOf().z / 2).x - stairDrag.startX);
+  const s = room.stairs, clamped = Math.max(1, Math.min(RW() - s.width - 1, at));
+  save.stairsAt = Object.assign({}, save.stairsAt, { [room.id]: clamped });
+  stairDrag.valid = stairsValidAt(clamped);
+  refreshItems();
+}
+
+function endStairDrag(keep) {
+  if (!keep || !stairDrag.valid) save.stairsAt = Object.assign({}, save.stairsAt, { [room.id]: stairDrag.from });
+  stairDrag = null;
+  saveLayout();
+  // 계단을 오르내리던 중이면 계단 앞으로
+  if (hero.climb) { hero.climb = false; Object.assign(hero, stairEnds().bottom); }
+  hero.routeFor = null;
+  afterLayoutChange();
+}
 view.addEventListener("pointerleave", () => { if (!drag) hoverItem = null; });
 
 // ---- 꾸미기 (가구 옮기기) ------------------------------------------
@@ -266,6 +300,13 @@ function wallObstacles(wall) {
     }
   }
   if (room.shape === "train" && wall === "left") list.push({ a1: 7, a2: 21, z1: 0, z2: 29 });
+  // 복층 방: 2층 바닥보다 낮은 벽(2층에 가려지는 곳)에는 걸 수 없음
+  const lr = loftRect();
+  if (lr) {
+    const z2 = loftOf().z + 1;
+    if (wall === "right") list.push({ a1: -1, a2: lr.w + 1, z1: -1, z2 });
+    if (wall === "left") list.push({ a1: -1, a2: lr.d + 1, z1: -1, z2 });
+  }
   return list;
 }
 
@@ -287,6 +328,7 @@ function wallValid(item) {
 // 바닥 가구를 지금 위치에 놓을 수 있는지 (ignore: 함께 옮기는 물건)
 // pad: 다른 가구와 띄울 간격 (자동으로 놓을 때 너무 붙지 않게)
 function floorValid(item, ignore = [], pad = 0) {
+  if (loftOf() && item.type !== "floor" && Math.abs(item.z - loftOf().z) < 0.01) return loftPlaceValid(item, ignore); // 복층 방의 2층 위
   const fp = footprint(item);
   const corners = [[fp.x, fp.y], [fp.x + fp.w, fp.y], [fp.x, fp.y + fp.d], [fp.x + fp.w, fp.y + fp.d]];
   if (!corners.every(([x, y]) => insideFloor(x, y))) return false;
@@ -296,6 +338,10 @@ function floorValid(item, ignore = [], pad = 0) {
   if (others.some((o) => overlaps(area, footprint(o)))) return false;
   // 다락방: 낮은 지붕에 닿으면 안 됨
   if (room.shape === "attic" && itemHeight(item) > Math.min(roofZ(fp.y), roofZ(fp.y + fp.d))) return false;
+  // 복층 방: 계단 자리에는 못 놓고, 2층 아래에는 2층 바닥에 닿지 않는 낮은 가구만
+  const sr = stairsRect(), lr = loftRect();
+  if (sr && overlaps(fp, { x: sr.x - 1, y: sr.y, w: sr.w + 2, d: sr.d + 2 })) return false;
+  if (lr && overlaps(fp, lr) && item.z + itemHeight(item) > loftOf().z - LOFT_THICK - 1) return false;
   return true;
 }
 
@@ -353,13 +399,30 @@ function moveDrag(p) {
   // 바닥에 놓는 가구
   const cur = unproject(p.x, p.y, orig.z);
   const r = drag.rel;
-  item.x = clamp(snap(orig.x + cur.x - drag.start.x), -r.x, RW() - r.x - r.w);
-  item.y = clamp(snap(orig.y + cur.y - drag.start.y), -r.y, RD() - r.y - r.d);
+  const carriedSet = drag.carried.map((c) => c.o);
+  // 복층 방: 화면에서 같은 자리에 보이는 2층 위치가 2층 안이면 2층에 놓음 (2층 높이만큼 안쪽으로 옮긴 자리)
+  if (loftOf() && item.type !== "floor") {
+    const h = loftOf().z, px = orig.x + cur.x - drag.start.x, py = orig.y + cur.y - drag.start.y;
+    item.x = snap(px + h - orig.z);
+    item.y = snap(py + h - orig.z);
+    const fp = footprint(item), lr = loftRect();
+    if (fp.x >= lr.x && fp.y >= lr.y && fp.x + fp.w <= lr.x + lr.w && fp.y + fp.d <= lr.y + lr.d) {
+      const support = item.small && objects.find((o) => o !== item && o.surface && itemLv(o) && !carriedSet.includes(o) && centerOn(item, o));
+      item.z = support ? support.z + support.surface : h;
+      drag.valid = support ? true : loftPlaceValid(item, carriedSet);
+      for (const c of drag.carried) { c.o.x = item.x + c.dx; c.o.y = item.y + c.dy; c.o.z = item.z + c.dz; }
+      return;
+    }
+    item.x = clamp(snap(px - orig.z), -r.x, RW() - r.x - r.w);
+    item.y = clamp(snap(py - orig.z), -r.y, RD() - r.y - r.d);
+  } else {
+    item.x = clamp(snap(orig.x + cur.x - drag.start.x), -r.x, RW() - r.x - r.w);
+    item.y = clamp(snap(orig.y + cur.y - drag.start.y), -r.y, RD() - r.y - r.d);
+  }
 
   if (item.type === "floor") {
     drag.valid = true;
   } else {
-    const carriedSet = drag.carried.map((c) => c.o);
     const support = item.small && objects.find((o) => o !== item && o.surface && !carriedSet.includes(o) && centerOn(item, o));
     if (support) {
       item.z = support.z + support.surface;
@@ -555,7 +618,7 @@ function afterLayoutChange() {
   refreshItems();
   if (hero.use || hero.seat) endUse(); // 쓰던 가구가 옮겨졌을 수 있음
   if (hero.mode === "work" || hero.mode === "toWork") hero.mode = "idle"; // 책상이 옮겨졌을 수 있음
-  if (hero.mode !== "sleep" && !isFree(hero.x, hero.y)) placeHeroInRoom();
+  if (hero.mode !== "sleep" && !hero.climb && !isFree(hero.x, hero.y, hero.lv || 0)) placeHeroInRoom();
   if (hero.mode === "walk") { hero.mode = "idle"; hero.timer = 1; }
   fixSleep();
 }

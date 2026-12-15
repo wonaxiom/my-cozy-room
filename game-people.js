@@ -197,9 +197,9 @@ function drawObjects() {
       .sort((a, b) => (footprint(a).x + footprint(a).y) - (footprint(b).x + footprint(b).y));
     for (const t of tops) drawOne(t);
   };
-  const list = shown.filter((item) => !baseOf.has(item)).map((item) => ({ fp: footprint(item), draw: () => drawOne(item) }));
+  const list = shown.filter((item) => !baseOf.has(item)).map((item) => ({ fp: footprint(item), draw: () => drawOne(item), z: item.z }));
   if (hero.mode !== "sleep" && !(hero.seat && items.includes(hero.seat)) && ownsRoom()) {
-    list.push({ fp: { x: hero.x - 1.5, y: hero.y - 1.5, w: 3, d: 3 }, draw: drawHero });
+    list.push({ fp: { x: hero.x - 1.5, y: hero.y - 1.5, w: 3, d: 3 }, draw: drawHero, lv: hero.lv, climb: hero.climb });
   }
   if (guestVisible()) {
     list.push({ fp: { x: guest.x - 1.5, y: guest.y - 1.5, w: 3, d: 3 }, draw: drawGuest });
@@ -215,12 +215,16 @@ function drawObjects() {
   });
 
   const behind = (a, b) => a.x + a.w <= b.x || a.y + a.d <= b.y;
-  const rest = list.slice();
-  while (rest.length) {
-    let idx = rest.findIndex((it) => !rest.some((o) => o !== it && behind(o.fp, it.fp) && !behind(it.fp, o.fp)));
-    if (idx < 0) idx = 0;
-    rest.splice(idx, 1)[0].draw();
-  }
+  const drawSorted = (arr) => {
+    const rest = arr.slice();
+    while (rest.length) {
+      let idx = rest.findIndex((it) => !rest.some((o) => o !== it && behind(o.fp, it.fp) && !behind(it.fp, o.fp)));
+      if (idx < 0) idx = 0;
+      rest.splice(idx, 1)[0].draw();
+    }
+  };
+  if (loftOf()) drawLoftScene(list, drawSorted); // 복층 방: 2층 아래 → 2층 → 앞쪽 (game-loft.js)
+  else drawSorted(list);
 
   if (drag && !drag.wall) drawEditMarker("drag");
   for (const item of lifted) {
