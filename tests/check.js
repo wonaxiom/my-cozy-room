@@ -274,6 +274,27 @@ async function checkScreens(browser, base, art) {
   });
   check(`${label}: L자 거실 (잘린 곳에 못 놓음, 돌아서 걸음)`, !lroom.cutOk && lroom.turns === 1 && lroom.out === 0 && lroom.arrived, JSON.stringify(lroom));
 
+  // 나무 위 아지트: 방 바깥 나무, 상점 그림에도 나무, 나무 줄기 자리에는 가구를 못 놓음
+  await page.evaluate(() => { save.ownedRooms = [...new Set([...(save.ownedRooms || []), "treehouse"])]; setRoom("treehouse"); });
+  await page.waitForTimeout(250);
+  await shot(`${art}-treehouse.png`);
+  const tree = await page.evaluate(() => {
+    const trunk = items.find((f) => f.id === "treeTrunk");
+    const r = roomById("treehouse");
+    const a = makeRoomPreview(r), b = makeRoomPreview(Object.assign({}, r, { outside: null }));
+    // 방 아래 줄기 자리(방 바닥 가운데 아래)에 색이 있는지
+    const p = project(RW() / 2, RD() / 2, -5), px = ctx.getImageData(Math.round(p.x * RES), Math.round((p.y + 30) * RES), 1, 1).data;
+    return {
+      trunk: !!trunk, trunkBlocks: !floorValid(makeItem({ id: "cushion", x: 4, y: 4, z: 0, rot: 0 })),
+      preview: a.toDataURL() !== b.toDataURL(), below: px[3] > 0,
+    };
+  });
+  check(`${label}: 나무 위 아지트 (바깥 나무, 상점 그림, 줄기 자리)`, tree.trunk && tree.trunkBlocks && tree.preview && tree.below, JSON.stringify(tree));
+  await page.evaluate(() => { save.roomSizes = Object.assign({}, save.roomSizes, { treehouse: ROOM_GROW_PRICES.length }); setRoom("treehouse"); });
+  await page.waitForTimeout(250);
+  await shot(`${art}-treehouse-big.png`);
+  await page.evaluate(() => { delete save.roomSizes.treehouse; setRoom("treehouse"); });
+
   // 복층 방 (A: 오른쪽 벽을 따라 2층, B: 왼쪽 벽을 따라 2층, C: 두 벽을 따라 ㄱ자 2층)
   // 좌표는 "벽을 따라가는 위치(a), 벽에서 떨어진 거리(o)"로 적고 loftPt로 방 좌표로 바꿈 → 두 방에 같은 점검
   for (const id of ["loftA", "loftB", "loftC"]) await checkLoft(page, art, label, id, shot);

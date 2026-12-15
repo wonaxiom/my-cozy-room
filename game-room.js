@@ -651,6 +651,98 @@ function surfaceRect(wall, a1, a2, z1, z2, color) {
 function wallLeftRect(y1, y2, z1, z2, color) { surfaceRect("left", y1, y2, z1, z2, color); }
 function wallRightRect(x1, x2, z1, z2, color) { surfaceRect("right", x1, x2, z1, z2, color); }
 
+// ---- 방 바깥 (rooms.js의 outside) ----------------------------------
+// 방보다 먼저 그려서, 방에 가려지지 않는 곳(방 아래, 벽 뒤와 옆)만 보임
+function drawOutside() {
+  if (room.outside === "tree") drawTreeOutside();
+}
+
+// 화면 도트 단위로 채운 동그라미 (ver.세밀은 1/3 도트 단위로 더 둥글게)
+function leafBlob(cx, cy, r, color) {
+  const step = artStyle === "detail" ? 1 / 3 : 1;
+  ctx.fillStyle = colorOf(color);
+  for (let dy = -r; dy <= r; dy += step) {
+    const half = Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)) / step) * step;
+    ctx.fillRect(Math.round((cx - half) / step) * step, Math.round((cy + dy) / step) * step, half * 2 + step, step);
+  }
+}
+
+// 나뭇잎 덩어리들: 모두의 어두운 바탕 → 가운데 잎 → 밝은 잎 순서로 그려서 하나로 이어진 잎처럼
+// list: [화면 x, 화면 y, 반지름]
+function leafClusters(list) {
+  for (const [x, y, r] of list) leafBlob(x, y, r, "leafDark");
+  for (const [x, y, r] of list) leafBlob(x - r * 0.15, y - r * 0.2, r * 0.78, "leaf");
+  for (const [x, y, r] of list) leafBlob(x - r * 0.3, y - r * 0.45, r * 0.4, "leafLight");
+}
+
+// 굵은 가지 (화면 도트 단위 선)
+function branchLine(x1, y1, x2, y2, width) {
+  const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+    ctx.fillStyle = colorOf("bark");
+    ctx.fillRect(Math.round(x - width / 2), Math.round(y), width, 1);
+    ctx.fillStyle = colorOf("barkDark");
+    ctx.fillRect(Math.round(x - width / 2), Math.round(y) + 1, width, 1);
+  }
+}
+
+// 나무 위 아지트: 방 아래 굵은 줄기, 두 갈래 가지, 벽 뒤와 옆의 나뭇잎
+function drawTreeOutside() {
+  const w = RW(), d = RD(), wh = room.wallHeight;
+  const mid = project(w / 2, d / 2, -5), left = project(0, d, -5), right = project(w, 0, -5), front = project(w, d, -5);
+  const back = project(0, 0, wh), topL = project(0, d, wh), topR = project(w, 0, wh);
+  // 줄기 (방 아래에서 화면 끝까지, 아래로 갈수록 조금 넓게)
+  const tw = 14;
+  for (let y = Math.floor(mid.y); y < H; y++) {
+    const spread = Math.max(0, y - front.y - 6) * 0.25;
+    const x1 = Math.round(mid.x - tw / 2 - spread), x2 = Math.round(mid.x + tw / 2 + spread);
+    ctx.fillStyle = colorOf("bark");
+    ctx.fillRect(x1, y, Math.round(mid.x) - x1, 1);
+    ctx.fillStyle = colorOf("barkDark");
+    ctx.fillRect(Math.round(mid.x), y, x2 - Math.round(mid.x), 1);
+  }
+  // 나무껍질 무늬
+  ctx.fillStyle = colorOf("barkDark");
+  for (const [dx, y0, len] of [[-4, 6, 7], [-1, 16, 6], [-5, 24, 5]]) ctx.fillRect(Math.round(mid.x + dx), Math.round(front.y + y0), 1, len);
+  // 방을 받치는 두 갈래 가지와 끝의 작은 잎
+  branchLine(mid.x - 3, front.y + 12, left.x + 14, left.y - 2, 4);
+  branchLine(mid.x + 3, front.y + 12, right.x - 14, right.y - 2, 4);
+  leafClusters([[left.x + 6, left.y + 4, 6], [left.x + 1, left.y - 2, 5]]);
+  leafClusters([[right.x - 6, right.y + 4, 6], [right.x - 1, right.y - 2, 5]]);
+  // 벽 위를 따라 이어진 나뭇잎 (벽에 가려지고 위와 옆만 보임)
+  const canopy = [];
+  const along = (p, q, n, lift) => {
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      canopy.push([p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t - lift * Math.sin(t * Math.PI) - 2, 8 + ((i * 5) % 3) * 2]);
+    }
+  };
+  along(topL, back, 6, 6);
+  along(back, topR, 6, 6);
+  canopy.push([back.x, back.y - 6, 13]);
+  // 양옆으로 늘어진 잎
+  for (const [p, sx] of [[topL, -1], [topR, 1]]) {
+    canopy.push([p.x + sx * 3, p.y + 6, 9], [p.x + sx * 2, p.y + 16, 7], [p.x + sx * 1, (p.y + (sx < 0 ? left : right).y) / 2 + 12, 6]);
+  }
+  leafClusters(canopy);
+}
+
+// 창밖 나뭇잎 (나무 위 아지트): 위에서 늘어진 잎과 아래 구석의 잎, 바람에 조금 흔들림
+function drawWindowLeaves(win, phase, aMin, aMax, zMin, zMax) {
+  const [dark, light] = phase === "night" ? ["#1f2c33", "#2a3b40"]
+    : phase === "evening" ? ["#5f6a45", "#7a8452"] : ["#5d8f4a", "#7fb062"];
+  const h = zMax - zMin, span = aMax - aMin;
+  for (let a = Math.floor(aMin); a < aMax; a++) {
+    const sway = 0.02 * Math.sin(time * 1.2 + a * 0.3);
+    const hang = h * (0.14 + 0.08 * Math.sin(a * 0.9) + 0.05 * Math.sin(a * 2.3 + 1) + sway);
+    skyRect(win, a, a + 1, zMax - hang, zMax, dark);
+    skyRect(win, a, a + 1, zMax - hang * 0.55, zMax, light);
+    const corner = h * 0.32 * (1 - (a - aMin) / (span * 0.45));
+    if (corner > 0) skyRect(win, a, a + 1, zMin, zMin + corner * (0.85 + 0.15 * Math.sin(a * 1.7)), dark);
+  }
+}
+
 // ---- 방 껍데기 (벽, 바닥) ----------------------------------------
 function drawShell() {
   if (room.shape === "attic") drawAtticShell();
@@ -995,6 +1087,7 @@ function drawSky(win, phase, yMin, yMax, zMin, zMax) {
     ctx.globalAlpha = 1;
   }
   if (win.scenery) drawScenery(win, phase, yMin, yMax, zMin, zMax);
+  if (room.outside === "tree") drawWindowLeaves(win, phase, yMin, yMax, zMin, zMax);
   drawPrecipitation(win, phase, yMin, yMax, zMin, zMax);
 }
 
