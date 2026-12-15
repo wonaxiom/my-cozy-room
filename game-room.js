@@ -517,6 +517,9 @@ function refreshItems() {
   wallItems = items.filter((f) => f.type === "wall");
   objects = items.filter((f) => !f.type);
   blockers = objects.filter((f) => f.z === 0).map(footprint);
+  loftBlockers = loftOf() ? objects.filter((f) => Math.abs(f.z - loftOf().z) < 0.01).map(footprint) : [];
+  const sr = stairsRect(); // 복층 방의 계단도 1층에서는 지나갈 수 없는 곳
+  if (sr) blockers.push(sr);
 }
 
 function saveLayout(opts) {

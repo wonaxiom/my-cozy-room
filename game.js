@@ -1,8 +1,8 @@
 // =============================================================
 // game.js — 기본 설정, 화면 준비, 시간·날씨, 색과 입체 그리기 도우미, 그림 파일, 그림 스타일
 // 게임 동작은 game*.js 여러 파일로 나뉘어 있고, index.html에서 이 순서로 불러옵니다:
-//   game.js → game-room.js → game-hero.js → game-pet.js → game-people.js
-//   → game-edit.js → game-shop.js → game-main.js (마지막에 게임을 시작)
+//   game.js → game-room.js → game-loft.js → game-hero.js → game-pet.js → game-people.js
+//   → game-edit.js → game-shop.js → game-zoom.js → game-main.js (마지막에 게임을 시작)
 // 앞 파일이 불러와지는 동안에는 뒤 파일의 함수·변수를 아직 쓸 수 없습니다. (클릭 등 나중에 부르는 것은 괜찮음)
 // =============================================================
 

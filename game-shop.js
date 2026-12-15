@@ -67,6 +67,7 @@ function makeRoomPreview(r, style, grow = null) {
   drawWallPattern();
   drawFloorPattern();
   drawWindow("day");
+  if (loftOf()) { drawLoftFloor(); drawLoftRail(); drawStairs(); } // 복층 방: 2층과 계단도 (game-loft.js)
   drawFront();
   ({ ctx, viewOX, viewOY, WS, room, activeColors, shadeCache, previewStyle, previewGrow } = prev);
   return c;

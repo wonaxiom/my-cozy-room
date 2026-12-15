@@ -5,6 +5,7 @@
 //
 // shape    : 방 모양. "box"(네모난 방) / "attic"(삼각 지붕 다락방) / "round"(원형 탑방) / "train"(기차 객실)
 // width, depth : 바닥 크기 (기본 72 x 72, game.js의 ROOM)
+// loft, stairs : (네모난 방만) 복층 방의 2층과 계단. 자세한 설명은 game-loft.js 맨 위
 // notch    : (네모난 방만) 바닥 앞쪽 오른편 모서리를 [가로, 세로]만큼 잘라 L자 방으로. 캐릭터는 안쪽 모서리를 돌아서 걸음
 // grow     : 방 넓히기 한 단계마다 늘어나는 [가로, 세로] 길이 (없으면 가로·세로 모두 ROOM_GROW_STEP)
 // offset   : 화면에서 방 위치를 옮기는 값 [좌우, 위아래] (방이 가운데 오도록)
@@ -164,6 +165,33 @@ const ROOMS = [
     ],
   },
   {
+    // 복층 A: 오른쪽 벽을 따라 2층(다락 바닥)이 있고, 앞쪽 계단으로 오르내림
+    // 벽이 높아서(64) 화면 가운데에 오도록 조금 내림
+    id: "loftA",
+    name: "복층 A",
+    shape: "box",
+    loft: { depth: 26, z: 24 },
+    stairs: { at: 44, width: 10, length: 24 },
+    offset: [0, 11],
+    price: 3000,
+    wallHeight: 64,
+    colors: {},
+    wallpaper: "loftPlaster",
+    floor: "lightOak",
+    windows: [],
+    clock: null,
+    decor: [
+      { id: "windowCurtain", x: 0, y: 34, z: 14, flip: true },
+      { id: "windowCurtain", x: 14, y: 0, z: 32 },
+      { id: "wallClock", x: 58, y: 0, z: 44 },
+    ],
+    layout: [
+      { id: "rug", x: 14, y: 40, z: 0 },
+      { id: "cushion", x: 22, y: 46, z: 0 },
+      { id: "lamp", x: 2, y: 30, z: 0 },
+    ],
+  },
+  {
     // 출석 상점 특별 방: 원룸 모양에 통나무 벽, 넓은 판자 바닥, 나무 창문
     id: "cabin",
     name: "통나무 집",
@@ -280,6 +308,8 @@ const WALLPAPERS = [
     colors: { wallLeft: "#c98448", wallRight: "#b8743d", wallDot: "#6e3f20" } },
   { id: "sagePanel", name: "세이지 판넬", price: 0, pattern: "panel",
     colors: { wallLeft: "#dfe5d3", wallRight: "#d3dac6", wallDot: "#8f9c7a" } },
+  { id: "loftPlaster", name: "하얀 회벽", price: 0, pattern: "plain",
+    colors: { wallLeft: "#efe9df", wallRight: "#e4ddd1", wallDot: "#d9d1c3" } },
 ];
 
 const FLOORS = [
