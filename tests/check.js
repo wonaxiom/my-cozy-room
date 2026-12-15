@@ -119,7 +119,16 @@ async function checkLoft(page, art, label, id, shot) {
     const down = walk(Object.assign(P(12, OUT - 10), { lv: 0 }));
     const onStairs = floorValid({ id: "cushion", x: sr.x + 1, y: sr.y + 1, z: 0, type: undefined, size: [8, 8, 2] });
     const tallUnder = floorValid(Object.assign({}, FURNITURE.tallBookcase, { id: "tallBookcase" }, P(20, 2), { z: 0, rot: 0 }));
-    return { up, down, onStairs, tallUnder };
+    // ㄱ자 2층: 계단이 없는 팔(왼쪽 벽 쪽) 끝까지 2층으로 걸어가고, 그 팔에도 가구를 놓을 수 있음
+    let otherArm = null;
+    if (loftOf().side === "corner") {
+      Object.assign(hero, P(10, OUT - 8), { lv: 0, climb: false });
+      const walked = walk({ x: 8, y: RD() - 8, lv: 1 });
+      const futon = makeItem({ id: "futon", x: 4, y: 40, z: L.z, rot: 1 });
+      const bigUnder = floorValid(Object.assign({}, FURNITURE.tallBookcase, { id: "tallBookcase", x: 4, y: 50, z: 0, rot: 0 }));
+      otherArm = { walked, futonOk: loftPlaceValid(futon), bigUnder };
+    }
+    return { up, down, onStairs, tallUnder, otherArm };
   });
   const loft2 = await page.evaluate((id) => {
     const h = loftOf().z, d = loftOf().depth, res = {};
@@ -186,7 +195,9 @@ async function checkLoft(page, art, label, id, shot) {
   check(`${label}: ${name} (계단으로 오르내림, 계단·2층 아래 큰 가구는 못 놓음)`,
     loft.up.arrived && loft.up.lv === 1 && loft.up.z === 24 && loft.up.bad === 0
     && loft.down.arrived && loft.down.lv === 0 && loft.down.z === 0 && loft.down.bad === 0
-    && !loft.onStairs && !loft.tallUnder, JSON.stringify(loft));
+    && !loft.onStairs && !loft.tallUnder
+    && (!loft.otherArm || (loft.otherArm.walked.arrived && loft.otherArm.walked.lv === 1 && loft.otherArm.walked.bad === 0
+      && loft.otherArm.futonOk && !loft.otherArm.bigUnder)), JSON.stringify(loft));
   // 2층에 이불과 화분을 두고 캐릭터가 2층에 있는 모습, 가장 넓힌 크기
   await page.evaluate(() => {
     const h = loftOf().z, P = (a, o) => { const [x, y] = loftPt(a, o); return { x, y }; };
@@ -256,9 +267,9 @@ async function checkScreens(browser, base, art) {
   });
   check(`${label}: L자 거실 (잘린 곳에 못 놓음, 돌아서 걸음)`, !lroom.cutOk && lroom.turns === 1 && lroom.out === 0 && lroom.arrived, JSON.stringify(lroom));
 
-  // 복층 방 (A: 오른쪽 벽을 따라 2층, B: 왼쪽 벽을 따라 2층)
+  // 복층 방 (A: 오른쪽 벽을 따라 2층, B: 왼쪽 벽을 따라 2층, C: 두 벽을 따라 ㄱ자 2층)
   // 좌표는 "벽을 따라가는 위치(a), 벽에서 떨어진 거리(o)"로 적고 loftPt로 방 좌표로 바꿈 → 두 방에 같은 점검
-  for (const id of ["loftA", "loftB"]) await checkLoft(page, art, label, id, shot);
+  for (const id of ["loftA", "loftB", "loftC"]) await checkLoft(page, art, label, id, shot);
   await page.evaluate((id) => setRoom(id), rooms[0]);
 
   // 확대·축소: 버튼, 크게 본 화면에서 캐릭터 누르기, 끌어서 옮기기, 휠

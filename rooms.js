@@ -218,6 +218,32 @@ const ROOMS = [
     ],
   },
   {
+    // 복층 C: 두 벽을 따라 ㄱ자 2층 (2층이 넓은 대신 1층이 작음). 벽돌 벽과 짙은 마루의 작업실 느낌
+    id: "loftC",
+    name: "복층 C",
+    shape: "box",
+    loft: { side: "corner", depth: 22, z: 24 },
+    stairs: { at: 44, width: 10, length: 24 },
+    offset: [0, 11],
+    price: 3500,
+    wallHeight: 64,
+    colors: {},
+    wallpaper: "loftBricks",
+    floor: "smokyOak",
+    windows: [],
+    clock: null,
+    decor: [
+      { id: "windowCurtain", x: 30, y: 0, z: 32 },
+      { id: "windowCurtain", x: 0, y: 30, z: 32, flip: true },
+      { id: "wallClock", x: 0, y: 58, z: 44, flip: true },
+    ],
+    layout: [
+      { id: "rug", x: 26, y: 52, z: 0 },
+      { id: "cushion", x: 32, y: 58, z: 0 },
+      { id: "lamp", x: 64, y: 62, z: 0 },
+    ],
+  },
+  {
     // 출석 상점 특별 방: 원룸 모양에 통나무 벽, 넓은 판자 바닥, 나무 창문
     id: "cabin",
     name: "통나무 집",
@@ -336,6 +362,8 @@ const WALLPAPERS = [
     colors: { wallLeft: "#dfe5d3", wallRight: "#d3dac6", wallDot: "#8f9c7a" } },
   { id: "loftPlaster", name: "하얀 회벽", price: 0, pattern: "plain",
     colors: { wallLeft: "#efe9df", wallRight: "#e4ddd1", wallDot: "#d9d1c3" } },
+  { id: "loftBricks", name: "작업실 벽돌", price: 0, pattern: "bricks",
+    colors: { wallLeft: "#b98a74", wallRight: "#ab7d68", wallDot: "#8f6553" } },
   { id: "walnutPlanks", name: "짙은 나무 벽", price: 0, pattern: "planks",
     colors: { wallLeft: "#a77b56", wallRight: "#966b48", wallDot: "#7a5236" } },
 ];
@@ -359,6 +387,8 @@ const FLOORS = [
     colors: { floor: "#d69a5c", floorLine: "#b57a43" } },
   { id: "lightOak", name: "밝은 마루", price: 0, pattern: "wood",
     colors: { floor: "#c99a6b", floorLine: "#b08155" } },
+  { id: "smokyOak", name: "그을린 마루", price: 0, pattern: "wood",
+    colors: { floor: "#7a5c45", floorLine: "#654a37" } },
   { id: "wineCarpet", name: "와인 카펫", price: 0, pattern: "carpet",
     colors: { floor: "#8c4a46", floorLine: "#7a3f3c" } },
 ];

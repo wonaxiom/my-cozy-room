@@ -145,7 +145,7 @@ let stairDrag = null; // 끌고 있는 계단 { startA: 잡은 곳(벽을 따라
 
 function moveStairDrag(p) {
   const at = Math.round(stairDrag.from + alongOf(unproject(p.x, p.y, loftOf().z / 2)) - stairDrag.startA);
-  const s = room.stairs, clamped = Math.max(1, Math.min(loftLen() - s.width - 1, at));
+  const { min, max } = stairsRange(), clamped = Math.max(min, Math.min(max, at));
   save.stairsAt = Object.assign({}, save.stairsAt, { [room.id]: clamped });
   stairDrag.valid = stairsValidAt(clamped);
   refreshItems();
@@ -301,8 +301,7 @@ function wallObstacles(wall) {
   }
   if (room.shape === "train" && wall === "left") list.push({ a1: 7, a2: 21, z1: 0, z2: 29 });
   // 복층 방: 2층 바닥보다 낮은 벽(2층에 가려지는 곳)에는 걸 수 없음
-  const lr = loftRect();
-  if (lr) {
+  for (const lr of loftRects()) {
     const z2 = loftOf().z + 1;
     if (wall === "right") list.push({ a1: -1, a2: lr.x + lr.w + 1, z1: -1, z2 });
     if (wall === "left") list.push({ a1: -1, a2: lr.y + lr.d + 1, z1: -1, z2 });
@@ -339,9 +338,9 @@ function floorValid(item, ignore = [], pad = 0) {
   // 다락방: 낮은 지붕에 닿으면 안 됨
   if (room.shape === "attic" && itemHeight(item) > Math.min(roofZ(fp.y), roofZ(fp.y + fp.d))) return false;
   // 복층 방: 계단 자리에는 못 놓고, 2층 아래에는 2층 바닥에 닿지 않는 낮은 가구만
-  const sr = stairsRect(), lr = loftRect();
+  const sr = stairsRect();
   if (sr && overlaps(fp, stairsFoot())) return false;
-  if (lr && overlaps(fp, lr) && item.z + itemHeight(item) > loftOf().z - LOFT_THICK - 1) return false;
+  if (loftOf() && overLoft(fp) && item.z + itemHeight(item) > loftOf().z - LOFT_THICK - 1) return false;
   return true;
 }
 
@@ -405,8 +404,7 @@ function moveDrag(p) {
     const h = loftOf().z, px = orig.x + cur.x - drag.start.x, py = orig.y + cur.y - drag.start.y;
     item.x = snap(px + h - orig.z);
     item.y = snap(py + h - orig.z);
-    const fp = footprint(item), lr = loftRect();
-    if (fp.x >= lr.x && fp.y >= lr.y && fp.x + fp.w <= lr.x + lr.w && fp.y + fp.d <= lr.y + lr.d) {
+    if (inLoft(footprint(item))) {
       const support = item.small && objects.find((o) => o !== item && o.surface && itemLv(o) && !carriedSet.includes(o) && centerOn(item, o));
       item.z = support ? support.z + support.surface : h;
       drag.valid = support ? true : loftPlaceValid(item, carriedSet);
