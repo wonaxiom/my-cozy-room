@@ -449,7 +449,7 @@ function tick(dt) {
   // 작은 창에서 남는 공간도 방 배경색으로 (빈 띠가 보이지 않게)
   if (pipWin && pipWin.document.body.dataset.bg !== bg) { pipWin.document.body.dataset.bg = bg; pipWin.document.body.style.background = bg; }
   vctx.imageSmoothingEnabled = false;
-  vctx.drawImage(buf, 0, 0, view.width, view.height);
+  drawView(dt); // 크게 보는 중이면 보이는 부분만 잘라서 (game-zoom.js)
 
   const d = now();
   const city = cityWeather() && myCity();

@@ -10,9 +10,12 @@ function toGamePos(e) {
   const scale = Math.min(r.width / view.width, r.height / view.height);
   const w = view.width * scale, h = view.height * scale;
   const left = r.left + (r.width - w) / 2, top = r.top + (r.height - h) / 2;
+  const fx = (e.clientX - left) / w, fy = (e.clientY - top) / h;
+  // 크게 보는 중이면 화면에 보이는 부분(game-zoom.js의 viewSrc)만큼 되돌려 계산
+  const s = typeof viewSrc === "function" ? viewSrc() : { sx: 0, sy: 0, sw: W * RES, sh: H * RES };
   return {
-    x: ((e.clientX - left) / w) * W,
-    y: ((e.clientY - top) / h) * H,
+    x: (s.sx + fx * s.sw) / RES,
+    y: (s.sy + fy * s.sh) / RES,
   };
 }
 
@@ -142,7 +145,8 @@ function setEditing(on) {
   editBtn.textContent = on ? "완료" : "꾸미기";
   editBtn.classList.toggle("active", on);
   editBar.hidden = !on;
-  view.style.touchAction = on ? "none" : ""; // 휴대폰: 꾸미는 중에는 가구를 끌 때 화면이 같이 밀리지 않게
+  if (typeof applyTouchMode === "function") applyTouchMode(); // 휴대폰: 꾸미는 중에는 가구를 끌 때 화면이 같이 밀리지 않게
+  else view.style.touchAction = on ? "none" : "";
   if (typeof select === "function") select(null);
   editBar.classList.remove("drop");
   view.style.cursor = "default";
