@@ -289,6 +289,31 @@ async function checkScreens(browser, base, art) {
       preview: a.toDataURL() !== b.toDataURL(), below: px[3] > 0,
     };
   });
+  // 나무 가구들을 모두 아지트에 놓아 봄 (벽 가지는 오른쪽·왼쪽 벽에, 그루터기 위에는 작은 물건)
+  const treeItems = await page.evaluate(() => {
+    const add = [
+      makeItem({ id: "treeFork", x: 44, y: 34, z: 0, rot: 0 }),
+      makeItem({ id: "treeStump", x: 12, y: 46, z: 0, rot: 0 }),
+      makeItem({ id: "branchStraight", x: 8, y: 0, z: 26 }),
+      makeItem({ id: "branchHang", x: 0, y: 8, z: 22, flip: true }),
+    ];
+    // 갈래 가지는 왼쪽 벽에서 비어 있는 곳을 찾아서 (창문을 피해)
+    for (let y = 0; y < RD() && add.length < 5; y += 2) for (let z = 2; z < 30 && add.length < 5; z += 2) {
+      const it = makeItem({ id: "branchFork", x: 0, y, z, flip: true });
+      if (wallValid(it) && !add.some((o) => o.type === "wall" && wallOf(o) === "left" && rectsOverlap(wallRect(o), wallRect(it)))) add.push(it);
+    }
+    const ok = add.map((it) => [it.id, it.type === "wall" ? wallValid(it) : floorValid(it)]);
+    items.push(...add);
+    const mug = makeItem({ id: "mug", x: 14, y: 48, z: 6, rot: 0 });
+    items.push(mug);
+    refreshItems();
+    return { ok, kinds: PROP_KINDS.some((k) => k.id === "tree"), tree: Object.values(FURNITURE).filter((f) => f.kind === "tree").length };
+  });
+  await page.waitForTimeout(250);
+  await shot(`${art}-treehouse-items.png`);
+  await page.evaluate(() => setRoom("treehouse"));
+  check(`${label}: 나무 가구 (줄기·갈래 줄기·그루터기·벽 가지 3종)`,
+    treeItems.ok.length === 5 && treeItems.ok.every(([, v]) => v) && treeItems.kinds && treeItems.tree === 6, JSON.stringify(treeItems));
   check(`${label}: 나무 위 아지트 (바깥 나무, 상점 그림, 줄기 자리)`, tree.trunk && tree.trunkBlocks && tree.preview && tree.below, JSON.stringify(tree));
   await page.evaluate(() => { save.roomSizes = Object.assign({}, save.roomSizes, { treehouse: ROOM_GROW_PRICES.length }); setRoom("treehouse"); });
   await page.waitForTimeout(250);
