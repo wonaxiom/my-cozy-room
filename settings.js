@@ -9,7 +9,7 @@
 const KEY_ACTIONS = [
   { id: "shop", name: "상점", key: "KeyS", btn: "shop-btn" },
   { id: "focus", name: "집중", key: "KeyF", btn: "focus-btn" },
-  { id: "cafe", name: "카페", key: "KeyC", btn: "cafe-btn" },
+  { id: "minigame", name: "미니게임", key: "KeyC", btn: "minigame-btn" },
   { id: "edit", name: "꾸미기", key: "KeyE", btn: "edit-btn" },
   { id: "attend", name: "출석", key: "KeyA", btn: "att-pill", modal: "attend" },
   { id: "friends", name: "친구", key: "KeyP", btn: "friends-pill" },
@@ -32,6 +32,7 @@ const Settings = (() => {
     keys = Object.fromEntries(KEY_ACTIONS.map((a) => [a.id, a.key]));
     try {
       const saved = JSON.parse(localStorage.getItem(KEYS_KEY) || "{}");
+      if ("cafe" in saved && !("minigame" in saved)) saved.minigame = saved.cafe; // 예전 "카페" 단축키를 미니게임 목록 키로
       for (const a of KEY_ACTIONS) if (a.id in saved) keys[a.id] = saved[a.id] || null;
     } catch (e) { /* 기본값 */ }
   }
@@ -165,6 +166,7 @@ const Settings = (() => {
     ["bag", () => find("bag-close").click()],
     ["shop", () => find("shop-close").click()],
     ["cafe", () => find("cafe-close").click()],
+    ["minigames", () => find("minigames-close").click()],
     ["focus", () => find("focus-close").click()],
     ["friends", () => find("friends-close").click()],
     ["notice-panel", () => find("bell-btn").click()],

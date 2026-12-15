@@ -188,7 +188,7 @@ function startVisit(friend, snap) {
   setEditing(false);
   closeShop();
   if (typeof Focus !== "undefined") Focus.close();
-  if (typeof Cafe !== "undefined") Cafe.close();
+  if (typeof Minigames !== "undefined") Minigames.closeAll();
   Save.locked = true; // 구경하는 동안 내 저장 데이터를 건드리지 않게
   save = visitSave(snap || {});
   if (!(snap && snap.pianoV2)) migratePianoLayouts(save.layouts); // 친구가 아직 새 버전을 안 열었으면 예전 피아노 자리를 맞춰 그림

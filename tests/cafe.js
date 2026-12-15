@@ -96,6 +96,8 @@ async function checkCafe({ browser, base, openDevice, saveData, check, OUT }) {
     save.cafe.daily = { date: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, coins };
   }, coins);
 
+  let before = 0, after = 0;
+
   // ---- 준비: 이벤트 안내 창(켠 지 5초 뒤에 뜸)은 본 것으로, 떠 있는 소식 창은 닫기, 시간과 무작위 고정 ----
   await ev(() => {
     save.eventsSeen = EVENT_NOTICES.map((e) => e.id);
@@ -122,7 +124,36 @@ async function checkCafe({ browser, base, openDevice, saveData, check, OUT }) {
   await ev(() => { visiting = null; });
   check("카페: 세로 보기·친구 방 구경 중에는 열리지 않음", sideBlocked && visitBlocked);
 
-  // ---- 3. 영업 전 화면과 기본값 ----
+  // ---- 3. 미니게임 목록 ----
+  const shown = (id) => ev((id) => { const e = document.getElementById(id); return !!e && !e.hidden && e.getClientRects().length > 0; }, id);
+  const btnOn = () => ev(() => document.getElementById("minigame-btn").classList.contains("active"));
+  await click("#minigame-btn");
+  const hubText = await ev(() => document.getElementById("minigames").innerText);
+  check("미니게임: 버튼을 누르면 목록이 열림", (await shown("minigames")) && (await btnOn()) && /카페/.test(hubText));
+  await page.screenshot({ path: path.join(OUT, "minigames.png") });
+  await page.keyboard.press("Escape"); await wait(200);
+  check("미니게임: Esc로 목록 닫기", !(await shown("minigames")) && !(await btnOn()));
+  await page.keyboard.press("KeyC"); await wait(200);
+  const byKey = await shown("minigames");
+  await page.keyboard.press("KeyC"); await wait(200);
+  check("미니게임: 단축키 C로 목록 열고 닫기", byKey && !(await shown("minigames")));
+  await click("#minigame-btn");
+  await click("#cafe-btn");
+  check("미니게임: 목록에서 카페를 고르면 목록은 닫히고 카페가 열림", !(await shown("minigames")) && (await cafeOpen()) && (await btnOn()));
+  await click(".cafe-start");
+  await ev(() => { Cafe.round().sales = 4; });
+  before = await coinsNow();
+  await click("#shop-btn");
+  after = await ev(() => save.coins);
+  check("미니게임: 상점을 열면 영업 중인 카페가 마감되고 닫힘", !(await cafeOpen()) && !(await round()) && after - before === 4 && !(await btnOn()), `${before} → ${after}`);
+  await click("#shop-close");
+  await click("#minigame-btn");
+  await click("#focus-btn");
+  check("미니게임: 집중을 열면 목록이 닫힘", !(await shown("minigames")) && !(await btnOn()));
+  await click("#focus-close");
+  await ev(() => { delete save.cafe; }); // 위에서 한 영업 기록은 지우고, 처음 여는 것처럼 아래 점검을 시작
+
+  // ---- 3-1. 영업 전 화면과 기본값 ----
   await openCafe();
   const lobby = await body();
   const cafeSave = await ev(() => save.cafe);
@@ -138,9 +169,9 @@ async function checkCafe({ browser, base, openDevice, saveData, check, OUT }) {
 
   // ---- 5. 중간에 닫으면 그때까지 매출로 마감 (결과 화면 없음) ----
   await ev(() => { Cafe.round().sales = 9; });
-  let before = await coinsNow();
+  before = await coinsNow();
   await click("#cafe-close");
-  let after = await ev(() => save.coins);
+  after = await ev(() => save.coins);
   check("카페: 영업 중 닫으면 그때까지 매출 지급", after - before === 9 && !(await round()), `${before} → ${after}`);
   await openCafe();
   check("카페: 다시 열면 영업 전 화면", /영업 시작/.test(await body()) && /오늘 보통 코인 9\/80/.test(await body()));
@@ -303,8 +334,13 @@ async function checkCafe({ browser, base, openDevice, saveData, check, OUT }) {
 
   // ---- 15. 새로고침해도 기록이 남음 ----
   const keep = await ev(() => JSON.stringify(save.cafe));
+  await ev(() => localStorage.setItem("cozyroom-keys", JSON.stringify({ cafe: "KeyK" }))); // 예전에 카페 키를 K로 바꿔 둔 사람
   await page.reload({ waitUntil: "load" });
   await wait(2500);
+  await ev(() => { document.getElementById("news").hidden = true; });
+  await page.keyboard.press("KeyK"); await wait(200);
+  check("미니게임: 예전에 바꿔 둔 카페 단축키(K)로 목록이 열림", await shown("minigames"));
+  await click("#minigames-close");
   const reloaded = await ev(() => JSON.stringify(save.cafe));
   check("카페 저장: 새로고침 뒤에도 기록 그대로", reloaded === keep, reloaded.slice(0, 60));
 

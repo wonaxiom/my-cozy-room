@@ -149,6 +149,7 @@
 | `start.js` | 첫 화면, 캐릭터 만들기, 프로필 |
 | `friends.js` | 친구 기능 |
 | `focus.js` | 집중 타이머, 오늘 할 일 |
+| `minigames.js` | 미니게임 목록, 다른 창을 열 때 미니게임 닫기(`Minigames.closeAll`) |
 | `cafe.js` | 카페 미니게임 |
 | `attendance.js` | 출석 달력 (도장, 보상, 결석 도장 사기) |
 | `settings.js` | 설정 (그림 스타일, 배경, 단축키) |

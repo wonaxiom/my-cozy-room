@@ -1665,8 +1665,9 @@ body.side-mode #timer-pill { display: none; }
 body.pip.side-mode .room-picker,
 body.pip.side-mode #edit-btn,
 body.pip.side-mode #shop-btn,
-body.side-mode #cafe-btn,
-body.side-mode #cafe { display: none; } /* 카페는 세로 보기에서 쓰지 않음 (화면 비율이 맞지 않음) */
+body.side-mode #minigame-btn,
+body.side-mode #minigames,
+body.side-mode #cafe { display: none; } /* 미니게임은 세로 보기에서 쓰지 않음 (화면 비율이 맞지 않음) */
 
 /* 시계도 다른 칸처럼 어두운 카드에 (밝은 낮 배경·사진 위에서도 읽히게) */
 .side-clock { padding: 10px 14px; background: #3b332e; border-radius: 14px; box-shadow: 0 2px 6px rgba(70, 45, 25, 0.25); }
@@ -2046,6 +2047,15 @@ body.pip #side-win-btn { display: none; }
 #req-link .badge { background: #c0392b; border-radius: 8px; }
 
 /* ---- 카페 미니게임 ---- */
+/* 미니게임 목록 (minigames.js) */
+#minigames { background: #ffffff; } /* 뒤의 방 화면(코인, 시계)이 비치지 않게 */
+.minigame-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; align-content: start; }
+.minigame-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; text-align: left; border-radius: 8px; }
+.minigame-pic { flex: none; image-rendering: pixelated; }
+.minigame-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.minigame-info strong { font-size: 13px; }
+.minigame-info span { color: var(--sub); font-size: 11px; line-height: 1.4; }
+
 .cafe { background: #ffffff; } /* 뒤의 방 화면(코인, 시계)이 비치지 않게 */
 .cafe .panel-head { gap: 8px; }
 .cafe .panel-head strong { flex: none; }

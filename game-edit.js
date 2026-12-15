@@ -150,7 +150,7 @@ function setEditing(on) {
   if (on) {
     closeShop();
     if (typeof Focus !== "undefined") Focus.close();
-    if (typeof Cafe !== "undefined") Cafe.close();
+    if (typeof Minigames !== "undefined") Minigames.closeAll();
     if (typeof Friends !== "undefined") Friends.close();
     renderBag();
   }
