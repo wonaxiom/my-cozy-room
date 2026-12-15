@@ -125,6 +125,14 @@ async function checkBungeoppang({ browser, base, openDevice, saveData, check, OU
   await tick(300);
   check("붕어빵: 굽기 화면으로 옮김", (await state()).zone === "station");
   check("붕어빵 굽기: 처음 틀은 4칸", (await ev(() => Bungeoppang.hotspots().filter((h) => h.name === "반죽 붓기").length)) === 4);
+  const pad = await ev(() => Bungeoppang.hotspots().filter((h) => h.name === "반죽 붓기").map((h) => [h.x, h.y]));
+  check("붕어빵 굽기: 칸은 키패드처럼 놓임 (1·2번 같은 줄, 4번은 1번 바로 아래)", pad[0][1] === pad[1][1] && pad[1][0] > pad[0][0] && pad[2][0] === pad[0][0] && pad[2][1] > pad[0][1], JSON.stringify(pad));
+  await page.keyboard.press("Digit5");
+  check("붕어빵 굽기: 숫자 키 5 → 5번 칸에 반죽", (await state()).cells[4] === "batter");
+  await page.keyboard.press("Numpad3");
+  s = await state();
+  check("붕어빵 굽기: 아직 못 쓰는 칸(3번)은 안내만", s.cells[2] === "empty" && /3번 칸/.test(s.tip), s.tip);
+  await ev(() => { Bungeoppang.round().station.cells[4].state = "empty"; });
   await tapSpot("반죽 붓기");
   check("붕어빵 굽기: 빈 칸 → 반죽", (await state()).cells[0] === "batter");
   await tapSpot("팥 넣고 굽기");

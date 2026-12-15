@@ -177,6 +177,7 @@ const Tycoon = (() => {
   //   orderSize(order), drawOrder(D, order, x, y, w)             말풍선 크기 [가로, 세로]와 안쪽
   //   drawStation(D, now), drawTickets(D, list, now)             만드는 화면 (140 × 100 칸), 위쪽 주문서
   //   counterHotspots(game), stationHotspots(game)               누를 수 있는 곳 (주문 화면 도트, 만드는 화면 칸)
+  //   onKey(game, e)               (선택) 캔버스에서 누른 키. 처리했으면 true
   //   intro(game), menuBoard(game), playHelp(game), shopIcon(kind, id, level)   영업 전·영업 중 HTML
   // =============================================================
   function create(def) {
@@ -835,6 +836,7 @@ const Tycoon = (() => {
       canvas.tabIndex = 0;
       canvas.addEventListener("keydown", (e) => {
         if (!rt) return;
+        if (!rt.paused && !rt.overAt && !rt.slide && def.onKey && def.onKey(game, e)) { e.preventDefault(); e.stopPropagation(); return; }
         if (e.key === "ArrowRight") goZone("station");
         else if (e.key === "ArrowLeft") goZone("order");
         else if (e.code === "Space") (rt.paused ? resume() : pause(false));
