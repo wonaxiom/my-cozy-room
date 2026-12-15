@@ -286,6 +286,9 @@ async function checkScreens(browser, base, art) {
     const p = project(RW() / 2, RD() / 2, -5), px = ctx.getImageData(Math.round(p.x * RES), Math.round((p.y + 30) * RES), 1, 1).data;
     return {
       trunk: !!trunk, trunkBlocks: !floorValid(makeItem({ id: "cushion", x: 4, y: 4, z: 0, rot: 0 })),
+      hatchBlocks: !floorValid(makeItem({ id: "cushion", x: r.ladder, y: RD() - 7, z: 0, rot: 0 })),
+      // 러그는 바닥 문 위에도 깔 수 있음 (방 앞 끝에 붙여서)
+      rugOnHatch: (() => { const rug = makeItem({ id: "rug", x: r.ladder, y: 0, z: 0, rot: 0 }); rug.y = RD() - footprint(rug).d; return floorValid(rug); })(),
       preview: a.toDataURL() !== b.toDataURL(), below: px[3] > 0,
     };
   });
@@ -314,7 +317,7 @@ async function checkScreens(browser, base, art) {
   await page.evaluate(() => setRoom("treehouse"));
   check(`${label}: 나무 가구 (줄기·갈래 줄기·그루터기·벽 가지 3종)`,
     treeItems.ok.length === 5 && treeItems.ok.every(([, v]) => v) && treeItems.kinds && treeItems.tree === 6, JSON.stringify(treeItems));
-  check(`${label}: 나무 위 아지트 (바깥 나무, 상점 그림, 줄기 자리)`, tree.trunk && tree.trunkBlocks && tree.preview && tree.below, JSON.stringify(tree));
+  check(`${label}: 나무 위 아지트 (바깥 나무, 상점 그림, 줄기·바닥 문 자리)`, tree.trunk && tree.trunkBlocks && tree.hatchBlocks && tree.rugOnHatch && tree.preview && tree.below, JSON.stringify(tree));
   await page.evaluate(() => { save.roomSizes = Object.assign({}, save.roomSizes, { treehouse: ROOM_GROW_PRICES.length }); setRoom("treehouse"); });
   await page.waitForTimeout(250);
   await shot(`${art}-treehouse-big.png`);
