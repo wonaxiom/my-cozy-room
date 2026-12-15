@@ -491,6 +491,24 @@
             </div>
           </div>
 
+          <!-- 미니게임 목록 (minigames.js) -->
+          <div id="minigames" class="panel" hidden>
+            <div class="panel-head">
+              <strong>미니게임</strong>
+              <button id="minigames-close" type="button">닫기</button>
+            </div>
+            <div class="panel-body minigame-list">
+              <!-- 게임 버튼 id는 게임 파일이 찾아서 열기를 붙임 (카페: cafe-btn) -->
+              <button id="cafe-btn" class="minigame-item" type="button">
+                <img class="minigame-pic" src="img/cafe/hot-latte.png" width="50" height="54" alt="">
+                <span class="minigame-info">
+                  <strong>카페</strong>
+                  <span>손님 주문에 맞춰 음료를 만들어 건네요</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
           <!-- 카페 미니게임 -->
           <div id="cafe" class="panel cafe" hidden>
             <div class="panel-head">
@@ -554,7 +572,7 @@
           </div>
           <div class="actions">
             <button id="focus-btn" type="button">집중</button>
-            <button id="cafe-btn" type="button">카페</button>
+            <button id="minigame-btn" type="button">미니게임</button>
             <button id="shop-btn" type="button">상점</button>
             <button id="edit-btn" type="button">꾸미기</button>
             <button id="side-btn" type="button" hidden>세로 보기</button>
@@ -648,29 +666,30 @@
   <script src="pet-art.js?v=20261125-1"></script>
   <script src="outfit-art.js?v=20261125-1"></script>
   <script src="lie-front-art.js?v=20261125-1"></script>
-  <script src="game.js?v=20261215-7"></script>
+  <script src="game.js?v=20261215-8"></script>
   <script src="game-room.js?v=20261215-4"></script>
   <script src="game-loft.js?v=20261215-7"></script>
   <script src="game-hero.js?v=20261215-7"></script>
   <script src="game-pet.js?v=20261215-4"></script>
   <script src="game-people.js?v=20261215-4"></script>
-  <script src="game-edit.js?v=20261215-7"></script>
-  <script src="game-shop.js?v=20261215-5"></script>
+  <script src="game-edit.js?v=20261215-8"></script>
+  <script src="game-shop.js?v=20261215-6"></script>
   <script src="game-zoom.js?v=20261215-4"></script>
-  <script src="game-main.js?v=20261215-4"></script>
-  <script src="focus.js?v=20261206-1"></script>
+  <script src="game-main.js?v=20261215-5"></script>
+  <script src="focus.js?v=20261215-1"></script>
   <script src="cafe.js?v=20261125-2"></script>
-  <script src="side.js?v=20261125-1"></script>
+  <script src="minigames.js?v=20261215-1"></script>
+  <script src="side.js?v=20261215-1"></script>
   <script src="side-deco.js?v=20261125-5"></script>
   <script src="start.js?v=20261201-1"></script>
-  <script src="friends.js?v=20261215-4"></script>
+  <script src="friends.js?v=20261215-5"></script>
   <!-- 구글 로그인 (Supabase) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="cloud.js?v=20261214-1"></script>
   <script src="gcal.js?v=20261125-1"></script>
-  <script src="news.js?v=20261201-3"></script>
+  <script src="news.js?v=20261215-1"></script>
   <script src="requests.js?v=20261125-1"></script>
   <script src="attendance.js?v=20261206-1"></script>
-  <script src="settings.js?v=20261201-2"></script>
+  <script src="settings.js?v=20261215-1"></script>
 </body>
 </html>

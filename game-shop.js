@@ -38,7 +38,7 @@ function openShop() {
   if (editing) setEditing(false);
   if (typeof Friends !== "undefined") Friends.close();
   if (typeof Focus !== "undefined") Focus.close();
-  if (typeof Cafe !== "undefined") Cafe.close();
+  if (typeof Minigames !== "undefined") Minigames.closeAll();
   shopEl.hidden = false;
   shopBtn.classList.add("active");
   renderShop();

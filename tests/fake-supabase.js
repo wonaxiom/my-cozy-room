@@ -1,7 +1,7 @@
 // =============================================================
 // tests/fake-supabase.js — 점검용 가짜 로그인 서버 (tests/check.js가 진짜 Supabase 대신 끼워 넣음)
-// 게임 저장(game_saves)과 접속 기기(play_sessions)는 점검 스크립트(window.__srv)가 기억하고,
-// 나머지 표와 함수는 빈 결과를 돌려줍니다. 게임에서는 쓰지 않습니다.
+// 게임 저장(game_saves)과 접속 기기(play_sessions), 서버 함수(rpc)는 점검 스크립트(window.__srv)가 답하고,
+// 나머지 표는 빈 결과를 돌려줍니다. 게임에서는 쓰지 않습니다.
 // =============================================================
 (() => {
   const UID = "11111111-2222-3333-4444-555555555555";
@@ -42,8 +42,7 @@
           signOut: async () => ({}), signInWithOAuth: async () => ({}),
         },
         from: builder,
-        rpc: (name, args) => name === "claim_play_session" || name === "ensure_profile"
-          ? window.__srv({ rpc: name, args }) : Promise.resolve({ data: null, error: null }),
+        rpc: (name, args) => window.__srv({ rpc: name, args }), // 점검 스크립트가 답함 (모르는 함수는 빈 결과)
         channel, removeChannel() {},
       };
     },

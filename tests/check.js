@@ -13,6 +13,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
+const { checkCafe } = require("./cafe");
 
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(__dirname, "out");
@@ -66,6 +67,12 @@ async function openDevice(browser, base, { name, local, art = "simple", srv, pag
         if (p !== src.page) p.evaluate((row) => window.__fire && window.__fire("play_sessions", row), srv.session).catch(() => {});
       }
       return { data: null, error: null };
+    }
+    // 카페 랭킹 (tests/cafe.js): 지난 1위 보상은 한 번만, 올린 점수는 기억
+    if (q.rpc === "claim_cafe_rewards") { const rows = srv.cafeRewards || []; srv.cafeRewards = []; return { data: rows, error: null }; }
+    if (q.rpc === "submit_cafe_score") {
+      (srv.submitted = srv.submitted || []).push(q.args);
+      return { data: [{ updated: true, best: q.args.p_score, rank: 1 }], error: null };
     }
     if (q.table === "play_sessions") return { data: srv.session, error: null };
     if (q.table === "game_saves") {
@@ -387,6 +394,7 @@ async function checkTwoDevices(browser, base) {
     await checkScreens(browser, base, "simple");
     await checkScreens(browser, base, "detail");
     await checkTwoDevices(browser, base);
+    await checkCafe({ browser, base, openDevice, saveData, check, OUT });
   } catch (e) {
     check("점검 스크립트가 끝까지 돎", false, e.message.split("\n")[0]);
   }
