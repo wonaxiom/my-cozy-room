@@ -13,8 +13,8 @@
 const BUNG_ROUND_SECONDS = 90;   // 한 판 영업 시간
 // 난이도: 손님이 기다리는 시간(초), 빨리 건넸을 때 받는 팁, 하루에 받을 수 있는 코인(난이도마다 따로), 실수할 수 있는 횟수
 const BUNG_MODES = [
-  { id: "normal", name: "보통", patience: 50, tip: 2, dailyMax: 80, lives: 3 },
-  { id: "hard", name: "어려움", patience: 40, tip: 3, dailyMax: 100, lives: 3 },
+  { id: "normal", name: "보통", patience: 70, tip: 2, dailyMax: 80, lives: 3 },
+  { id: "hard", name: "어려움", patience: 55, tip: 3, dailyMax: 100, lives: 3 },
 ];
 // 속: 한 개 값, 여는 가격(unlock이 없으면 처음부터), 색 (임시 그림용)
 const BUNG_FILLINGS = [
@@ -33,6 +33,7 @@ const BUNG_RACK_MAX = 6;                   // 진열대에 속마다 둘 수 있
 const BUNG_ORDER_COUNTS = [[1, 0.4], [2, 0.4], [3, 0.2]]; // 한 손님이 사는 개수와 확률
 const BUNG_SPAWN_GAP = [6, 9];             // 손님 간격(초)
 const BUNG_SPAWN_GAP_LAMP = [4.5, 7];      // 등불을 달면
+const BUNG_STOVE_MUL = [1, 1.2, 1.4];      // 난로 단계별 손님 기다림 배율
 
 // 특별 손님. count: 사는 개수 [최소, 최대]
 const BUNG_GUESTS = [
@@ -46,6 +47,7 @@ const BUNG_UPGRADES = [
   { id: "mold", name: "붕어빵 틀", desc: "한 번에 굽는 칸이 늘어요 (4 → 6 → 9칸)", prices: [200, 400] },
   { id: "fire", name: "화력", desc: "붕어빵이 더 빨리 익어요 (4 → 3 → 2.2초)", prices: [150, 300] },
   { id: "lamp", name: "포장마차 등불", desc: "손님이 더 자주 와요", prices: [250] },
+  { id: "stove", name: "손님 난로", desc: "손님이 몸을 녹이며 더 오래 기다려 줘요 (1 → 1.2 → 1.4배)", prices: [150, 300] },
 ];
 
 // 받은 그림 이름 (img/bungeoppang/이름.png). 여기 적은 그림만 불러오고, 없으면 임시 도형으로 그림
@@ -69,8 +71,9 @@ const Bungeoppang = (() => {
   const CELL = { w: 24, h: 16, x0: 11, y0: 41, dx: 26, dy: 16 }; // 틀 칸: 3줄 × 3칸 (왼쪽 철판 안)
   const TUB = { spots: [[100, 63], [116, 63], [132, 63], [100, 91]], w: 16, h: 20 }; // 속 통 (오른쪽 작업대, 바닥 가운데)
   const TRASH = { x: 132, y: 91, w: 16, h: 20 };                  // 버리는 통 (오른쪽 아래)
-  const TICKETS = [108, 142, 176];                                // 주문서 가운데 x (도트, 손님 자리 순서)
+  const TICKETS = [96, 142, 188];                                 // 주문서 가운데 x (도트, 손님 자리 순서)
   const TICKET_TOP = 22;
+  const TICKET_SCALE = 1.4;                                       // 주문서 크기 (카페 주문서 그림을 키워 씀)
   const RACK = { x: 85, y: 120, w: 110, h: 32 };                  // 주문 화면 진열대 (도트, 카운터 위)
   const cellPos = (i) => ({ x: CELL.x0 + (i % 3) * CELL.dx, y: CELL.y0 + Math.floor(i / 3) * CELL.dy });
 
@@ -414,18 +417,21 @@ const Bungeoppang = (() => {
     ctx.globalAlpha = 1;
   }
 
-  // 위쪽 주문서 (도트 크기 그대로, 카페 주문서 그림을 씀)
+  // 위쪽 주문서 (카페 주문서 그림을 1.4배로 키워 씀). 속마다 한 줄 (속 그림, 개수)
   function drawTickets(D, list) {
+    const w = Math.round(28 * TICKET_SCALE), h = Math.round(39 * TICKET_SCALE);
     for (const t of list) {
-      const cx = TICKETS[t.spot] + t.shake, top = TICKET_TOP;
-      if (!D.img("img/cafe/ticket.png", cx, top + 39)) D.rect(cx - 14, top, 28, 39, "#fbf5e6");
+      const cx = TICKETS[t.spot] + t.shake, top = TICKET_TOP, x = Math.round(cx - w / 2);
+      const paper = Tycoon.load("img/cafe/ticket.png");
+      if (paper) D.ctx.drawImage(paper, x, top, w, h);
+      else D.rect(x, top, w, h, "#fbf5e6");
       t.order.items.forEach((it, i) => {
-        const cy = top + 10 + i * 7;
-        miniFish(D, cx - 4, cy, it.id, false, 0.6);
-        D.text(`${it.qty}`, cx + 7, cy, "#3a2a24", 6);
+        const cy = top + 16 + i * 9;
+        miniFish(D, cx - 5, cy, it.id);
+        D.text(`${it.qty}`, cx + 9, cy, "#3a2a24", 8);
       });
-      D.rect(cx - 10, top + 34, 20, 2, "#e4ded6");
-      D.rect(cx - 10, top + 34, Math.round(20 * t.ratio), 2, t.barColor);
+      D.rect(cx - 14, top + h - 7, 28, 2, "#e4ded6");
+      D.rect(cx - 14, top + h - 7, Math.round(28 * t.ratio), 2, t.barColor);
     }
   }
 
@@ -521,6 +527,20 @@ const Bungeoppang = (() => {
         ctx.fill();
       }
     });
+    if (id === "stove") return iconCanvas((ctx) => {
+      ctx.fillStyle = "#5d646e";
+      ctx.fillRect(12, 6, 3, 8);                  // 연통
+      ctx.fillStyle = "#7d8590";
+      ctx.fillRect(9, 12, 22, 22);                // 몸통
+      ctx.fillStyle = "#4a4f58";
+      ctx.fillRect(9, 12, 22, 2);
+      ctx.fillRect(10, 34, 3, 3);
+      ctx.fillRect(27, 34, 3, 3);
+      ctx.fillStyle = "#f0954a";                  // 불 창
+      ctx.fillRect(14, 20, 12, 9);
+      ctx.fillStyle = "#ffd977";
+      ctx.fillRect(17, 23, 6, 5);
+    });
     return iconCanvas((ctx) => {
       ctx.fillStyle = "#8a5a34";
       ctx.fillRect(19, 2, 2, 8);
@@ -572,11 +592,12 @@ const Bungeoppang = (() => {
     roundSeconds: BUNG_ROUND_SECONDS,
     firstGuestMs: 800,
     lastGuestMs: 8000,
-    saveDefaults: { mold: 0, fire: 0, lamp: 0, mode: BUNG_MODES[0].id },
+    saveDefaults: { mold: 0, fire: 0, lamp: 0, stove: 0, mode: BUNG_MODES[0].id },
     upgrades: BUNG_UPGRADES,
     unlocks: BUNG_FILLINGS.filter((f) => f.unlock).map((f) => ({ id: f.id, name: `${f.name} 붕어빵`, desc: `한 개 ${f.price}코인짜리 새 메뉴`, price: f.unlock })),
     zones: { order: "주문", station: "굽기" },
     spawnGap: (d) => (d.lamp ? BUNG_SPAWN_GAP_LAMP : BUNG_SPAWN_GAP),
+    patience: (d, m) => Math.round(m.patience * (BUNG_STOVE_MUL[d.stove || 0] || 1)), // 초 단위로 반올림
     createOrder, initStation, step, serve,
     drawBg, drawCounterTop, drawCounter, orderSize, drawOrder, drawStation, drawTickets,
     stationHotspots, onKey,

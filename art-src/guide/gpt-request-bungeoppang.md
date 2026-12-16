@@ -3,7 +3,7 @@
 두 번째 미니게임인 붕어빵 포장마차에 쓸 그림을 받기 위한 요청문입니다. 게임 규칙은 붕어빵 기획서를 따릅니다.
 GPT 프로젝트 지침([gpt-project-instructions.md](gpt-project-instructions.md))이 들어 있다는 기준으로, 공통 규칙은 빼고 적었습니다.
 
-> 2026-12-16: 요청 1~8의 그림을 모두 받아 게임에 넣었습니다. 원본은 `art-src/bungeoppang/`, 정리 스크립트는 `art-src/tools/bungeoppang_proc.py`입니다.
+> 2026-12-16: 요청 1~8의 그림을 모두 받아 게임에 넣었습니다. 뒤에 더한 가게 늘리기 "손님 난로" 아이콘은 아직 그림이 없어 도형으로 그립니다. 원본은 `art-src/bungeoppang/`, 정리 스크립트는 `art-src/tools/bungeoppang_proc.py`입니다.
 
 | 요청 | 내용 | 첨부 그림 | 우선순위 |
 |---|---|---|---|
