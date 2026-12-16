@@ -10,6 +10,7 @@
 
 const MINIGAMES = [
   { id: "cafe", btn: "cafe-btn", panel: "cafe", close: () => typeof Cafe !== "undefined" && Cafe.close() },
+  { id: "bungeoppang", btn: "bungeoppang-btn", panel: "bungeoppang", close: () => typeof Bungeoppang !== "undefined" && Bungeoppang.close() },
 ];
 
 const Minigames = (() => {

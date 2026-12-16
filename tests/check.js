@@ -14,6 +14,7 @@ const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 const { checkCafe } = require("./cafe");
+const { checkBungeoppang } = require("./bungeoppang");
 
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(__dirname, "out");
@@ -444,6 +445,7 @@ async function checkTwoDevices(browser, base) {
     await checkScreens(browser, base, "detail");
     await checkTwoDevices(browser, base);
     await checkCafe({ browser, base, openDevice, saveData, check, OUT });
+    await checkBungeoppang({ browser, base, openDevice, saveData, check, OUT });
   } catch (e) {
     check("점검 스크립트가 끝까지 돎", false, e.message.split("\n")[0]);
   }
