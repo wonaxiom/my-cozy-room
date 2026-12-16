@@ -25,7 +25,7 @@ SHEETS = [
 
 # 틀 한 칸 (2줄 × 6칸): 손잡이가 칸 밖으로 나와서 빈틈으로 나누지 않고 같은 크기의 칸으로 자름
 # 3 × 3 틀이 굽기 화면 철판에 들어가게 틀 몸통이 약 24 × 16도트가 되도록 줄임
-# 뒷면 굽는 중(cell-cook2)은 굽는 중(cell-cook)을 좌우로 뒤집어 씀 (틀 몸통 자리가 다른 칸과 같게)
+# 뒷면 굽는 중(cell-cook2)은 굽는 중(cell-cook)을 위아래로 뒤집어 씀 (손잡이를 축으로 틀을 뒤집은 모습)
 CELLS = ("gpt-cells.webp", 14, [(60, 325), (330, 660)], [
     ["cell-empty", "cell-batter", *[f"cell-{f}" for f in FILLINGS]],
     ["cell-cook", "cell-flip", None, "cell-done", "cell-burnt", "cell-locked"],
@@ -138,7 +138,11 @@ def main():
             if not name: continue
             x0, x1 = round(i * cw), round((i + 1) * cw)
             out[name] = pixelize(a[y0:y1, x0:x1], m[y0:y1, x0:x1], p)
-    out["cell-cook2"] = out["cell-cook"][:, ::-1].copy()
+    o = out["cell-cook"]
+    ys = np.nonzero(o[:, :, 3].any(1))[0]
+    flip = o.copy()                                  # 빈 줄은 그대로 두고 몸통 줄만 뒤집음 (자리가 같게)
+    flip[ys.min():ys.max() + 1] = o[ys.min():ys.max() + 1][::-1]
+    out["cell-cook2"] = flip
     w = max(o.shape[1] for o in out.values())
     h = max(o.shape[0] for o in out.values())
     cells = {}

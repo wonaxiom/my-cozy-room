@@ -23,9 +23,9 @@ const BUNG_FILLINGS = [
   { id: "choco", name: "초코", price: 3, color: "#4f2c1e", unlock: 100 },
   { id: "potato", name: "고구마", price: 3, color: "#f0a83c", unlock: 150 },
 ];
-// 붕어빵 틀: 1~9번 칸을 키패드처럼 3 × 3으로 놓음 (1 2 3 / 4 5 6 / 7 8 9). 단계별로 쓸 수 있는 칸 번호
-// 숫자 키 1~9로도 그 칸을 누름 (굽기 화면에서)
-const BUNG_MOLD_OPEN = [[1, 2, 4, 5], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6, 7, 8, 9]];
+// 붕어빵 틀: 1~9번 칸을 숫자 키패드와 같게 3 × 3으로 놓음 (7 8 9 / 4 5 6 / 1 2 3). 단계별로 쓸 수 있는 칸 번호
+// 숫자 키 1~9로도 그 번호 칸을 누름 (굽기 화면에서). 처음에는 위 두 줄의 왼쪽 2칸씩, 다음은 위 두 줄, 마지막은 전부
+const BUNG_MOLD_OPEN = [[7, 8, 4, 5], [7, 8, 9, 4, 5, 6], [7, 8, 9, 4, 5, 6, 1, 2, 3]];
 const BUNG_COOK_SECONDS = [4, 3, 2.2];     // 화력 단계별 한 면이 익는 시간
 const BUNG_GOOD_SECONDS = 4;               // 익은 뒤 뒤집거나 꺼낼 수 있는 시간 (지나면 탐)
 const BUNG_FILL_SHOW_MS = 400;             // 속을 넣고 뚜껑이 닫히기 전 잠깐 보여 주는 시간
@@ -64,7 +64,10 @@ const Bungeoppang = (() => {
   const fillingsOpen = (game) => BUNG_FILLINGS.filter((f) => !f.unlock || game.unlocked(f.id));
   const cookMs = (game) => (BUNG_COOK_SECONDS[game.level("fire")] || BUNG_COOK_SECONDS[0]) * 1000;
   const goodMs = BUNG_GOOD_SECONDS * 1000;
-  const openCells = (game) => (BUNG_MOLD_OPEN[game.level("mold")] || BUNG_MOLD_OPEN[0]).map((n) => n - 1); // 쓸 수 있는 칸 (0부터)
+  // 칸 자리(0부터, 왼쪽 위에서 줄마다 오른쪽으로) ↔ 칸 번호(키패드 숫자)
+  const keyOf = (i) => (2 - Math.floor(i / 3)) * 3 + (i % 3) + 1;
+  const cellOf = (n) => (2 - Math.floor((n - 1) / 3)) * 3 + ((n - 1) % 3);
+  const openCells = (game) => (BUNG_MOLD_OPEN[game.level("mold")] || BUNG_MOLD_OPEN[0]).map(cellOf); // 쓸 수 있는 칸 자리
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
   // ---- 자리 (만드는 화면 칸, 한 칸 = 2도트) ----
@@ -359,7 +362,7 @@ const Bungeoppang = (() => {
       // 뚜껑 닫힘 (cook, flip, cook2): 붕어빵 모양이 도드라진 무쇠 뚜껑과 손잡이
       D.rect(x + 1, y + 1, CELL.w - 2, CELL.h - 2, "#403a3a");
       fish(ctx, cx, cy, 20, 11, "#4a4343", "#5e5656", false);
-      const hx = name === "cell-cook2" ? x - 2 : x + CELL.w - 1;
+      const hx = x + CELL.w - 1;
       D.rect(hx, cy - 1, 3, 3, "#8a5a34");
       if (name === "cell-flip") steam(D, cx, y, now);
     }
@@ -370,7 +373,7 @@ const Bungeoppang = (() => {
 
   // 칸 위에 얹는 것: 칸 번호 (왼쪽 위, 숫자 키와 같음)와 굽기 막대
   function drawCellTop(D, game, c, i, x, y, locked, now) {
-    D.text(String(i + 1), x + 2, y + 2, locked ? "#8a8282" : "#5a4636", 4);
+    D.text(String(keyOf(i)), x + 2, y + 2, locked ? "#8a8282" : "#5a4636", 4);
     if (!locked) drawBar(D, game, c, x, y, now);
   }
 
@@ -459,9 +462,9 @@ const Bungeoppang = (() => {
   function onKey(game, e) {
     const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
     if (!m || game.rt.zone !== "station") return false;
-    const i = Number(m[1]) - 1;
+    const n = Number(m[1]), i = cellOf(n);
     if (openCells(game).includes(i)) tapCell(game, i);
-    else game.say(`${i + 1}번 칸은 붕어빵 틀을 늘리면 쓸 수 있어요.`);
+    else game.say(`${n}번 칸은 붕어빵 틀을 늘리면 쓸 수 있어요.`);
     return true;
   }
 
@@ -512,9 +515,9 @@ const Bungeoppang = (() => {
       ctx.fillRect(3, 3, 34, 34);
       for (let i = 0; i < 9; i++) {
         const x = 5 + (i % 3) * 10.5, y = 5 + Math.floor(i / 3) * 10.5;
-        ctx.fillStyle = open.includes(i + 1) ? "#141111" : "#5a5454";
+        ctx.fillStyle = open.includes(keyOf(i)) ? "#141111" : "#5a5454";
         ctx.fillRect(x, y, 9, 9);
-        if (open.includes(i + 1)) fish(ctx, x + 4.5, y + 4.5, 8, 5, "#3d3636", null, false);
+        if (open.includes(keyOf(i))) fish(ctx, x + 4.5, y + 4.5, 8, 5, "#3d3636", null, false);
       }
     });
     if (id === "fire") return iconCanvas((ctx) => {
@@ -579,7 +582,7 @@ const Bungeoppang = (() => {
   }
 
   function playHelp() {
-    return el("p", "cafe-note", "빈 칸 → 반죽 → 속 넣기 → 김이 나면 뒤집기 → 노릇하면 꺼내기. 속 통을 눌러 넣을 속을 골라요. 굽기 화면에서는 숫자 키 1~9로 칸을 누를 수 있어요. ← → 키로 화면을 옮기고, 스페이스로 잠깐 멈춰요.");
+    return el("p", "cafe-note", "빈 칸 → 반죽 → 속 넣기 → 김이 나면 뒤집기 → 노릇하면 꺼내기. 속 통을 눌러 넣을 속을 골라요. 굽기 화면에서는 숫자 키 1~9로 같은 번호 칸을 누를 수 있어요. (칸 번호는 숫자 키패드와 같은 자리) ← → 키로 화면을 옮기고, 스페이스로 잠깐 멈춰요.");
   }
 
   // ---- 엔진에 게임 등록 ----
