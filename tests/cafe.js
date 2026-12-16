@@ -43,7 +43,11 @@ async function checkCafe({ browser, base, openDevice, saveData, check, OUT }) {
     const b = await canvas.boundingBox();
     await page.mouse.click(b.x + (x / 280) * b.width, b.y + (y / 200) * b.height);
   }
-  const click = async (sel) => { await page.locator(sel).first().click(); await wait(250); };
+  const click = async (sel) => {
+    // 아래 메뉴 안의 버튼이면 메뉴부터 엶
+    if (await page.evaluate((s) => { let el = null; try { el = document.querySelector(s); } catch (e) { return false; } const list = el && el.closest("#menu-list"); return !!(list && list.hidden); }, sel)) await page.locator("#menu-btn").click();
+    await page.locator(sel).first().click(); await wait(250);
+  };
   const cafeOpen = () => ev(() => !document.getElementById("cafe").hidden);
   async function openCafe() {
     // 미니게임 목록이 생기면 목록을 거쳐서 엶

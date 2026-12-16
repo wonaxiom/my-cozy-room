@@ -98,6 +98,55 @@ button:hover { background: #f1ece5; }
   gap: 6px;
 }
 
+/* ---- 아래 메뉴: [☰ 메뉴]를 누르면 버튼 위로 목록이 올라옴 (menu.js) ---- */
+.menu { position: relative; }
+
+.menu-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 132px;
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(60, 40, 25, 0.14);
+}
+.menu-list[hidden] { display: none; }
+
+.menu-list button,
+.menu-list button:hover {
+  padding: 8px 10px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+.menu-list button:hover,
+.menu-list button:focus-visible { background: #f1ece5; outline: none; }
+.menu-list button[hidden] { display: none; }
+
+/* 열려 있는 기능: 글자를 진하게, 오른쪽에 점 */
+.menu-list button.active,
+.menu-list button.active:hover {
+  display: flex;
+  justify-content: space-between;
+  color: #7a5034;
+  font-weight: 600;
+  background: #f6efe7;
+}
+.menu-list button.active::after { content: "●"; font-size: 8px; line-height: 18px; }
+
+#menu-btn.open { background: #f1ece5; }
+/* 메뉴 안의 기능이 켜져 있으면 메뉴 버튼에도 점 */
+.menu:has(.menu-list .active) #menu-btn::after { content: "●"; margin-left: 5px; color: #7a5034; font-size: 8px; vertical-align: middle; }
+
+/* 꾸미기 끝내기 */
+#edit-done { flex: none; padding: 6px 14px; font-size: 13px; }
+
 button.active {
   color: #ffffff;
   background: #7a5034;
@@ -901,6 +950,15 @@ body.pip .toolbar button:not(.active) {
   background: #3a3530;
   border-color: #4a443e;
 }
+
+/* 작은 창: 메뉴 목록도 어두운 색으로 */
+body.pip .menu-list { background: #2f2b27; border-color: #4a443e; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+body.pip .toolbar .menu-list button:not(.active) { background: transparent; border: 0; }
+body.pip .toolbar .menu-list button:not(.active):hover,
+body.pip .toolbar .menu-list button:focus-visible { background: #3a3530; }
+body.pip .toolbar .menu-list button.active { color: #f4efe8; background: #4a3a2e; }
+body.pip .menu:has(.menu-list .active) #menu-btn::after { color: #e0b48a; }
+body.pip .toolbar #menu-btn.open { background: #4a443e; }
 
 /* ---- 첫 화면 (불러오는 중, 로그인, 시작 설정) ---- */
 .screen {
@@ -1871,11 +1929,11 @@ body.side-mode .tycoon { display: none; } /* 미니게임은 세로 보기에서
   .top { flex-wrap: wrap; }
   #app { padding: 8px; }
 
-  /* 아래 버튼: 방 바꾸기 한 줄, 기능 버튼 한 줄 (누르기 쉽게 크게) */
-  .toolbar { flex-wrap: wrap; gap: 6px; }
-  .room-picker { width: 100%; justify-content: center; }
-  .actions { width: 100%; }
-  .actions button { flex: 1; padding: 9px 0; font-size: 14px; }
+  /* 아래 버튼: 방 바꾸기와 메뉴 한 줄 (누르기 쉽게 크게) */
+  .toolbar { gap: 6px; }
+  #menu-btn { padding: 9px 14px; font-size: 14px; }
+  .menu-list { min-width: 160px; }
+  .menu-list button, .menu-list button:hover { padding: 11px 12px; font-size: 14px; }
 
   /* 상점·집중·친구 창이 열리면 방 칸을 화면 높이만큼 늘려서 목록이 잘 보이게 */
   .stage:has(> .shop:not([hidden])),
