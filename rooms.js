@@ -6,6 +6,7 @@
 // shape    : 방 모양. "box"(네모난 방) / "attic"(삼각 지붕 다락방) / "round"(원형 탑방) / "train"(기차 객실)
 // width, depth : 바닥 크기 (기본 72 x 72, game.js의 ROOM)
 // loft, stairs : (네모난 방만) 복층 방의 2층과 계단. 자세한 설명은 game-loft.js 맨 위
+// ladder       : 방 앞 왼쪽 가장자리의 바닥 문과 아래로 내려가는 사다리 위치 (x). game-room.js의 drawOutsideFront
 // outside      : 방 바깥 모습. "tree"면 방이 큰 나무 위에 얹힘 (줄기·가지·나뭇잎, 창밖에도 나뭇잎). game-room.js의 drawOutside
 // notch    : (네모난 방만) 바닥 앞쪽 오른편 모서리를 [가로, 세로]만큼 잘라 L자 방으로. 캐릭터는 안쪽 모서리를 돌아서 걸음
 // grow     : 방 넓히기 한 단계마다 늘어나는 [가로, 세로] 길이 (없으면 가로·세로 모두 ROOM_GROW_STEP)
@@ -255,6 +256,7 @@ const ROOMS = [
     grow: [4, 4],
     offset: [0, -6],
     outside: "tree",
+    ladder: 8,
     price: 2500,
     wallHeight: 44,
     colors: { floorEdge: "#7a5232" },

@@ -427,6 +427,7 @@ function tick(dt) {
   drawShell();
   drawWallPattern();
   drawFloorPattern();
+  drawOutsideFront();
   drawWindow(phase);
   drawClock();
   floorItems.forEach(drawItem);
