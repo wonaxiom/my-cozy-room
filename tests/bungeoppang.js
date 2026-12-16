@@ -115,7 +115,7 @@ async function checkBungeoppang({ browser, base, openDevice, saveData, check, OU
   check("붕어빵: 영업 90초, 첫 손님 0.8초", s.endAt === 90000 && s.nextAt === 800, `${s.endAt} ${s.nextAt}`);
   let g = await guestNow();
   s = await state();
-  check("붕어빵 손님: 기다림 50초 (보통)", g.total === 50000, `${g.total}`);
+  check("붕어빵 손님: 기다림 70초 (보통)", g.total === 70000, `${g.total}`);
   check("붕어빵 주문: 3개 (고정 무작위), 슈크림 × 3 = 6코인", s.orders[0].items === "cream3" && s.orders[0].price === 6, JSON.stringify(s.orders[0]));
   await ev(() => { const r = Bungeoppang.round(); r.nextAt = r.t; });
   await tick(20);
@@ -272,18 +272,19 @@ async function checkBungeoppang({ browser, base, openDevice, saveData, check, OU
   // ---- 8. 가게 늘리기 ----
   await openGame();
   before = await coinsNow();
-  for (const name of ["초코 붕어빵", "붕어빵 틀", "화력", "포장마차 등불"]) {
+  for (const name of ["초코 붕어빵", "붕어빵 틀", "화력", "포장마차 등불", "손님 난로"]) {
     await click(`#bungeoppang-body .cafe-item:has-text("${name}") button`);
   }
   after = await ev(() => save.coins);
   dd = await ev(() => save.tycoons.bungeoppang);
-  check("붕어빵 가게 늘리기: 가격 (100 + 200 + 150 + 250)", before - after === 700, `${before} → ${after}`);
-  check("붕어빵 가게 늘리기: 단계 저장", dd.mold === 1 && dd.fire === 1 && dd.lamp === 1 && dd.menu.join() === "choco", JSON.stringify(dd));
+  check("붕어빵 가게 늘리기: 가격 (100 + 200 + 150 + 250 + 150)", before - after === 850, `${before} → ${after}`);
+  check("붕어빵 가게 늘리기: 단계 저장", dd.mold === 1 && dd.fire === 1 && dd.lamp === 1 && dd.stove === 1 && dd.menu.join() === "choco", JSON.stringify(dd));
   await page.screenshot({ path: path.join(OUT, "bungeoppang-shop.png") });
   await start();
   g = await guestNow();
   s = await state();
   check("붕어빵 효과: 초코를 열면 주문에 나옴 (연 속 중 마지막)", s.orders[0].items === "choco3", s.orders[0].items);
+  check("붕어빵 효과: 난로 1단계 → 기다림 1.2배 (70 × 1.2 = 84초)", g.total === 84000, `${g.total}`);
   await ev(() => { const r = Bungeoppang.round(); r.nextAt = r.t; });
   await tick(20);
   check("붕어빵 효과: 등불 → 손님 간격 4.5~7초 (고정 무작위 6.975초)", (await state()).nextIn > 6900 && (await state()).nextIn <= 6975, `${(await state()).nextIn}`);
@@ -303,14 +304,14 @@ async function checkBungeoppang({ browser, base, openDevice, saveData, check, OU
   await click('#bungeoppang-body .cafe-modes button:has-text("어려움")');
   await start();
   g = await guestNow();
-  check("붕어빵 난이도: 어려움 → 기다림 40초", g.total === 40000 && (await ev(() => save.tycoons.bungeoppang.mode)) === "hard", `${g.total}`);
+  check("붕어빵 난이도: 어려움 → 기다림 55초 (난로 1.2배 = 66초)", g.total === 66000 && (await ev(() => save.tycoons.bungeoppang.mode)) === "hard", `${g.total}`);
   await ev(() => { Math.random = () => 0.3; }); // 0.12 ~ 0.27은 급한 손님, 0.27 ~ 0.37은 단체 손님
   await ev(() => { const r = Bungeoppang.round(); r.guests = []; r.orders = []; r.nextAt = r.t; });
   await tick(20);
   s = await state();
   await ev(() => { Math.random = () => 0.99; Bungeoppang.round().nextAt = 1e15; });
   const groupCount = s.orders[0].items.split("+").reduce((n, x) => n + Number(x.replace(/\D/g, "")), 0);
-  check("붕어빵 단체 손님: 4~5개 주문, 기다림 1.5배", s.guests[0].kind === "group" && groupCount >= 4 && groupCount <= 5 && s.guests[0].total === 60000, `${s.guests[0].kind} ${s.orders[0].items} ${s.guests[0].total}`);
+  check("붕어빵 단체 손님: 4~5개 주문, 기다림 1.5배", s.guests[0].kind === "group" && groupCount >= 4 && groupCount <= 5 && s.guests[0].total === 99000, `${s.guests[0].kind} ${s.orders[0].items} ${s.guests[0].total}`);
   await page.keyboard.press("Escape"); await wait(200);
   check("붕어빵: Esc로 창 닫기", !(await shown("bungeoppang")));
 

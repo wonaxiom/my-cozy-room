@@ -353,6 +353,9 @@ async function checkScreens(browser, base, art) {
     res.heroHit = hero.heartT > 0;
     // 끌어서 옮기면 화면이 움직이고 따라가기가 꺼지며, 끝난 뒤 클릭은 무시
     cam.follow = true;
+    // 캐릭터가 방 왼쪽 끝에 있으면 화면이 이미 왼쪽 끝이라 더 옮길 수 없으므로, 조금 오른쪽에서 시작
+    cam.x += 20;
+    clampCam();
     const before = cam.x;
     fire("pointerdown", c.x, c.y);
     fire("pointermove", c.x + 40, c.y);
