@@ -153,6 +153,13 @@ const Settings = (() => {
 
   // ---- 키 누름 (game-edit.js의 onKey에서 부름). 처리했으면 true ----
   const shown = (el) => el && !el.hidden && !el.disabled && el.getClientRects().length > 0;
+  // 단축키로 누를 수 있는 버튼인지: 아래 메뉴 안의 버튼은 메뉴가 닫혀 있어도, 메뉴 버튼이 보이고 버튼 자체가 숨겨지지 않았으면 됨
+  const usable = (btn) => {
+    const list = btn && btn.closest(".menu-list");
+    if (!list) return shown(btn);
+    const style = btn.ownerDocument.defaultView.getComputedStyle(btn);
+    return !btn.hidden && !btn.disabled && style.display !== "none" && shown(list.closest(".menu"));
+  };
   const typing = (t) => t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
 
   // Esc: 위에 떠 있는 창부터 하나씩 닫기
@@ -208,7 +215,7 @@ const Settings = (() => {
       return true;
     }
     const btn = find(a.btn);
-    if (!shown(btn)) return false;
+    if (!usable(btn)) return false;
     e.preventDefault();
     btn.click();
     return true;
