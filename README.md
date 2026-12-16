@@ -284,7 +284,7 @@
 - **코인:** 한 판 매출만큼 받고, 하루(한국 날짜)에 보통 80, 어려움 100까지입니다. 카페와 따로 셉니다.
 - **가게 늘리기:** 초코·고구마 붕어빵(100, 150), 붕어빵 틀 6칸·9칸(200, 400), 화력 3초·2.2초(150, 300), 포장마차 등불(250, 손님이 더 자주 옴)
 - 수치는 `bungeoppang.js` 맨 위(`BUNG_*`)에서 바꿉니다. 기록은 저장 데이터의 `tycoons.bungeoppang`에 들어가 계정에도 저장됩니다. (카페 기록 `cafe`와 따로)
-- **그림:** 지금은 도형으로 그린 임시 그림입니다. [붕어빵 그림 요청문](art-src/guide/gpt-request-bungeoppang.md)으로 받은 그림을 `img/bungeoppang/`에 넣고 `BUNG_ART`에 이름을 적으면 바뀝니다.
+- **그림:** GPT로 받은 그림(`img/bungeoppang/`)을 씁니다. 원본은 `art-src/bungeoppang/`, 정리 스크립트는 `art-src/tools/bungeoppang_proc.py`, 요청문은 [붕어빵 그림 요청문](art-src/guide/gpt-request-bungeoppang.md)에 있습니다. `BUNG_ART`에 적은 그림만 쓰고, 없는 그림은 도형으로 그립니다.
 - 랭킹은 아직 없습니다.
 
 **공통 타이쿤 엔진** (`tycoon-engine.js`)

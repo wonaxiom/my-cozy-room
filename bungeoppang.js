@@ -6,8 +6,8 @@
 // 뒤집거나 꺼낼 때를 놓치면 붕어빵이 탑니다. (탄 붕어빵은 버리기만 하고 실수로 세지 않음)
 // 실수는 손님이 기다리다 화나서 나가는 것뿐이고, 3번이면 영업이 일찍 끝납니다.
 //
-// 그림: 지금은 도형으로 그린 임시 그림입니다. GPT 그림이 오면 img/bungeoppang/에 넣고
-//       BUNG_ART에 이름을 적으면 그 그림으로 바뀝니다. (요청문: art-src/guide/gpt-request-bungeoppang.md)
+// 그림: img/bungeoppang/ (원본 art-src/bungeoppang/, 정리 도구 art-src/tools/bungeoppang_proc.py)
+//       BUNG_ART에 적은 그림만 쓰고, 없는 그림은 도형으로 그립니다. (요청문: art-src/guide/gpt-request-bungeoppang.md)
 // =============================================================
 
 const BUNG_ROUND_SECONDS = 90;   // 한 판 영업 시간
@@ -34,11 +34,11 @@ const BUNG_ORDER_COUNTS = [[1, 0.4], [2, 0.4], [3, 0.2]]; // 한 손님이 사�
 const BUNG_SPAWN_GAP = [6, 9];             // 손님 간격(초)
 const BUNG_SPAWN_GAP_LAMP = [4.5, 7];      // 등불을 달면
 
-// 특별 손님 (그림이 없는 단체 손님은 무작위 모습). count: 사는 개수 [최소, 최대]
+// 특별 손님. count: 사는 개수 [최소, 최대]
 const BUNG_GUESTS = [
   { id: "rich", name: "큰손 손님", chance: 0.12, tipMul: 3, midTip: true, patienceMul: 1, hello: "팁은 두둑이 줄게요", color: "#9a7420", art: "img/cafe/guest-rich.png" },
   { id: "rush", name: "급한 손님", chance: 0.15, tipMul: 1, midTip: false, patienceMul: 0.6, hello: "빨리 좀 주세요!", color: "#c0463a", art: "img/cafe/guest-rush.png" },
-  { id: "group", name: "단체 손님", chance: 0.10, tipMul: 1, midTip: false, patienceMul: 1.5, hello: "친구들 것까지 주세요!", color: "#3f6aa0", count: [4, 5] },
+  { id: "group", name: "단체 손님", chance: 0.10, tipMul: 1, midTip: false, patienceMul: 1.5, hello: "친구들 것까지 주세요!", color: "#3f6aa0", count: [4, 5], art: "img/bungeoppang/guest-group.png" },
 ];
 
 // 가게 늘리기: 저장값(data[id])이 지금 단계, prices는 다음 단계로 올리는 가격
@@ -49,7 +49,13 @@ const BUNG_UPGRADES = [
 ];
 
 // 받은 그림 이름 (img/bungeoppang/이름.png). 여기 적은 그림만 불러오고, 없으면 임시 도형으로 그림
-const BUNG_ART = [];
+const BUNG_ART = [
+  "fish", "filling-red", "filling-cream", "filling-choco", "filling-potato",
+  "cell-empty", "cell-batter", "cell-red", "cell-cream", "cell-choco", "cell-potato",
+  "cell-cook", "cell-flip", "cell-cook2", "cell-done", "cell-burnt", "cell-locked",
+  "brew-bg", "tub-red", "tub-cream", "tub-choco", "tub-potato", "trash",
+  "bg", "counter", "rack", "guest-group", "mold1", "mold2", "mold3", "fire", "lamp",
+];
 
 const Bungeoppang = (() => {
   const fillingOf = (id) => BUNG_FILLINGS.find((f) => f.id === id);
@@ -60,12 +66,12 @@ const Bungeoppang = (() => {
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
   // ---- 자리 (만드는 화면 칸, 한 칸 = 2도트) ----
-  const CELL = { w: 26, h: 17, x0: 14, y0: 27, dx: 29, dy: 19 }; // 틀 칸: 3줄 × 3칸 (왼쪽 철판)
-  const TUB = { spots: [[111, 50], [130, 50], [111, 72], [130, 72]], w: 16, h: 18 }; // 속 통 2 × 2 (오른쪽 작업대, 바닥 가운데)
-  const TRASH = { x: 120, y: 96, w: 18, h: 18 };                  // 버리는 통 (오른쪽 아래)
+  const CELL = { w: 24, h: 16, x0: 11, y0: 41, dx: 26, dy: 16 }; // 틀 칸: 3줄 × 3칸 (왼쪽 철판 안)
+  const TUB = { spots: [[100, 63], [116, 63], [132, 63], [100, 91]], w: 16, h: 20 }; // 속 통 (오른쪽 작업대, 바닥 가운데)
+  const TRASH = { x: 132, y: 91, w: 16, h: 20 };                  // 버리는 통 (오른쪽 아래)
   const TICKETS = [108, 142, 176];                                // 주문서 가운데 x (도트, 손님 자리 순서)
-  const TICKET_TOP = 11;
-  const RACK = { x: 60, y: 148, w: 160, h: 30 };                  // 주문 화면 진열대 (도트)
+  const TICKET_TOP = 22;
+  const RACK = { x: 85, y: 120, w: 110, h: 32 };                  // 주문 화면 진열대 (도트, 카운터 위)
   const cellPos = (i) => ({ x: CELL.x0 + (i % 3) * CELL.dx, y: CELL.y0 + Math.floor(i / 3) * CELL.dy });
 
   // ---- 임시 그림 도구 ----
@@ -95,15 +101,21 @@ const Bungeoppang = (() => {
   // 받은 그림이 있으면 그 그림 (바닥 가운데 기준)
   const pic = (D, name, cx, by) => BUNG_ART.includes(name) && D.img(`img/bungeoppang/${name}.png`, cx, by);
 
-  // 작은 붕어빵 + 속 표시 (말풍선, 주문서, 진열대)
-  function miniFish(D, cx, cy, filling, faded) {
+  // 속 표시 (말풍선, 주문서, 진열대). scale: 그림 크기 배율 (주문서는 작게)
+  function miniFish(D, cx, cy, filling, faded, scale = 1) {
     const ctx = D.ctx;
     ctx.globalAlpha = faded ? 0.35 : 1;
-    if (!pic(D, "fish", cx, cy + 4)) fish(ctx, cx, cy, 14, 8, "#e0a050", "#7a4a24");
-    ctx.beginPath();
-    ctx.arc(cx + 1, cy, 1.8, 0, Math.PI * 2);
-    ctx.fillStyle = fillingOf(filling).color;
-    ctx.fill();
+    const i = BUNG_ART.includes(`filling-${filling}`) && Tycoon.load(`img/bungeoppang/filling-${filling}.png`);
+    if (i) {
+      const w = Math.round(i.width * scale), h = Math.round(i.height * scale);
+      ctx.drawImage(i, Math.round(cx - w / 2), Math.round(cy - h / 2), w, h);
+    } else {
+      fish(ctx, cx, cy, 14, 8, "#e0a050", "#7a4a24");
+      ctx.beginPath();
+      ctx.arc(cx + 1, cy, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = fillingOf(filling).color;
+      ctx.fill();
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -263,24 +275,23 @@ const Bungeoppang = (() => {
       D.rect(RACK.x + 1, RACK.y + 1, RACK.w - 2, RACK.h - 2, "#c9ced6");
       for (let x = RACK.x + 4; x < RACK.x + RACK.w - 2; x += 4) D.rect(x, RACK.y + 1, 1, RACK.h - 2, "#aeb4be");
     }
-    const sw = RACK.w / open.length;
+    const sw = (RACK.w - 8) / open.length;
     open.forEach((f, i) => {
-      const cx = RACK.x + sw * i + sw / 2;
+      const cx = RACK.x + 4 + sw * i + sw / 2;
       const n = st.rack[f.id] || 0;
-      miniFish(D, cx - 6, RACK.y + 12, f.id, !n);
-      D.text(`${n}`, cx + 9, RACK.y + 12, n ? "#3a2a24" : "#8a8f98", 8);
-      D.text(f.name, cx, RACK.y + 24, "#5a4636", 6);
+      miniFish(D, cx - 5, RACK.y + 12, f.id, !n);
+      D.text(`${n}`, cx + 8, RACK.y + 12, n ? "#3a2a24" : "#8a8f98", 8);
+      D.text(f.name, cx, RACK.y + 22, "#5a4636", 6);
     });
-    D.text("진열대", RACK.x + RACK.w / 2, RACK.y - 5, "#7a5034", 7);
   }
 
   // 말풍선 안: 속마다 한 줄 (붕어빵 그림, 속 이름, 개수)
-  const orderSize = (order) => [44, order.items.length * 10 + 2];
+  const orderSize = (order) => [36, order.items.length * 12 + 1];
   function drawOrder(D, order, x, y) {
     order.items.forEach((it, i) => {
-      const cy = y + 5 + i * 10;
-      miniFish(D, x + 10, cy, it.id);
-      D.text(`×${it.qty}`, x + 30, cy, "#3a2a24", 7);
+      const cy = y + 6.5 + i * 12;
+      miniFish(D, x + 11, cy, it.id);
+      D.text(`×${it.qty}`, x + 26, cy, "#3a2a24", 7);
     });
   }
 
@@ -308,7 +319,7 @@ const Bungeoppang = (() => {
         D.rect(x - 7, by - 9 - up, 14, 9, "#b8bec6");
       }
       if (st.sel === f.id) {
-        D.roundRect(x - 9, by - 17 - up, 18, 19, 3);
+        D.roundRect(x - 9, by - 19 - up, 18, 21, 3);
         ctx.lineWidth = 1;
         ctx.strokeStyle = "#fff1b8";
         ctx.stroke();
@@ -325,7 +336,7 @@ const Bungeoppang = (() => {
     const { x, y } = cellPos(i), ctx = D.ctx;
     const cx = x + CELL.w / 2, cy = y + CELL.h / 2;
     const name = locked ? "cell-locked" : cellArt(game, c, now);
-    if (pic(D, name, cx, y + CELL.h)) return drawCellTop(D, game, c, i, x, y, locked, now);
+    if (pic(D, name, cx, y + CELL.h + 1)) return drawCellTop(D, game, c, i, x, y, locked, now);
     D.rect(x, y, CELL.w, CELL.h, "#1c1919");
     if (name === "cell-locked") {
       D.rect(x + 1, y + 1, CELL.w - 2, CELL.h - 2, "#4d4747");
@@ -356,7 +367,7 @@ const Bungeoppang = (() => {
 
   // 칸 위에 얹는 것: 칸 번호 (왼쪽 위, 숫자 키와 같음)와 굽기 막대
   function drawCellTop(D, game, c, i, x, y, locked, now) {
-    D.text(String(i + 1), x + 3, y + 3, locked ? "#8a8282" : "#5a4636", 4);
+    D.text(String(i + 1), x + 2, y + 2, locked ? "#8a8282" : "#5a4636", 4);
     if (!locked) drawBar(D, game, c, x, y, now);
   }
 
@@ -372,15 +383,15 @@ const Bungeoppang = (() => {
     return p.kind === "cook" ? "cell-cook2" : "cell-done";
   }
 
-  // 칸 아래 막대: 굽는 동안 노랗게 차고, 뒤집거나 꺼낼 때는 초록, 타기 직전에는 빨갛게 깜빡임
+  // 칸 아래쪽 막대: 굽는 동안 노랗게 차고, 뒤집거나 꺼낼 때는 초록, 타기 직전에는 빨갛게 깜빡임
   function drawBar(D, game, c, x, y, now) {
     if (c.state !== "front" && c.state !== "back") return;
-    const p = phase(game, c, now), by = y + CELL.h + 1;
-    D.rect(x + 2, by, CELL.w - 4, 1, "#141111");
-    if (p.kind === "cook") return D.rect(x + 2, by, Math.round((CELL.w - 4) * p.r), 1, "#e0b24f");
+    const p = phase(game, c, now), by = y + CELL.h - 1, bx = x + 5, bw = CELL.w - 10;
+    D.rect(bx - 1, by - 1, bw + 2, 3, "#141111");
+    if (p.kind === "cook") return D.rect(bx, by, Math.round(bw * p.r), 1, "#e0b24f");
     const danger = p.r > 0.6;
     if (danger && Math.floor(now / 150) % 2) return;
-    D.rect(x + 2, by, Math.round((CELL.w - 4) * (1 - p.r)), 1, danger ? "#e05a4a" : "#7fd06a");
+    D.rect(bx, by, Math.round(bw * (1 - p.r)), 1, danger ? "#e05a4a" : "#7fd06a");
   }
 
   function steam(D, cx, y, now) {
@@ -409,9 +420,9 @@ const Bungeoppang = (() => {
       const cx = TICKETS[t.spot] + t.shake, top = TICKET_TOP;
       if (!D.img("img/cafe/ticket.png", cx, top + 39)) D.rect(cx - 14, top, 28, 39, "#fbf5e6");
       t.order.items.forEach((it, i) => {
-        const cy = top + 9 + i * 7;
-        miniFish(D, cx - 4, cy, it.id);
-        D.text(`${it.qty}`, cx + 8, cy, "#3a2a24", 6);
+        const cy = top + 10 + i * 7;
+        miniFish(D, cx - 4, cy, it.id, false, 0.6);
+        D.text(`${it.qty}`, cx + 7, cy, "#3a2a24", 6);
       });
       D.rect(cx - 10, top + 34, 20, 2, "#e4ded6");
       D.rect(cx - 10, top + 34, Math.round(20 * t.ratio), 2, t.barColor);
@@ -431,10 +442,10 @@ const Bungeoppang = (() => {
         front: "뒤집기",
         back: "꺼내기",
       }[c.state];
-      list.push({ name, x, y, w: CELL.w, h: CELL.h + 2, act: () => tapCell(game, i) });
+      list.push({ name, x, y, w: CELL.w, h: CELL.h, act: () => tapCell(game, i) });
     }
-    fillingsOpen(game).forEach((f, i) => list.push({ name: `${f.name} 고르기`, x: TUB.spots[i][0] - 8, y: TUB.spots[i][1] - 18, w: TUB.w, h: TUB.h + 2, act: () => pickFilling(game, f.id) }));
-    list.push({ name: "탄 붕어빵 모두 버리기", x: TRASH.x - 9, y: TRASH.y - 18, w: TRASH.w, h: TRASH.h + 2, act: () => trashBurnt(game) });
+    fillingsOpen(game).forEach((f, i) => list.push({ name: `${f.name} 고르기`, x: TUB.spots[i][0] - 8, y: TUB.spots[i][1] - TUB.h, w: TUB.w, h: TUB.h, act: () => pickFilling(game, f.id) }));
+    list.push({ name: "탄 붕어빵 모두 버리기", x: TRASH.x - 8, y: TRASH.y - TRASH.h, w: TRASH.w, h: TRASH.h, act: () => trashBurnt(game) });
     return list;
   }
 
@@ -469,7 +480,19 @@ const Bungeoppang = (() => {
     return c;
   }
 
+  // 받은 그림 (가게 늘리기, 메뉴판)
+  function artIcon(name, size) {
+    const i = el("img", "cafe-art");
+    i.src = `img/bungeoppang/${name}.png`;
+    i.alt = "";
+    if (size) i.style.width = `${size}px`;
+    return i;
+  }
+
   function shopIcon(kind, id, lv) {
+    if (kind === "unlock" && BUNG_ART.includes(`filling-${id}`)) return artIcon(`filling-${id}`, 26);
+    if (id === "mold" && BUNG_ART.includes("mold1")) return artIcon(`mold${Math.min(lv + 1, 3)}`);
+    if ((id === "fire" || id === "lamp") && BUNG_ART.includes(id)) return artIcon(id);
     if (kind === "unlock") return iconCanvas((ctx) => {
       fish(ctx, 20, 20, 30, 17, "#e0a050", "#7a4a24");
       ctx.beginPath();
@@ -561,7 +584,21 @@ const Bungeoppang = (() => {
   });
   gameRef = api.game;
 
-  // 미니게임 목록 그림 (그림이 오기 전까지 임시 도형)
+  // 받은 그림을 미리 불러 둠 (미니게임 목록을 누를 때 한 번)
+  let loaded = false;
+  const preload = () => {
+    if (loaded) return;
+    loaded = true;
+    BUNG_ART.forEach((n) => Tycoon.load(`img/bungeoppang/${n}.png`));
+  };
+  for (const id of ["minigame-btn", "bungeoppang-btn"]) {
+    const b = document.getElementById(id);
+    if (b) b.addEventListener("pointerdown", preload);
+  }
+  const openNow = api.open;
+  api.open = (...a) => { preload(); return openNow(...a); };
+
+  // 미니게임 목록 그림 (그림이 없을 때만 임시 도형)
   const listPic = document.querySelector("#bungeoppang-btn .minigame-pic") || app.querySelector("#bungeoppang-btn .minigame-pic");
   if (listPic && !BUNG_ART.includes("fish")) {
     const c = iconCanvas((ctx) => fish(ctx, 25, 25, 42, 24, "#e0a050", "#7a4a24"), 50);

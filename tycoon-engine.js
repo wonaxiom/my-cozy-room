@@ -11,6 +11,7 @@
 //   미니게임 목록 버튼(#게임id-btn)을 두고, minigames.js의 MINIGAMES에 한 줄 추가합니다.
 //
 // 저장: save.tycoons[게임id] (카페의 save.cafe는 건드리지 않음)
+// 그림: Tycoon.load(경로)는 그림을 불러 두고, 다 불러왔으면 그 그림을 돌려줌 (아직이면 null)
 // 날짜: 하루 코인 상한은 한국 날짜 기준 (출석·랭킹과 같음)
 // 시간: 영업 시간과 손님 기다림은 '게임 시계'로 잼. 일시정지하거나 탭을 옮기면 게임 시계가 멈춤
 // =============================================================
@@ -917,5 +918,5 @@ const Tycoon = (() => {
     return { open, close, pause, resume, data, game, round: () => rt, tick, freeze: (on) => { frozen = !!on; }, hotspots: () => (rt ? hotspots() : []) };
   }
 
-  return { create, makeDraw, kstDay, W, H, U };
+  return { create, makeDraw, kstDay, load: img, W, H, U };
 })();

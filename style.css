@@ -2371,4 +2371,4 @@ body.pip #side-win-btn { display: none; }
 .tycoon-pause strong { font-size: 15px; color: #7a5034; }
 .tycoon-pause p { margin: 0; color: var(--sub); font-size: 12px; }
 .tycoon-pause-btn { margin-left: auto; padding: 1px 10px; font-size: 12px; border-radius: 999px; }
-.tycoon-hero-bungeoppang { background: linear-gradient(#1f2847, #3d4a72 70%, #dfe5ef 70%); } /* 그림이 오기 전 임시 */
+.tycoon-hero-bungeoppang { background: #3d4a72 url(img/bungeoppang/bg.png) center 70% / cover; image-rendering: pixelated; }
