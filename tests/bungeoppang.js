@@ -18,7 +18,11 @@ async function checkBungeoppang({ browser, base, openDevice, saveData, check, OU
   // ---- 도우미 ----
   const ev = (fn, arg) => page.evaluate(fn, arg);
   const wait = (ms) => page.waitForTimeout(ms);
-  const click = async (sel) => { await page.locator(sel).first().click(); await wait(200); };
+  const click = async (sel) => {
+    // 아래 메뉴 안의 버튼이면 메뉴부터 엶
+    if (await page.evaluate((s) => { let el = null; try { el = document.querySelector(s); } catch (e) { return false; } const list = el && el.closest("#menu-list"); return !!(list && list.hidden); }, sel)) await page.locator("#menu-btn").click();
+    await page.locator(sel).first().click(); await wait(200);
+  };
   const shown = (id) => ev((id) => { const e = document.getElementById(id); return !!e && !e.hidden && e.getClientRects().length > 0; }, id);
   const body = () => ev(() => document.getElementById("bungeoppang-body").innerText);
   const tick = (ms) => ev((ms) => Bungeoppang.tick(ms), ms);
