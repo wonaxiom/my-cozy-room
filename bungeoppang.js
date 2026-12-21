@@ -23,13 +23,14 @@ const BUNG_FILLINGS = [
   { id: "choco", name: "초코", price: 3, color: "#4f2c1e", unlock: 100 },
   { id: "potato", name: "고구마", price: 3, color: "#f0a83c", unlock: 150 },
 ];
+const BUNG_FILLING_KEYS = ["Q", "W", "E", "R"]; // 속 고르기 단축키 (위 속 순서대로, 굽기 화면에서)
 // 붕어빵 틀: 1~9번 칸을 숫자 키패드와 같게 3 × 3으로 놓음 (7 8 9 / 4 5 6 / 1 2 3). 단계별로 쓸 수 있는 칸 번호
 // 숫자 키 1~9로도 그 번호 칸을 누름 (굽기 화면에서). 처음에는 위 두 줄의 왼쪽 2칸씩, 다음은 위 두 줄, 마지막은 전부
 const BUNG_MOLD_OPEN = [[7, 8, 4, 5], [7, 8, 9, 4, 5, 6], [7, 8, 9, 4, 5, 6, 1, 2, 3]];
 const BUNG_COOK_SECONDS = [4, 3, 2.2];     // 화력 단계별 한 면이 익는 시간
 const BUNG_GOOD_SECONDS = 4;               // 익은 뒤 뒤집거나 꺼낼 수 있는 시간 (지나면 탐)
 const BUNG_FILL_SHOW_MS = 400;             // 속을 넣고 뚜껑이 닫히기 전 잠깐 보여 주는 시간
-const BUNG_RACK_MAX = 6;                   // 진열대에 속마다 둘 수 있는 개수
+const BUNG_RACK_SIZES = [6, 9, 12];        // 진열대 단계별로 속마다 둘 수 있는 개수
 const BUNG_ORDER_COUNTS = [[1, 0.4], [2, 0.4], [3, 0.2]]; // 한 손님이 사는 개수와 확률
 const BUNG_SPAWN_GAP = [6, 9];             // 손님 간격(초)
 const BUNG_SPAWN_GAP_LAMP = [4.5, 7];      // 등불을 달면
@@ -47,6 +48,7 @@ const BUNG_UPGRADES = [
   { id: "mold", name: "붕어빵 틀", desc: "한 번에 굽는 칸이 늘어요 (4 → 6 → 9칸)", prices: [200, 400] },
   { id: "fire", name: "화력", desc: "붕어빵이 더 빨리 익어요 (4 → 3 → 2.2초)", prices: [150, 300] },
   { id: "lamp", name: "포장마차 등불", desc: "손님이 더 자주 와요", prices: [250] },
+  { id: "shelf", name: "진열대 넓히기", desc: "속마다 진열대에 더 많이 올려 둘 수 있어요 (6 → 9 → 12개)", prices: [150, 300] },
   { id: "stove", name: "손님 난로", desc: "손님이 몸을 녹이며 더 오래 기다려 줘요 (1 → 1.2 → 1.4배)", prices: [150, 300] },
 ];
 
@@ -64,6 +66,7 @@ const Bungeoppang = (() => {
   const fillingsOpen = (game) => BUNG_FILLINGS.filter((f) => !f.unlock || game.unlocked(f.id));
   const cookMs = (game) => (BUNG_COOK_SECONDS[game.level("fire")] || BUNG_COOK_SECONDS[0]) * 1000;
   const goodMs = BUNG_GOOD_SECONDS * 1000;
+  const rackMax = (game) => BUNG_RACK_SIZES[game.level("shelf")] || BUNG_RACK_SIZES[0];
   // 칸 자리(0부터, 왼쪽 위에서 줄마다 오른쪽으로) ↔ 칸 번호(키패드 숫자)
   const keyOf = (i) => (2 - Math.floor(i / 3)) * 3 + (i % 3) + 1;
   const cellOf = (n) => (2 - Math.floor((n - 1) / 3)) * 3 + ((n - 1) % 3);
@@ -174,7 +177,7 @@ const Bungeoppang = (() => {
     if (c.state === "front") { c.state = "back"; c.t0 = now; return; }
     // 다 익은 붕어빵 꺼내기 → 진열대
     const n = st.rack[c.filling] || 0;
-    if (n >= BUNG_RACK_MAX) return game.say(`진열대에 ${fillingOf(c.filling).name} 붕어빵 자리가 없어요.`);
+    if (n >= rackMax(game)) return game.say(`진열대에 ${fillingOf(c.filling).name} 붕어빵 자리가 없어요.`);
     st.rack[c.filling] = n + 1;
     c.state = "empty";
     c.filling = null;
@@ -324,6 +327,7 @@ const Bungeoppang = (() => {
         D.rect(x - 7, by - 13 - up, 14, 4, f.color);
         D.rect(x - 7, by - 9 - up, 14, 9, "#b8bec6");
       }
+      D.text(BUNG_FILLING_KEYS[BUNG_FILLINGS.indexOf(f)], x - 6, by - 17 - up, "#5a4636", 4);
       if (st.sel === f.id) {
         D.roundRect(x - 9, by - 19 - up, 18, 21, 3);
         ctx.lineWidth = 1;
@@ -459,9 +463,18 @@ const Bungeoppang = (() => {
   }
 
   // 숫자 키 1~9 (위 줄 숫자, 키패드 숫자 모두): 굽기 화면에서 그 번호 칸을 누름
+  // Q·W·E·R: 굽기 화면에서 속 고르기 (팥, 슈크림, 초코, 고구마)
   function onKey(game, e) {
+    if (game.rt.zone !== "station") return false;
+    const k = BUNG_FILLING_KEYS.indexOf(e.code.replace(/^Key/, ""));
+    if (k >= 0 && BUNG_FILLINGS[k]) {
+      const f = BUNG_FILLINGS[k];
+      if (fillingsOpen(game).includes(f)) pickFilling(game, f.id);
+      else game.say(`${f.name} 붕어빵은 가게 늘리기에서 열 수 있어요.`);
+      return true;
+    }
     const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-    if (!m || game.rt.zone !== "station") return false;
+    if (!m) return false;
     const n = Number(m[1]), i = cellOf(n);
     if (openCells(game).includes(i)) tapCell(game, i);
     else game.say(`${n}번 칸은 붕어빵 틀을 늘리면 쓸 수 있어요.`);
@@ -502,6 +515,7 @@ const Bungeoppang = (() => {
     if (kind === "unlock" && BUNG_ART.includes(`filling-${id}`)) return artIcon(`filling-${id}`, 26);
     if (id === "mold" && BUNG_ART.includes("mold1")) return artIcon(`mold${Math.min(lv + 1, 3)}`);
     if ((id === "fire" || id === "lamp") && BUNG_ART.includes(id)) return artIcon(id);
+    if (id === "shelf" && BUNG_ART.includes("rack")) return artIcon("rack", 40);
     if (kind === "unlock") return iconCanvas((ctx) => {
       fish(ctx, 20, 20, 30, 17, "#e0a050", "#7a4a24");
       ctx.beginPath();
@@ -575,14 +589,14 @@ const Bungeoppang = (() => {
     const cook = BUNG_COOK_SECONDS[game.level("fire")] || BUNG_COOK_SECONDS[0];
     box.append(
       el("p", "cafe-note", `한 면이 ${cook}초에 익고, 익은 뒤 ${BUNG_GOOD_SECONDS}초 안에 뒤집거나 꺼내지 않으면 타요.`),
-      el("p", "cafe-note", `진열대에는 속마다 ${BUNG_RACK_MAX}개까지 올릴 수 있어요. 미리 구워 두면 다음 손님에게 바로 건넬 수 있어요.`),
+      el("p", "cafe-note", `진열대에는 속마다 ${rackMax(game)}개까지 올릴 수 있어요. 미리 구워 두면 다음 손님에게 바로 건넬 수 있어요.`),
       el("p", "cafe-note", "큰손 손님은 팁을 많이 주고, 급한 손님은 금방 화를 내고, 단체 손님은 4~5개를 한꺼번에 사요."),
     );
     return box;
   }
 
   function playHelp() {
-    return el("p", "cafe-note", "빈 칸 → 반죽 → 속 넣기 → 김이 나면 뒤집기 → 노릇하면 꺼내기. 속 통을 눌러 넣을 속을 골라요. 굽기 화면에서는 숫자 키 1~9로 같은 번호 칸을 누를 수 있어요. (칸 번호는 숫자 키패드와 같은 자리) ← → 키로 화면을 옮기고, 스페이스로 잠깐 멈춰요.");
+    return el("p", "cafe-note", "빈 칸 → 반죽 → 속 넣기 → 김이 나면 뒤집기 → 노릇하면 꺼내기. 속 통을 누르거나 Q·W·E·R 키로 넣을 속을 골라요. 굽기 화면에서는 숫자 키 1~9로 같은 번호 칸을 누를 수 있어요. (칸 번호는 숫자 키패드와 같은 자리) ← → 키로 화면을 옮기고, 스페이스로 잠깐 멈춰요.");
   }
 
   // ---- 엔진에 게임 등록 ----
@@ -595,7 +609,7 @@ const Bungeoppang = (() => {
     roundSeconds: BUNG_ROUND_SECONDS,
     firstGuestMs: 800,
     lastGuestMs: 8000,
-    saveDefaults: { mold: 0, fire: 0, lamp: 0, stove: 0, mode: BUNG_MODES[0].id },
+    saveDefaults: { mold: 0, fire: 0, lamp: 0, shelf: 0, stove: 0, mode: BUNG_MODES[0].id },
     upgrades: BUNG_UPGRADES,
     unlocks: BUNG_FILLINGS.filter((f) => f.unlock).map((f) => ({ id: f.id, name: `${f.name} 붕어빵`, desc: `한 개 ${f.price}코인짜리 새 메뉴`, price: f.unlock })),
     zones: { order: "주문", station: "굽기" },
