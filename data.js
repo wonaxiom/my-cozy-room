@@ -1016,6 +1016,48 @@ const FURNITURE = {
     category: "furniture", price: 60,
   },
 
+  // ---- 과자 세트 (상시 판매, 가구는 상점 '과자' 스타일) ----
+  // 그림 정리: art-src/tools/sweets_proc.py, 요청문: art-src/guide/gpt-request-sweets.md
+  // 마카롱 스툴: 등받이 없는 의자. 색은 COLOR_VARIANTS (딸기·민트·바닐라)
+  macaronStool: {
+    size: [6, 6, 5], image: "img/furn/macaronStool.png", imageSimple: "img/furn/s/macaronStool.png", hires: true,
+    seat: { z: 5 }, use: "chair",
+    name: "마카롱 스툴", style: "sweets",
+    category: "furniture", price: 60,
+  },
+  cookieRug: {
+    size: [18, 18, 0.5], image: "img/furn/cookieRug.png", imageSimple: "img/furn/s/cookieRug.png", hires: true,
+    name: "초코칩 쿠키 러그", type: "floor",
+    category: "prop", kind: "rug", price: 80,
+  },
+  candyLamp: {
+    size: [4, 4, 11], image: "img/furn/candyLamp.png", imageSimple: "img/furn/s/candyLamp.png", imageOff: "img/furn/candyLamp-off.png", imageSimpleOff: "img/furn/s/candyLamp-off.png", hires: true,
+    name: "막대사탕 스탠드",
+    category: "prop", kind: "light", price: 50,
+    small: true,
+    light: { x: 2, y: 2, z: 9, radius: 42 }, use: "lamp",
+  },
+  // 컵케이크 펫 쿠션: 반려동물이 들어가 잠. 색은 COLOR_VARIANTS (딸기·민트·초코)
+  cupcakeBed: {
+    size: [9, 9, 4], image: "img/furn/cupcakeBed.png", imageSimple: "img/furn/s/cupcakeBed.png", hires: true,
+    name: "컵케이크 펫 쿠션",
+    category: "prop", kind: "pet", price: 80,
+    petUse: "bed", petZ: 2.5,
+  },
+  waferBookcase: {
+    size: [6, 12, 18], image: "img/furn/waferBookcase.png", imageSimple: "img/furn/s/waferBookcase.png", hires: true,
+    name: "웨이퍼 책장", style: "sweets", use: "read",
+    category: "furniture", price: 180,
+  },
+  // 롤케이크 소파: 3인 소파와 같은 크기, 돌리면 뒤쪽 그림(rollSofaBack)
+  rollSofa: {
+    size: [10, 24, 13], image: "img/furn/rollSofa.png", imageSimple: "img/furn/s/rollSofa.png", hires: true,
+    imageBack: "img/furn/rollSofaBack.png", imageSimpleBack: "img/furn/s/rollSofaBack.png", backClipBack: [0, 0, 1, 0.62],
+    seat: { z: 6, back: "-x" }, use: "chair",
+    name: "롤케이크 소파", style: "sweets",
+    category: "furniture", price: 260,
+  },
+
   // ---- 크리스마스 (기간 한정: 11월 1일 ~ 1월 31일, 상점 '크리스마스' 탭) ----
   // twinkle: 켜 두면 bulb1~bulb4 색이 시간에 따라 돌아가며 반짝임
   xmasTree: {
@@ -1617,6 +1659,7 @@ const FURNITURE_STYLES = [
   { id: "modern", name: "모던" },
   { id: "antique", name: "엔티크" },
   { id: "japanese", name: "일본풍" },
+  { id: "sweets", name: "과자" },
 ];
 const PROP_KINDS = [
   { id: "pet", name: "반려동물" },
@@ -1659,6 +1702,8 @@ const COLOR_VARIANTS = {
   zaisu: [["base", "빨강", "#b84a3e"], ["navy", "남색", "#4a5580"], ["green", "녹차", "#8aa25a"]],
   temari: [["base", "빨강", "#c8433a"], ["navy", "남색", "#33406e"], ["white", "흰색", "#f1e8d8"]],
   yukataHanger: [["base", "남색", "#3f4a7a"], ["pink", "분홍", "#e9a0ad"], ["white", "흰색", "#f1ece4"]],
+  macaronStool: [["base", "딸기", "#f2a7b0"], ["mint", "민트", "#a9dcbc"], ["vanilla", "바닐라", "#f3e7cf"]],
+  cupcakeBed: [["base", "딸기", "#f0aab3"], ["mint", "민트", "#a8d2bc"], ["choco", "초코", "#8a5a44"]],
   armchair: [["base", "퍼플", "#a7639a"], ["brown", "브라운", "#9a6444"], ["green", "그린", "#6f9a66"], ["navy", "네이비", "#4f6390"], ["mustard", "머스터드", "#d9aa45"]],
 };
 for (const [id, list] of Object.entries(COLOR_VARIANTS)) {
