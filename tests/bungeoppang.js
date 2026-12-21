@@ -139,6 +139,13 @@ async function checkBungeoppang({ browser, base, openDevice, saveData, check, OU
   s = await state();
   check("붕어빵 굽기: 아직 못 쓰는 칸(3번, 오른쪽 아래)은 안내만", s.cells[8] === "empty" && /3번 칸/.test(s.tip), s.tip);
   await ev(() => { const c = Bungeoppang.round().station.cells; c[0].state = "empty"; c[4].state = "empty"; });
+  await page.keyboard.press("KeyW");
+  check("붕어빵 굽기: W 키 → 슈크림 고르기", (await state()).sel === "cream");
+  await page.keyboard.press("KeyE");
+  s = await state();
+  check("붕어빵 굽기: 아직 안 연 속(E, 초코)은 안내만", s.sel === "cream" && /초코 붕어빵은/.test(s.tip), s.tip);
+  await page.keyboard.press("KeyQ");
+  check("붕어빵 굽기: Q 키 → 팥 고르기", (await state()).sel === "red");
   await tapSpot("반죽 붓기");
   check("붕어빵 굽기: 빈 칸 → 반죽", (await state()).cells[0] === "batter");
   await tapSpot("팥 넣고 굽기");
@@ -274,13 +281,13 @@ async function checkBungeoppang({ browser, base, openDevice, saveData, check, OU
   // ---- 8. 가게 늘리기 ----
   await openGame();
   before = await coinsNow();
-  for (const name of ["초코 붕어빵", "붕어빵 틀", "화력", "포장마차 등불", "손님 난로"]) {
+  for (const name of ["초코 붕어빵", "붕어빵 틀", "화력", "포장마차 등불", "손님 난로", "진열대 넓히기"]) {
     await click(`#bungeoppang-body .cafe-item:has-text("${name}") button`);
   }
   after = await ev(() => save.coins);
   dd = await ev(() => save.tycoons.bungeoppang);
-  check("붕어빵 가게 늘리기: 가격 (100 + 200 + 150 + 250 + 150)", before - after === 850, `${before} → ${after}`);
-  check("붕어빵 가게 늘리기: 단계 저장", dd.mold === 1 && dd.fire === 1 && dd.lamp === 1 && dd.stove === 1 && dd.menu.join() === "choco", JSON.stringify(dd));
+  check("붕어빵 가게 늘리기: 가격 (100 + 200 + 150 + 250 + 150 + 150)", before - after === 1000, `${before} → ${after}`);
+  check("붕어빵 가게 늘리기: 단계 저장", dd.mold === 1 && dd.fire === 1 && dd.lamp === 1 && dd.stove === 1 && dd.shelf === 1 && dd.menu.join() === "choco", JSON.stringify(dd));
   await page.screenshot({ path: path.join(OUT, "bungeoppang-shop.png") });
   await start();
   g = await guestNow();
@@ -299,6 +306,10 @@ async function checkBungeoppang({ browser, base, openDevice, saveData, check, OU
   await tick(3050);
   await tapSpot("뒤집기");
   check("붕어빵 효과: 화력 2단계 → 3초에 익음", (await state()).cells[0] === "back");
+  await setRack({ red: 6 });
+  await tick(3050);
+  await tapSpot("꺼내기");
+  check("붕어빵 효과: 진열대 넓히기 1단계 → 속마다 9개 (6개일 때도 꺼냄)", (await state()).rack.red === 7, JSON.stringify((await state()).rack));
   await click("#bungeoppang-close");
 
   // ---- 9. 난이도, 단체 손님 ----
