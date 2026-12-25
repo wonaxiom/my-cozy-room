@@ -118,6 +118,34 @@ async function checkDecorate({ browser, base, openDevice, saveData, check, OUT }
   check("되돌리기: 보관함에 넣은 가구가 방으로 돌아오고, 그사이 받은 선물은 남음",
     s8.layout === before8.layout && !s8.inv.plant && s8.inv.lamp === (before8.inv.lamp || 0) + 1, `화분 ${s8.inv.plant || 0}, 스탠드 ${s8.inv.lamp}`);
 
+  // ---- 동그란 버튼: 고른 가구 옆에 뜨고, 빈 곳·Esc로 닫힘 ----
+  const fab = () => ev(() => {
+    const f = document.getElementById("sel-float");
+    if (f.hidden || !selected) return { shown: !f.hidden };
+    // 고른 가구의 화면 영역(게임 좌표)을 방 칸 좌표로 바꿔 버튼과의 거리를 잼
+    const r = document.getElementById("game").getBoundingClientRect(), st = f.parentElement.getBoundingClientRect();
+    const k = r.width / (W * RES), s = typeof viewSrc === "function" ? viewSrc() : { sx: 0, sy: 0 };
+    const b = screenBounds(selected);
+    const box = { x1: r.left - st.left + (b.x * RES - s.sx) * k, x2: r.left - st.left + ((b.x + b.w) * RES - s.sx) * k, y: r.top - st.top + ((b.y + b.h / 2) * RES - s.sy) * k };
+    const btns = [...f.querySelectorAll(".sel-fab")].map((e) => e.getBoundingClientRect()).map((q) => ({ x: q.left - st.left + q.width / 2, y: q.top - st.top + q.height / 2 }));
+    const near = btns.every((q) => Math.min(Math.abs(q.x - box.x1), Math.abs(q.x - box.x2)) < 60 && Math.abs(q.y - box.y) < 60);
+    return { shown: true, near, count: btns.length };
+  });
+  await pickInRoom("plant");
+  await wait(150);
+  const f1 = await fab();
+  check("동그란 버튼: 가구를 고르면 그 옆에 2개가 뜸", f1.shown && f1.near && f1.count === 2, JSON.stringify(f1));
+  await page.screenshot({ path: path.join(OUT, "decorate-fab.png") });
+  const room = await page.locator("#game").boundingBox();
+  await page.mouse.click(room.x + 6, room.y + room.height - 6); // 방 왼쪽 아래 구석 (가구 없는 곳)
+  await wait(150);
+  check("동그란 버튼: 빈 곳을 누르면 닫힘", !(await fab()).shown && !(await state()).sel);
+  await pickInRoom("plant");
+  await page.keyboard.press("Escape");
+  await wait(150);
+  const afterEsc = await state();
+  check("동그란 버튼: Esc는 먼저 고른 가구만 놓아 주고 꾸미기는 그대로", !(await fab()).shown && !afterEsc.sel && afterEsc.editing);
+
   // ---- 9. 끝까지 되돌리기, 다시 켜면 기록 비움 ----
   for (let i = 0; i < 40 && (await state()).undo; i++) await click("#edit-undo");
   const s9 = await state();

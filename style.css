@@ -194,36 +194,73 @@ button.active {
 
 .edit-hint[hidden] { display: none; }
 
-.sel-bar {
+/* ---- 꾸미기: 고른 가구 옆의 동그란 버튼 (돌리기, 넣기) ---- */
+.sel-float {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none; /* 버튼 말고는 방을 그대로 누를 수 있게 */
+}
+.sel-float[hidden] { display: none; }
+
+.sel-fab,
+.sel-fab:hover {
+  position: absolute;
   display: flex;
-  flex: 1;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 12px;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #7a5034;
+  background: #fffdf9;
+  border: 1px solid #e0d4c4;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(70, 45, 25, 0.22);
+  pointer-events: auto;
+  animation: fab-pop 0.14s ease-out;
+}
+.sel-fab:hover { background: #f6efe7; }
+.sel-fab:focus-visible { outline: 2px solid #b89a7a; outline-offset: 1px; }
+.sel-fab svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.sel-bar[hidden] { display: none; }
+/* 마우스를 올리면 버튼 바깥쪽에 이름표 */
+.sel-tip {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 6px);
+  padding: 2px 7px;
+  color: #ffffff;
+  font-size: 11px;
+  white-space: nowrap;
+  background: rgba(58, 42, 36, 0.88);
+  border-radius: 6px;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.12s;
+  pointer-events: none;
+}
+.sel-float.flip .sel-tip { right: calc(100% + 6px); left: auto; }
+.sel-fab:hover .sel-tip,
+.sel-fab:focus-visible .sel-tip { opacity: 1; }
 
-#sel-name {
-  flex: 1;
-  min-width: 0;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
+@keyframes fab-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
 }
 
-.sel-bar button {
-  padding: 4px 10px;
-  font-size: 12px;
-}
-
-#sel-cancel {
-  width: 26px;
-  padding: 4px 0;
-}
-
-body.pip #sel-name { color: #e9e3da; }
+/* 작은 창: 버튼을 조금 작게, 어두운 색 */
+body.pip .sel-fab { width: 28px; height: 28px; color: #f4efe8; background: #3a3530; border-color: #5a524a; }
+body.pip .sel-fab:hover { background: #4a443e; }
+body.pip .sel-fab svg { width: 15px; height: 15px; }
 
 .inventory {
   display: flex;
@@ -1947,10 +1984,6 @@ body.side-mode .tycoon { display: none; } /* 미니게임은 세로 보기에서
   .page { margin: 12px auto; padding: 0 8px; }
   .top { flex-wrap: wrap; }
   #app { padding: 8px; }
-
-  /* 꾸미기: 고른 가구의 버튼은 되돌리기·완료 아래 한 줄로 */
-  .edit-row { flex-wrap: wrap; }
-  .sel-bar { flex-basis: 100%; order: 3; }
 
   /* 아래 버튼: 방 바꾸기와 메뉴 한 줄 (누르기 쉽게 크게) */
   .toolbar { gap: 6px; }

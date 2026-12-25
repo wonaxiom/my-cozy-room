@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Cozy Room</title>
   <!-- 파일 뒤의 ?v= 번호는 업데이트할 때마다 바꿉니다. (브라우저가 옛 파일을 쓰지 않도록) -->
-  <link rel="stylesheet" href="style.css?v=20261225-1">
+  <link rel="stylesheet" href="style.css?v=20261226-1">
   <!-- 화면 전환에 꼭 필요한 규칙 (디자인 파일을 늦게 받아도 화면이 섞이지 않게) -->
   <style>
     .screen { display: none; }
@@ -375,6 +375,17 @@
         <div id="side-sky" class="side-sky" aria-hidden="true"></div>
         <div class="stage">
           <canvas id="game" width="480" height="384"></canvas>
+          <!-- 꾸미기 중 고른 가구 옆에 뜨는 동그란 버튼 (game-edit.js의 placeSelFloat가 자리를 맞춤) -->
+          <div id="sel-float" class="sel-float" hidden>
+            <button id="sel-rotate" class="sel-fab" type="button" aria-label="방향 돌리기" title="방향 돌리기 (R 키)">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.8-4.1"/><path d="M14.2 2.6v3.6h-3.6"/></svg>
+              <span class="sel-tip">돌리기</span>
+            </button>
+            <button id="sel-store" class="sel-fab" type="button" aria-label="보관함에 넣기" title="보관함에 넣기">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h14v9H3z"/><path d="M2 4h16v3.5H2z"/><path d="M8 10.5h4"/></svg>
+              <span class="sel-tip">넣기</span>
+            </button>
+          </div>
           <!-- 방 둘레 장식 (보통 화면): 위 두 모서리에 날씨 하늘, 아래 두 모서리에 선반 -->
           <div id="room-deco" class="room-deco" aria-hidden="true">
             <div id="room-sky" class="room-sky"></div>
@@ -647,16 +658,10 @@
           </div>
         </div>
 
-        <!-- 꾸미기 중에만 보이는 칸: 고른 가구, 되돌리기, 보관함 목록 -->
+        <!-- 꾸미기 중에만 보이는 칸: 안내, 되돌리기, 보관함 목록 -->
         <div id="edit-bar" class="edit-bar" hidden>
           <div class="edit-row">
-            <p class="edit-hint">방의 가구를 끌어서 옮겨요. 보관함 가구는 누르거나 방으로 끌어서 놓아요.</p>
-            <div id="sel-bar" class="sel-bar" hidden>
-              <span id="sel-name"></span>
-              <button id="sel-rotate" type="button" title="R 키로도 돌릴 수 있어요">방향 돌리기</button>
-              <button id="sel-store" type="button">보관함에 넣기</button>
-              <button id="sel-cancel" type="button" aria-label="선택 해제">×</button>
-            </div>
+            <p class="edit-hint">가구를 누르면 옆에 버튼이 나와요. 보관함 가구는 누르거나 방으로 끌어서 놓아요.</p>
             <button id="edit-undo" type="button" title="Ctrl+Z로도 되돌릴 수 있어요" disabled>되돌리기</button>
             <button id="edit-done" type="button" class="primary">완료</button>
           </div>
@@ -688,10 +693,10 @@
   <script src="game-hero.js?v=20261215-7"></script>
   <script src="game-pet.js?v=20261215-4"></script>
   <script src="game-people.js?v=20261215-4"></script>
-  <script src="game-edit.js?v=20261225-1"></script>
+  <script src="game-edit.js?v=20261226-1"></script>
   <script src="game-shop.js?v=20261225-1"></script>
   <script src="game-zoom.js?v=20261215-4"></script>
-  <script src="game-main.js?v=20261215-12"></script>
+  <script src="game-main.js?v=20261226-1"></script>
   <script src="focus.js?v=20261215-1"></script>
   <script src="cafe.js?v=20261125-2"></script>
   <script src="tycoon-engine.js?v=20261216-1"></script>
@@ -708,7 +713,7 @@
   <script src="news.js?v=20261215-1"></script>
   <script src="requests.js?v=20261125-1"></script>
   <script src="attendance.js?v=20261206-1"></script>
-  <script src="settings.js?v=20261225-1"></script>
+  <script src="settings.js?v=20261226-1"></script>
   <script src="menu.js?v=20261216-1"></script>
 </body>
 </html>

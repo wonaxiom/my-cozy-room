@@ -198,6 +198,8 @@ const Settings = (() => {
       for (const [id, run] of ESC_CLOSE) {
         if (shown(find(id))) { run(); e.preventDefault(); return true; }
       }
+      // 꾸미기 중: 고른 가구가 있으면 먼저 놓아 주고, 없으면 꾸미기를 끝냄
+      if (typeof editing !== "undefined" && editing && typeof selected !== "undefined" && selected) { select(null); return true; }
       if (typeof editing !== "undefined" && editing && typeof setEditing === "function") { setEditing(false); return true; }
       return false;
     }
