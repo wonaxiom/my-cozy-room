@@ -402,6 +402,20 @@ const WALLPAPERS = [
     colors: { wallLeft: "#a77b56", wallRight: "#966b48", wallDot: "#7a5236" } },
 ];
 
+// 계단 디자인 (복층 방): 상점 › 방 › 계단에서 사고 방마다 고름. 고른 것은 방 꾸밈(roomStyles)의 stairs에 저장
+// look: "block" 꽉 찬 나무 계단 / "open" 디딤판만 있는 철제 계단 / "log" 통나무 디딤판
+// colors: 디딤판(top, left, right), frame: 받침·옆판 색
+const STAIR_STYLES = [
+  { id: "stairWood", name: "나무 계단", price: 0, look: "block",
+    colors: { top: "#c99c6c", left: "#8e623e", right: "#a9784d" } },
+  { id: "stairWhite", name: "하얀 계단", price: 150, look: "block",
+    colors: { top: "#f4f0e8", left: "#cbc3b6", right: "#dfd8cc" } },
+  { id: "stairIron", name: "철제 계단", price: 220, look: "open",
+    colors: { top: "#7d828a", left: "#4f535a", right: "#62676e" }, frame: "#3c3f45" },
+  { id: "stairLog", name: "통나무 계단", price: 180, look: "log",
+    colors: { top: "#d2ad7f", left: "#7b5235", right: "#8f6240" }, frame: "#5e3d26" },
+];
+
 const FLOORS = [
   { id: "oak", name: "원목 마루", price: 0, pattern: "wood",
     colors: { floor: "#b5845a", floorLine: "#9c6d47" } },

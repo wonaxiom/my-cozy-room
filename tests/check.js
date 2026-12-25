@@ -330,6 +330,30 @@ async function checkScreens(browser, base, art) {
   // 복층 방 (A: 오른쪽 벽을 따라 2층, B: 왼쪽 벽을 따라 2층, C: 두 벽을 따라 ㄱ자 2층)
   // 좌표는 "벽을 따라가는 위치(a), 벽에서 떨어진 거리(o)"로 적고 loftPt로 방 좌표로 바꿈 → 두 방에 같은 점검
   for (const id of ["loftA", "loftB", "loftC"]) await checkLoft(page, art, label, id, shot);
+
+  // 계단 디자인: 디자인마다 상점 미리보기가 다르고, 사서 적용하면 방에 저장됨, 복층 방에서만 상점에 '계단' 칸
+  const stairs = await page.evaluate(() => {
+    setRoom("loftA");
+    const urls = STAIR_STYLES.map((st) => makeRoomPreview(room, { stairs: st.id }).toDataURL());
+    const shots = STAIR_STYLES.map((st, i) => ({ id: st.id, url: urls[i] }));
+    save.coins = 5000;
+    const st = STAIR_STYLES.find((x) => x.id === "stairIron");
+    buyStyle("stairs", st);
+    const applied = currentStyle().stairs.id === "stairIron" && save.roomStyles.loftA.stairs === "stairIron" && save.ownedStyles.includes("stairIron");
+    openShop(); shopCategory = "room"; shopSub.room = "stairs"; renderShop();
+    const tab = [...document.querySelectorAll("#shop .subtab")].some((b) => b.textContent === "계단");
+    const cards = shopList.querySelectorAll(".card").length;
+    setRoom("studio"); renderShop();
+    const tabElsewhere = [...document.querySelectorAll("#shop .subtab")].some((b) => b.textContent === "계단");
+    closeShop();
+    setRoom("loftA");
+    return { distinct: new Set(urls).size === urls.length, applied, tab, cards, tabElsewhere, shots };
+  });
+  for (const { id, url } of stairs.shots) fs.writeFileSync(path.join(OUT, `${art}-${id}.png`), Buffer.from(url.split(",")[1], "base64"));
+  delete stairs.shots;
+  check(`${label}: 계단 디자인 (모양마다 다름, 사서 적용, 복층 방에서만 상점 칸)`,
+    stairs.distinct && stairs.applied && stairs.tab && stairs.cards === 4 && !stairs.tabElsewhere, JSON.stringify(stairs));
+  await page.evaluate(() => { delete save.roomStyles.loftA.stairs; setRoom(ROOMS[0].id); });
   await page.evaluate((id) => setRoom(id), rooms[0]);
 
   // 확대·축소: 버튼, 크게 본 화면에서 캐릭터 누르기, 끌어서 옮기기, 휠

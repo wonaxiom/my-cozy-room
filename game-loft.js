@@ -22,7 +22,6 @@ const LOFT_THICK = 3;      // 2층 바닥 두께
 const LOFT_MARGIN = 3;     // 2층에서 가장자리(난간)와 띄워 걷는 거리
 const RAIL_HEIGHT = 7;     // 난간 높이
 const STAIR_STEPS = 8;     // 계단 칸 수
-const STAIR_COLORS = { top: "#c99c6c", left: "#8e623e", right: "#a9784d" }; // 기본 나무 계단
 const RAIL_COLOR = "#8a5f3c";
 const LANDING = 6;         // 2층 계단 입구 깊이 (가구를 놓지 않고 비워 둠)
 
@@ -234,11 +233,31 @@ function drawLoftRail() {
   });
 }
 
-// 계단 (뒤쪽 높은 칸부터). 꾸미기에서 옮길 수 없는 자리로 끌고 있으면 빨갛게
+// 계단 (뒤쪽 높은 칸부터). 디자인은 상점에서 고른 것 (rooms.js의 STAIR_STYLES)
+// 꾸미기에서 옮길 수 없는 자리로 끌고 있으면 빨갛게
 const STAIR_BAD = { top: "#d98a80", left: "#a8544b", right: "#c06a60" };
 function drawStairs() {
-  const colors = typeof stairDrag !== "undefined" && stairDrag && !stairDrag.valid ? STAIR_BAD : STAIR_COLORS;
-  for (const { r, h } of stairSteps()) boxRect(r, 0, h, colors);
+  const st = currentStyle().stairs;
+  const bad = typeof stairDrag !== "undefined" && stairDrag && !stairDrag.valid;
+  const colors = bad ? STAIR_BAD : st.colors, frame = bad ? STAIR_BAD.left : st.frame;
+  const s = room.stairs, step = s.length / STAIR_STEPS;
+  for (const { r, h } of stairSteps()) {
+    if (st.look === "open") {
+      // 철제: 얇은 디딤판과 양옆 옆판만 (아래가 비어 보임)
+      const side = (a) => boxRect(loftBox(a, outOf(r), 0.8, step), Math.max(0, h - 4), Math.min(h, 4), frame);
+      side(alongOf(r));
+      boxRect(r, h - 1, 1, colors);
+      side(alongOf(r) + s.width - 0.8);
+    } else if (st.look === "log") {
+      // 통나무: 어두운 받침 위에 둥근 통나무 디딤판 (윗면 가운데 밝은 줄)
+      if (h > 2.5) boxRect(r, 0, h - 2.5, frame);
+      boxRect(r, Math.max(0, h - 2.5), Math.min(h, 2.5), colors);
+      const mid = loftBox(alongOf(r), outOf(r) + step / 2 - 0.3, s.width, 0.6);
+      boxRect(mid, h, 0.01, { top: "#e6c79c", left: "#e6c79c", right: "#e6c79c" });
+    } else {
+      boxRect(r, 0, h, colors);
+    }
+  }
 }
 
 // 복층 방에서 물건·사람을 그리는 순서:

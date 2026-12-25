@@ -394,6 +394,7 @@ function currentStyle(r = room) {
   return {
     wall: WALLPAPERS.find((w) => w.id === pick.wall) || WALLPAPERS.find((w) => w.id === r.wallpaper),
     floor: FLOORS.find((f) => f.id === pick.floor) || FLOORS.find((f) => f.id === r.floor),
+    stairs: STAIR_STYLES.find((s) => s.id === pick.stairs) || STAIR_STYLES[0], // 복층 방 계단 디자인
   };
 }
 

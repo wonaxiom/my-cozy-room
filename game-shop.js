@@ -102,9 +102,12 @@ const priceHtml = (n) => (n ? `<span class="price"><i class="coin"></i>${n.toLoc
 // 벽지·바닥 상품
 // 방마다 정해진 기본 벽지·바닥(다다미 등)은 그 방의 개성이라 다른 방에서는 고를 수 없음
 const ROOM_STYLE_IDS = new Set(ROOMS.flatMap((r) => [r.wallpaper, r.floor]));
+// kind: "wall" 벽지 / "floor" 바닥 / "stairs" 계단 디자인 (복층 방)
 function renderStyles(kind) {
-  const own = kind === "wall" ? room.wallpaper : room.floor;
-  const list = (kind === "wall" ? WALLPAPERS : FLOORS).filter((st) => !ROOM_STYLE_IDS.has(st.id) || st.id === own);
+  if (kind === "stairs") sectionTitle("복층 방의 계단 모양을 바꿔요. 방마다 따로 고를 수 있어요.");
+  const own = kind === "wall" ? room.wallpaper : kind === "floor" ? room.floor : STAIR_STYLES[0].id;
+  const list = kind === "stairs" ? STAIR_STYLES
+    : (kind === "wall" ? WALLPAPERS : FLOORS).filter((st) => !ROOM_STYLE_IDS.has(st.id) || st.id === own);
   const now = currentStyle()[kind];
   for (const st of list) {
     let btn;
@@ -442,7 +445,10 @@ function renderShop() {
   }
   // 방 탭: 방 · 벽지 · 바닥으로 한 번 더 나눠 봄
   if (shopCategory === "room") {
-    subTabs("room", [{ id: "room", name: "방" }, { id: "grow", name: "넓히기" }, { id: "wall", name: "벽지" }, { id: "floor", name: "바닥" }]);
+    // 계단 디자인은 복층 방에 있을 때만
+    if (shopSub.room === "stairs" && !loftOf()) shopSub.room = "room";
+    subTabs("room", [{ id: "room", name: "방" }, { id: "grow", name: "넓히기" }, { id: "wall", name: "벽지" }, { id: "floor", name: "바닥" },
+      ...(loftOf() ? [{ id: "stairs", name: "계단" }] : [])]);
     if (shopSub.room === "room") renderRooms();
     else if (shopSub.room === "grow") renderGrow();
     else renderStyles(shopSub.room);
