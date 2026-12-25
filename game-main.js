@@ -453,6 +453,7 @@ function tick(dt) {
   if (pipWin && pipWin.document.body.dataset.bg !== bg) { pipWin.document.body.dataset.bg = bg; pipWin.document.body.style.background = bg; }
   vctx.imageSmoothingEnabled = false;
   drawView(dt); // 크게 보는 중이면 보이는 부분만 잘라서 (game-zoom.js)
+  if (editing) placeSelFloat(); // 꾸미기 중 고른 가구 옆 버튼이 가구를 따라가게 (game-edit.js)
 
   const d = now();
   const city = cityWeather() && myCity();

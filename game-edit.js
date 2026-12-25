@@ -130,7 +130,7 @@ view.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     return;
   }
-  if (!item) return;
+  if (!item) { select(null); return; } // 빈 곳을 누르면 고른 가구를 놓아 줌
   select(item);
   startDrag(item, p);
   view.setPointerCapture(e.pointerId);
@@ -572,21 +572,57 @@ function moveToOtherWall(item) {
 
 // ---- 선택한 가구 (꾸미기 중) ----
 let selected = null;
-const selBar = byId("sel-bar");
-const editHint = document.querySelector(".edit-hint");
+const selFloat = byId("sel-float"); // 고른 가구 옆의 동그란 버튼
 
 function select(item) {
   selected = item;
-  selBar.hidden = !item;
-  editHint.hidden = !!item;
-  if (item) byId("sel-name").textContent = FURNITURE[item.id] ? furnName(item.id) : item.name;
-  // 벽 장식은 돌리는 대신 반대쪽 벽으로 옮김
-  if (item) byId("sel-rotate").textContent = item.type === "wall" ? "반대쪽 벽으로" : "방향 돌리기";
+  if (item) {
+    // 벽 장식은 돌리는 대신 반대쪽 벽으로 옮김
+    const wall = item.type === "wall";
+    const rot = byId("sel-rotate");
+    rot.setAttribute("aria-label", wall ? "반대쪽 벽으로" : "방향 돌리기");
+    rot.title = wall ? "반대쪽 벽으로 (R 키)" : "방향 돌리기 (R 키)";
+    rot.querySelector(".sel-tip").textContent = wall ? "반대쪽 벽" : "돌리기";
+    const name = FURNITURE[item.id] ? furnName(item.id) : item.name;
+    byId("sel-store").setAttribute("aria-label", `${name} 보관함에 넣기`);
+  }
+  placeSelFloat();
+}
+
+// 동그란 버튼을 고른 가구의 오른쪽 옆에 세로로 살짝 비스듬히 놓음 (오른쪽 끝이면 왼쪽에 거울처럼)
+// 매 화면마다 부름 (game-main.js의 tick): 확대·화면 옮기기를 해도 가구를 따라감
+const FAB = 34, FAB_GAP = 6; // 버튼 지름, 가구와의 간격 (화면 픽셀)
+function placeSelFloat() {
+  const show = editing && selected && items.includes(selected) && !drag && !bagDrag && !stairDrag && confirmEl.hidden;
+  if (!show) { if (!selFloat.hidden) selFloat.hidden = true; return; }
+  // 게임 좌표 → 방 칸(.stage) 안의 화면 좌표 (toGamePos의 반대)
+  const r = view.getBoundingClientRect(), st = selFloat.parentElement.getBoundingClientRect();
+  const scale = Math.min(r.width / view.width, r.height / view.height);
+  const w = view.width * scale, h = view.height * scale;
+  const left = r.left + (r.width - w) / 2 - st.left, top = r.top + (r.height - h) / 2 - st.top;
+  const s = typeof viewSrc === "function" ? viewSrc() : { sx: 0, sy: 0, sw: W * RES, sh: H * RES };
+  const toX = (x) => left + ((x * RES - s.sx) / s.sw) * w;
+  const toY = (y) => top + ((y * RES - s.sy) / s.sh) * h;
+  const b = screenBounds(selected);
+  const x1 = toX(b.x), x2 = toX(b.x + b.w), cy = toY(b.y + b.h / 2);
+  const small = document.body.classList.contains("pip") || (selFloat.ownerDocument.body.classList.contains("pip"));
+  const size = small ? 28 : FAB;
+  const flip = x2 + FAB_GAP + size + 8 > st.width && x1 - FAB_GAP - size - 8 > 0; // 오른쪽에 자리가 없으면 왼쪽
+  const btns = selFloat.querySelectorAll(".sel-fab");
+  btns.forEach((btn, i) => {
+    // 위 버튼은 가구 쪽으로, 아래 버튼은 바깥으로 조금 비켜서 호 모양
+    const dx = FAB_GAP + (i === 0 ? 0 : size * 0.35);
+    const y = cy + (i === 0 ? -size - 3 : 3);
+    const x = flip ? x1 - dx - size : x2 + dx;
+    btn.style.left = Math.round(Math.max(2, Math.min(st.width - size - 2, x))) + "px";
+    btn.style.top = Math.round(Math.max(2, Math.min(st.height - size - 2, y))) + "px";
+  });
+  selFloat.classList.toggle("flip", flip);
+  if (selFloat.hidden) selFloat.hidden = false;
 }
 
 byId("sel-rotate").addEventListener("click", () => selected && rotateItem(selected));
 byId("sel-store").addEventListener("click", () => selected && storeItem(selected));
-byId("sel-cancel").addEventListener("click", () => select(null));
 
 // ---- 되돌리기 (꾸미기 중) ----
 // 배치를 저장할 때마다(saveLayout) 바로 전 모습을 쌓아 두고, 되돌리면 그 모습으로 돌아갑니다.
@@ -704,18 +740,22 @@ function afterLayoutChange() {
 // layer: "under"(가구 밑) / "over"(가구 위) / "drag"(옮기는 중)
 function drawEditMarker(layer) {
   if (!editing) return;
-  const target = drag ? drag.item : hoverItem || selected;
-  if (!target) return;
   if (drag) {
-    if (layer !== "drag") return;
-  } else {
-    const isUpper = target.type !== "wall" && target.z > 0;
-    if (layer === "drag" || (layer === "over") !== isUpper) return;
+    if (layer === "drag") markItem(drag.item, drag.valid ? "rgba(110, 200, 120, 0.5)" : "rgba(230, 80, 80, 0.55)");
+    return;
   }
+  if (layer === "drag") return;
+  // 고른 가구는 늘 진하게, 마우스를 올린 다른 가구는 옅게 (동그란 버튼이 어느 가구 것인지 헷갈리지 않게)
+  if (hoverItem && hoverItem !== selected) markItem(hoverItem, "rgba(255, 255, 255, 0.3)", layer);
+  if (selected && items.includes(selected)) markItem(selected, "rgba(255, 255, 255, 0.55)", layer);
+}
 
-  const color = drag
-    ? (drag.valid ? "rgba(110, 200, 120, 0.5)" : "rgba(230, 80, 80, 0.55)")
-    : "rgba(255, 255, 255, 0.45)";
+// 가구 자리에 색칠 (layer가 있으면 그 층에 맞는 가구만: "under" 바닥·벽, "over" 다른 가구 위에 올린 것)
+function markItem(target, color, layer) {
+  if (layer) {
+    const isUpper = target.type !== "wall" && target.z > 0;
+    if ((layer === "over") !== isUpper) return;
+  }
   let pts;
   if (target.type === "wall") {
     const e = wallExtent(target), z1 = target.z + e.z1 - 1, z2 = target.z + e.z2 + 1;
