@@ -169,8 +169,7 @@ let drag = null;         // 옮기는 중인 가구 정보
 let hoverItem = null;    // 마우스가 올라가 있는 가구
 const editBtn = byId("edit-btn");
 const editBar = byId("edit-bar");
-const bagEl = byId("inventory");
-const bagModal = byId("bag"); // 보관함 창
+const bagEl = byId("inventory"); // 꾸미기 칸 안의 보관함 목록
 
 function setEditing(on) {
   editing = on;
@@ -184,7 +183,7 @@ function setEditing(on) {
   if (typeof select === "function") select(null);
   editBar.classList.remove("drop");
   view.style.cursor = "default";
-  if (!on) bagModal.hidden = true; // 꾸미기를 끝내면 보관함 창도 닫음
+  if (typeof resetUndo === "function") resetUndo(); // 꾸미기를 새로 시작하거나 방을 바꾸면 되돌리기 기록을 비움
   if (on) {
     closeShop();
     if (typeof Focus !== "undefined") Focus.close();
@@ -273,7 +272,8 @@ function hitItem(item, p) {
 // 앞에 있는 가구부터 찾습니다.
 function itemAt(p) {
   const order = [...drawOrder].reverse().concat([...wallItems].reverse(), [...floorItems].reverse());
-  return order.find((it) => hitItem(it, p)) || null;
+  // drawOrder는 다음 그림을 그릴 때 새로 채워지므로, 되돌리기 직후처럼 방에서 빠진 가구는 건너뜀
+  return order.find((it) => items.includes(it) && hitItem(it, p)) || null;
 }
 
 // 벽 위에서 가구가 차지하는 사각형 (가로 a, 높이 z)
@@ -588,11 +588,87 @@ byId("sel-rotate").addEventListener("click", () => selected && rotateItem(select
 byId("sel-store").addEventListener("click", () => selected && storeItem(selected));
 byId("sel-cancel").addEventListener("click", () => select(null));
 
+// ---- 되돌리기 (꾸미기 중) ----
+// 배치를 저장할 때마다(saveLayout) 바로 전 모습을 쌓아 두고, 되돌리면 그 모습으로 돌아갑니다.
+// 옮기기, 돌리기, 보관함에 넣기·꺼내기, 계단 옮기기가 모두 들어갑니다. (코인으로 산 것은 되돌리지 않음)
+// 꾸미기를 끝내거나 방을 바꾸면 기록을 비웁니다.
+const UNDO_MAX = 30;
+const undoBtn = byId("edit-undo");
+let undoStack = [];
+let lastLayout = null; // 마지막으로 저장된 모습 { layout, stairs }
+let undoing = false;
+
+function layoutState() {
+  return { layout: layoutData(), stairs: (save.stairsAt || {})[room.id] };
+}
+// 바뀌었는지는 놓인 자리만 비교 (조명이 저절로 켜지고 꺼진 것은 빼고)
+const placeKey = (st) => JSON.stringify([st.stairs, st.layout.map((p) => [p.id, p.x, p.y, p.z, p.flip, p.rot])]);
+
+function resetUndo() {
+  undoStack = [];
+  lastLayout = editing && !visiting ? layoutState() : null;
+  undoBtn.disabled = true;
+}
+
+// saveLayout(game-room.js)이 부름
+function noteLayoutChange(opts) {
+  if (!editing || visiting || undoing || !lastLayout) return;
+  const now = layoutState();
+  if (placeKey(now) === placeKey(lastLayout)) return;
+  if (!(opts && opts.auto)) { // 반려동물이 공을 굴린 것 같은 자동 저장은 기록하지 않음
+    undoStack.push(lastLayout);
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+  }
+  lastLayout = now;
+  undoBtn.disabled = !undoStack.length;
+}
+
+// 가구 id별 개수
+function countIds(layout) {
+  const n = {};
+  for (const p of layout) n[p.id] = (n[p.id] || 0) + 1;
+  return n;
+}
+
+function undo() {
+  if (!editing || drag || bagDrag || stairDrag) return;
+  const prev = undoStack.pop();
+  if (!prev) return;
+  // 보관함: 지금 방에 놓인 것과 되돌릴 모습의 차이만큼 넣고 뺌 (그사이 받은 선물은 그대로)
+  const now = countIds(layoutData()), then = countIds(prev.layout);
+  const inv = Object.assign({}, save.inventory);
+  for (const id of new Set([...Object.keys(now), ...Object.keys(then)])) {
+    const left = (inv[id] || 0) + (now[id] || 0) - (then[id] || 0);
+    if (left < 0) { // 보관함에 있던 것이 그사이 다른 데 쓰였으면 되돌릴 수 없음
+      undoStack = [];
+      undoBtn.disabled = true;
+      toast("더 되돌릴 수 없어요.");
+      return;
+    }
+    if (left) inv[id] = left; else delete inv[id];
+  }
+  save.inventory = inv;
+  save.stairsAt = Object.assign({}, save.stairsAt, { [room.id]: prev.stairs });
+  if (prev.stairs === undefined) delete save.stairsAt[room.id];
+  items = prev.layout.filter((p) => FURNITURE[p.id]).map(makeItem);
+  select(null);
+  undoing = true;
+  saveLayout();
+  undoing = false;
+  lastLayout = prev;
+  undoBtn.disabled = !undoStack.length;
+  afterLayoutChange();
+  renderBag();
+}
+undoBtn.addEventListener("click", undo);
+
 // 키보드: 구매 확인 창 Esc, 단축키(settings.js), 꾸미기 중 R 키로 방향 돌리기
 function onKey(e) {
   if (e.key === "Escape" && !confirmEl.hidden) { closeConfirm(); return; }
   if (typeof Settings !== "undefined" && Settings.onKey(e)) return;
   if (!editing || e.target.tagName === "INPUT") return;
+  // Ctrl+Z (맥은 Cmd+Z): 되돌리기. 한글 입력 중에도 되게 글자 대신 키 위치(KeyZ)로 봄
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === "KeyZ") { e.preventDefault(); undo(); return; }
   if ((e.key === "r" || e.key === "R") && selected) rotateItem(selected);
 }
 document.addEventListener("keydown", onKey);
@@ -810,19 +886,92 @@ function findSpot(item) {
   return false;
 }
 
-// ---- 보관함 창 ----
-function openBag() { renderBag(); bagModal.hidden = false; }
-function closeBag() { bagModal.hidden = true; }
-byId("bag-open").addEventListener("click", openBag);
-byId("bag-close").addEventListener("click", closeBag);
-bagModal.addEventListener("click", (e) => { if (e.target === bagModal) closeBag(); }); // 바깥을 누르면 닫힘
+// ---- 보관함 목록 (꾸미기 칸 안) ----
+// 누르면 빈자리에 놓고, 방으로 끌면 손가락(마우스)이 있는 자리에 놓습니다.
+let bagDrag = null;        // 보관함에서 끌고 있는 가구 { id, x0, y0, item }
+let skipBagClick = false;  // 끌어서 놓은 뒤 따라오는 클릭은 무시
+
+function overView(e) {
+  const r = view.getBoundingClientRect();
+  return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+}
+
+// 새 가구를 화면의 한 점 p 밑에 놓음 (끌기를 시작할 자리). 놓을 수 없는 방이면 false
+function placeUnder(item, p) {
+  if (item.type === "wall") {
+    if (room.shape === "round") return false;
+    const wall = room.shape === "attic" || p.x < viewOX ? "left" : "right";
+    item.flip = wall === "left";
+    const cur = unprojectWall(p.x, p.y, wall), e = wallExtent(item);
+    const a = snap(cur.a - (e.a1 + e.a2) / 2);
+    if (!Number.isFinite(a)) return false;
+    if (wall === "right") { item.x = a; item.y = 0; } else { item.x = 0; item.y = a; }
+    item.z = item.floorWall ? 0 : snap(cur.z - (e.z1 + e.z2) / 2);
+    return true;
+  }
+  const fp = footprint(item), cur = unproject(p.x, p.y, 0);
+  item.x = snap(cur.x - (fp.x - item.x) - fp.w / 2);
+  item.y = snap(cur.y - (fp.y - item.y) - fp.d / 2);
+  item.z = 0;
+  return true;
+}
+
+function bagMove(e) {
+  if (!bagDrag) return;
+  if (!bagDrag.item) {
+    if (Math.hypot(e.clientX - bagDrag.x0, e.clientY - bagDrag.y0) < 6 || !overView(e)) return;
+    // 방 위로 들어오면 가구를 만들어 끌기 시작
+    const item = makeItem({ id: bagDrag.id, x: 0, y: 0, z: 0 });
+    const p = toGamePos(e);
+    if (!placeUnder(item, p)) {
+      toast("둥근 벽에는 걸 수 없어요. 다른 방에서 써 주세요.");
+      bagDrag = null;
+      return;
+    }
+    bagDrag.prevSel = selected; // 취소하면 원래 고른 가구로 돌아감
+    items.push(item);
+    refreshItems();
+    select(item);
+    startDrag(item, p);
+    bagDrag.item = item;
+  }
+  moveDrag(toGamePos(e));
+  const back = isOverBag(e);
+  if (!overView(e) || back) drag.valid = false; // 방 밖에서 놓으면 보관함으로 돌아감
+  editBar.classList.toggle("drop", back);
+  view.style.cursor = "grabbing";
+}
+
+function bagUp(e, cancel) {
+  if (!bagDrag) return;
+  const { item, prevSel } = bagDrag;
+  bagDrag = null;
+  if (!item) return; // 끌지 않고 뗐으면 클릭으로 처리
+  skipBagClick = true;
+  setTimeout(() => (skipBagClick = false), 0);
+  editBar.classList.remove("drop");
+  const keep = !cancel && drag && drag.valid && overView(e) && !isOverBag(e);
+  drag = null;
+  view.style.cursor = "default";
+  if (!keep) {
+    items = items.filter((it) => it !== item);
+    select(prevSel && items.includes(prevSel) ? prevSel : null);
+    afterLayoutChange();
+    return;
+  }
+  save.inventory[item.id] -= 1;
+  if (save.inventory[item.id] <= 0) delete save.inventory[item.id];
+  saveLayout();
+  afterLayoutChange();
+  renderBag();
+  select(item);
+}
 
 function renderBag() {
   bagEl.innerHTML = "";
   const ids = Object.keys(save.inventory).filter((id) => save.inventory[id] > 0 && FURNITURE[id]);
-  // 아래 줄 버튼에 들어 있는 개수 표시
   const total = ids.reduce((n, id) => n + save.inventory[id], 0);
-  byId("bag-open").textContent = total ? `보관함 열기 (${total})` : "보관함 열기";
+  byId("bag-count").textContent = total ? `${total}개` : "";
   if (!ids.length) {
     const p = document.createElement("p");
     p.className = "empty";
@@ -834,9 +983,10 @@ function renderBag() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "bag-item";
-    btn.title = furnName(id) + " 꺼내기";
+    btn.title = furnName(id) + " (누르면 빈자리에, 끌면 원하는 자리에)";
     btn.append(makePreview(id));
     const name = document.createElement("span");
+    name.className = "bag-name";
     name.textContent = furnName(id);
     btn.append(name);
     if (save.inventory[id] > 1) {
@@ -845,7 +995,15 @@ function renderBag() {
       n.textContent = save.inventory[id];
       btn.append(n);
     }
-    btn.addEventListener("click", () => { closeBag(); takeFromBag(id); });
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || drag || stairDrag) return;
+      bagDrag = { id, x0: e.clientX, y0: e.clientY, item: null };
+      try { btn.setPointerCapture(e.pointerId); } catch (err) { /* 끌기는 그대로 */ }
+    });
+    btn.addEventListener("pointermove", bagMove);
+    btn.addEventListener("pointerup", (e) => bagUp(e, false));
+    btn.addEventListener("pointercancel", (e) => bagUp(e, true)); // 휴대폰에서 목록을 옆으로 밀면 끌기 취소
+    btn.addEventListener("click", () => { if (!skipBagClick) takeFromBag(id); });
     bagEl.append(btn);
   }
 }

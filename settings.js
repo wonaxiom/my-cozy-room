@@ -170,7 +170,6 @@ const Settings = (() => {
     ["profile", () => find("pf-close").click()],
     ["news", () => find("news-ok").click()],
     ["req", () => find("req-close").click()],
-    ["bag", () => find("bag-close").click()],
     ["shop", () => find("shop-close").click()],
     ["cafe", () => find("cafe-close").click()],
     ["bungeoppang", () => find("bungeoppang-close").click()],

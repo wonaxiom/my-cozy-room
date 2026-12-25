@@ -492,7 +492,11 @@ function renderShop() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.dataset.price = f.price;
-    btn.addEventListener("click", () => confirmBuy(furnName(id), f.price, makePreview(id), () => buy(id)));
+    btn.addEventListener("click", () => {
+      // 지금 방에 바로 놓을 수 있으면 [사서 놓기]를 먼저, [사서 보관]은 두 번째로
+      if (canPlaceNow(id)) confirmBuy(furnName(id), f.price, makePreview(id), () => buyAndPlace(id), "살까요?", { yes: "사서 놓기", alt: { label: "사서 보관", onClick: () => buy(id) } });
+      else confirmBuy(furnName(id), f.price, makePreview(id), () => buy(id));
+    });
     card.append(makePreview(id), name);
     if (f.colors) {
       const row = document.createElement("div");
@@ -528,11 +532,16 @@ function updateShopButtons() {
 // 실수로 사거나 보내지 않게 한 번 물어봅니다.
 const confirmEl = byId("confirm");
 let confirmYes = null;
+let confirmAlt = null; // 두 번째 선택 (예: 사서 보관만)
 
-function openConfirm({ text, sub, preview, yes = "구매", onYes }) {
+function openConfirm({ text, sub, preview, yes = "구매", onYes, alt = null }) {
   byId("confirm-text").textContent = text;
   byId("confirm-coins").textContent = sub || "";
   byId("confirm-yes").textContent = yes;
+  const altBtn = byId("confirm-alt");
+  altBtn.hidden = !alt;
+  altBtn.textContent = alt ? alt.label : "";
+  confirmAlt = alt && alt.onClick;
   const box = byId("confirm-preview");
   box.innerHTML = "";
   if (preview) box.append(preview);
@@ -541,23 +550,29 @@ function openConfirm({ text, sub, preview, yes = "구매", onYes }) {
   byId("confirm-yes").focus();
 }
 
-function confirmBuy(name, price, preview, onYes, ask = "살까요?") {
+function confirmBuy(name, price, preview, onYes, ask = "살까요?", more = {}) {
   if (save.coins < price) return;
-  openConfirm({
+  openConfirm(Object.assign({
     text: `${withObject(name)} ${ask}`,
     sub: `${price.toLocaleString()}코인 · 사고 나면 ${(save.coins - price).toLocaleString()}코인 남아요`,
     preview,
     onYes,
-  });
+  }, more));
 }
 
 function closeConfirm() {
   confirmEl.hidden = true;
   confirmYes = null;
+  confirmAlt = null;
 }
 
 byId("confirm-yes").addEventListener("click", () => {
   const run = confirmYes;
+  closeConfirm();
+  if (run) run();
+});
+byId("confirm-alt").addEventListener("click", () => {
+  const run = confirmAlt;
   closeConfirm();
   if (run) run();
 });
@@ -569,15 +584,32 @@ function isOwnerAccount() {
   return typeof Cloud !== "undefined" && !!Cloud.userId && Cloud.userId() === OWNER_ID;
 }
 
-function buy(id) {
+function buy(id, quiet = false) {
   const f = FURNITURE[id];
-  if (f.ownerOnly && !isOwnerAccount()) return;
-  if (save.coins < f.price) return;
+  if (f.ownerOnly && !isOwnerAccount()) return false;
+  if (save.coins < f.price) return false;
   save.coins -= f.price;
   addToBag(id);
   updateCoins();
   renderShop();
-  toast(`${withObject(furnName(id))} 샀어요. 꾸미기에서 꺼내 놓을 수 있어요.`);
+  if (!quiet) toast(`${withObject(furnName(id))} 샀어요. 꾸미기의 보관함에서 꺼내 놓을 수 있어요.`);
+  return true;
+}
+
+// 지금 방에서 바로 꾸밀 수 있는지 (내 방이고, 꾸미기 버튼을 쓸 수 있고, 둥근 방에 벽 장식이 아닌지)
+function canPlaceNow(id) {
+  if (visiting || editBtn.disabled || !ownsRoom()) return false;
+  if (editBtn.ownerDocument.defaultView.getComputedStyle(editBtn).display === "none") return false; // 세로 보기처럼 꾸미기를 숨긴 화면
+  return !(FURNITURE[id].type === "wall" && room.shape === "round");
+}
+
+// 사서 바로 놓기: 상점을 닫고 꾸미기를 켜서 빈자리에 놓고 골라 둠 (자리가 없으면 보관함에 남음)
+function buyAndPlace(id) {
+  if (!buy(id, true)) return;
+  closeShop();
+  if (!editing) setEditing(true);
+  takeFromBag(id);
+  if (selected) toast(`${withObject(furnName(id))} 놓았어요. 끌어서 원하는 자리로 옮겨 보세요.`);
 }
 
 shopBtn.addEventListener("click", () => (shopEl.hidden ? openShop() : closeShop()));

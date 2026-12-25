@@ -537,9 +537,9 @@ function refreshItems() {
   if (sr) blockers.push(sr);
 }
 
-function saveLayout(opts) {
-  save.layouts = save.layouts || {};
-  save.layouts[room.id] = items.map((f) => ({
+// 지금 방의 배치를 저장할 모양으로 (저장, 되돌리기에서 씀)
+function layoutData() {
+  return items.map((f) => ({
     id: f.id, x: f.x, y: f.y, z: f.z,
     flip: (f.type === "wall" && f.flip) || undefined,
     rot: rotOf(f) || undefined,
@@ -547,6 +547,12 @@ function saveLayout(opts) {
     off: typeof f.off === "boolean" ? f.off : undefined, // 조명 켜짐·꺼짐
     lightAt: f.lightAt || undefined,                      // 조명을 마지막으로 만진 시간대
   }));
+}
+
+function saveLayout(opts) {
+  save.layouts = save.layouts || {};
+  save.layouts[room.id] = layoutData();
+  if (typeof noteLayoutChange === "function") noteLayoutChange(opts); // 꾸미기 중이면 되돌리기 기록 (game-edit.js)
   Save.save(save, opts);
 }
 
