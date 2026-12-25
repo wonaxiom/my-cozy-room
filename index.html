@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Cozy Room</title>
   <!-- 파일 뒤의 ?v= 번호는 업데이트할 때마다 바꿉니다. (브라우저가 옛 파일을 쓰지 않도록) -->
-  <link rel="stylesheet" href="style.css?v=20261216-2">
+  <link rel="stylesheet" href="style.css?v=20261225-1">
   <!-- 화면 전환에 꼭 필요한 규칙 (디자인 파일을 늦게 받아도 화면이 섞이지 않게) -->
   <style>
     .screen { display: none; }
@@ -575,6 +575,7 @@
               <p id="confirm-coins" class="confirm-coins"></p>
               <div class="confirm-actions">
                 <button id="confirm-no" type="button">취소</button>
+                <button id="confirm-alt" type="button" hidden></button>
                 <button id="confirm-yes" class="primary" type="button">구매</button>
               </div>
             </div>
@@ -646,31 +647,22 @@
           </div>
         </div>
 
-        <!-- 꾸미기 중에만 보이는 보관함 -->
+        <!-- 꾸미기 중에만 보이는 칸: 고른 가구, 되돌리기, 보관함 목록 -->
         <div id="edit-bar" class="edit-bar" hidden>
           <div class="edit-row">
-            <p class="edit-hint">방의 물건을 누르면 방향을 돌리거나 보관함에 넣을 수 있어요. 여기로 끌어 와도 보관함에 들어가요.</p>
-            <button id="bag-open" type="button">보관함 열기</button>
+            <p class="edit-hint">방의 가구를 끌어서 옮겨요. 보관함 가구는 누르거나 방으로 끌어서 놓아요.</p>
+            <div id="sel-bar" class="sel-bar" hidden>
+              <span id="sel-name"></span>
+              <button id="sel-rotate" type="button" title="R 키로도 돌릴 수 있어요">방향 돌리기</button>
+              <button id="sel-store" type="button">보관함에 넣기</button>
+              <button id="sel-cancel" type="button" aria-label="선택 해제">×</button>
+            </div>
+            <button id="edit-undo" type="button" title="Ctrl+Z로도 되돌릴 수 있어요" disabled>되돌리기</button>
             <button id="edit-done" type="button" class="primary">완료</button>
           </div>
-          <div id="sel-bar" class="sel-bar" hidden>
-            <span id="sel-name"></span>
-            <button id="sel-rotate" type="button" title="R 키로도 돌릴 수 있어요">방향 돌리기</button>
-            <button id="sel-store" type="button">보관함에 넣기</button>
-            <button id="sel-cancel" type="button" aria-label="선택 해제">×</button>
-          </div>
-        </div>
-
-        <!-- 보관함 (꾸미기 중 [보관함 열기]). 물건을 누르면 창이 닫히고 방에 놓임 -->
-        <div id="bag" class="shop" hidden>
-          <div class="shop-card bag-card" role="dialog" aria-modal="true" aria-label="보관함">
-            <div class="shop-head">
-              <strong>보관함</strong>
-              <button id="bag-close" type="button">닫기</button>
-            </div>
-            <p class="bag-hint">물건을 누르면 방에 놓여요. 놓인 물건은 끌어서 옮길 수 있어요.</p>
-            <div id="inventory" class="inventory"></div>
-          </div>
+          <!-- 보관함: 누르면 빈자리에, 방으로 끌면 그 자리에 놓임. 방의 가구를 이 칸으로 끌어 오면 보관함에 들어감 -->
+          <div class="bag-tray-head">보관함 <span id="bag-count"></span></div>
+          <div id="inventory" class="inventory bag-tray" aria-label="보관함"></div>
         </div>
       </div>
       <p id="pip-placeholder" class="placeholder" hidden>방이 세로 창으로 나가 있어요. 세로 창을 닫으면 여기로 돌아옵니다.</p>
@@ -691,13 +683,13 @@
   <script src="outfit-art.js?v=20261125-1"></script>
   <script src="lie-front-art.js?v=20261125-1"></script>
   <script src="game.js?v=20261221-1"></script>
-  <script src="game-room.js?v=20261215-12"></script>
+  <script src="game-room.js?v=20261225-1"></script>
   <script src="game-loft.js?v=20261215-7"></script>
   <script src="game-hero.js?v=20261215-7"></script>
   <script src="game-pet.js?v=20261215-4"></script>
   <script src="game-people.js?v=20261215-4"></script>
-  <script src="game-edit.js?v=20261215-12"></script>
-  <script src="game-shop.js?v=20261215-12"></script>
+  <script src="game-edit.js?v=20261225-1"></script>
+  <script src="game-shop.js?v=20261225-1"></script>
   <script src="game-zoom.js?v=20261215-4"></script>
   <script src="game-main.js?v=20261215-12"></script>
   <script src="focus.js?v=20261215-1"></script>
@@ -716,7 +708,7 @@
   <script src="news.js?v=20261215-1"></script>
   <script src="requests.js?v=20261125-1"></script>
   <script src="attendance.js?v=20261206-1"></script>
-  <script src="settings.js?v=20261216-1"></script>
+  <script src="settings.js?v=20261225-1"></script>
   <script src="menu.js?v=20261216-1"></script>
 </body>
 </html>
