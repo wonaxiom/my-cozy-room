@@ -292,7 +292,8 @@ const SideDeco = (() => {
 
   // 날씨·밤낮·장식이 바뀔 때만 다시 그림
   function update() {
-    const weather = typeof storm !== "undefined" && storm ? "storm" : weatherNow();
+    // 설정에서 '날씨 따라 바뀜'을 끄면 배경은 늘 맑은 날 모습 (방 창밖 날씨는 그대로)
+    const weather = mine().decoWeather === false ? "clear" : typeof storm !== "undefined" && storm ? "storm" : weatherNow();
     const night = currentPhase === "night" || currentPhase === "evening";
     const d = now();
     const newYear = d.getMonth() === 0 && dayOf(d) <= 15; // 새해 장식(이벤트)은 1월 15일까지, 그동안은 고른 장식 대신 나옴

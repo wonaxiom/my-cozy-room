@@ -177,6 +177,10 @@ const Start = (() => {
     $("pf-note").textContent = away
       ? "친구 방을 구경하는 중이에요. 캐릭터는 내 방으로 돌아가서 바꿀 수 있어요."
       : "고유번호는 나중에 친구를 추가할 때 써요.";
+    // 계정: 로그인했을 때만 (로그아웃 버튼은 cloud.js가 보이고 숨김)
+    $("pf-account").hidden = $("login-btn").hidden;
+    $("pf-account-name").textContent = $("account-name").textContent;
+    if (typeof Settings !== "undefined") Settings.close(); // 설정 메뉴가 열려 있으면 닫음
     $("profile").hidden = false;
     if (away) return;
 
@@ -236,20 +240,9 @@ const Start = (() => {
   });
   $("profile-btn").addEventListener("click", openProfile);
   $("pf-close").addEventListener("click", closeProfile);
+  $("login-btn").addEventListener("click", closeProfile); // 로그아웃하면 내 정보 창도 닫음 (로그아웃은 cloud.js)
   $("pf-copy").addEventListener("click", copyCode);
-  // 배경 장식·선반 동물 선택지 (side-deco.js의 DECO_THEMES, DECO_PETS 목록에서 만듦). 고르는 곳은 설정 창(settings.js)
-  $("pf-deco-select").append(...DECO_THEMES.map((t) => new Option(t.name, t.id)));
-  $("pf-pet-select").append(...DECO_PETS.map((p) => new Option(p.name, p.id)));
-  $("pf-pet-select").addEventListener("change", (e) => {
-    save.decoPet = e.target.value;
-    Save.save(save);
-    SideDeco.reset();
-  });
-  $("pf-deco-select").addEventListener("change", (e) => {
-    save.decoTheme = e.target.value;
-    Save.save(save);
-    SideDeco.reset();
-  });
+  // 배경 장식·선반 동물·날씨 따라 바뀜은 설정 메뉴(settings.js)에서 고름
   $("pf-edit").addEventListener("click", () => {
     if (mine() !== save) return; // 구경 중에는 막기
     closeProfile();
