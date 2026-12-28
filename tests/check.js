@@ -4,6 +4,7 @@
 // 진짜 로그인 서버 대신 가짜 서버(tests/fake-supabase.js)를 끼워 넣어서, 실제 계정 데이터는 건드리지 않습니다.
 //
 // 상점·꾸미기(사서 바로 놓기, 보관함, 되돌리기)는 tests/decorate.js
+// 설정 메뉴와 내 정보의 계정은 tests/settings.js
 //
 // 실행: 저장소 폴더에서  node tests/check.js
 //   (처음 한 번: npm install --no-save playwright && npx playwright install chromium)
@@ -18,6 +19,7 @@ const { chromium } = require("playwright");
 const { checkCafe } = require("./cafe");
 const { checkBungeoppang } = require("./bungeoppang");
 const { checkDecorate } = require("./decorate");
+const { checkSettings } = require("./settings");
 
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(__dirname, "out");
@@ -477,6 +479,7 @@ async function checkTwoDevices(browser, base) {
     await checkCafe({ browser, base, openDevice, saveData, check, OUT });
     await checkBungeoppang({ browser, base, openDevice, saveData, check, OUT });
     await checkDecorate({ browser, base, openDevice, saveData, check, OUT });
+    await checkSettings({ browser, base, openDevice, saveData, check, OUT });
   } catch (e) {
     check("점검 스크립트가 끝까지 돎", false, e.message.split("\n")[0]);
   }

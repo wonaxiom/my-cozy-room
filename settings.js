@@ -1,6 +1,7 @@
 // =============================================================
-// settings.js — 설정 (내 정보 옆 톱니 버튼)
-// 그림 스타일(ver.하찮 / ver.세밀), 배경 장식·선반 동물, 단축키 바꾸기(따로 뜨는 창), 로그아웃
+// settings.js — 설정 메뉴 (내 정보 옆 톱니 버튼을 누르면 아래로 열림)
+// 그림 스타일(ver.하찮 / ver.세밀), 배경 장식·선반 동물·날씨 따라 바뀜, 단축키 바꾸기(따로 뜨는 창)
+// 방을 가리지 않는 작은 메뉴라서 ‹ ›로 바꾸면 방에서 바로 확인할 수 있습니다. 로그아웃은 내 정보(start.js)에 있습니다.
 // 단축키는 화면의 버튼을 대신 눌러 줍니다. (구경 중·세로 보기처럼 버튼이 막혀 있으면 단축키도 막힘)
 // 단축키는 이 기기에만 저장합니다. (KEYS_KEY, 키보드마다 편한 키가 다를 수 있어서)
 // =============================================================
@@ -15,7 +16,7 @@ const KEY_ACTIONS = [
   { id: "friends", name: "친구", key: "KeyP", btn: "friends-pill" },
   { id: "notice", name: "알림", key: "KeyN", btn: "bell-btn" },
   { id: "profile", name: "내 정보", key: "KeyI", btn: "profile-btn", modal: "profile" },
-  { id: "settings", name: "설정", key: "KeyO", btn: "settings-btn", modal: "settings" },
+  { id: "settings", name: "설정", key: "KeyO", btn: "settings-btn" },
 ];
 const KEYS_KEY = "cozyroom-keys";
 const KEY_RESERVED = { KeyR: "R은 꾸미기에서 가구 돌리기에 써요." };
@@ -45,17 +46,42 @@ const Settings = (() => {
   const keyLabel = (code) => (code ? code.replace(/^Key/, "").replace(/^Digit/, "") : "없음");
   const allowed = (code) => /^(Key[A-Z]|Digit[0-9])$/.test(code);
 
-  // ---- 설정 창 ----
-  function renderArt() {
-    const detail = typeof artStyle !== "undefined" && artStyle === "detail";
-    $("set-art-simple").classList.toggle("active", !detail);
-    $("set-art-detail").classList.toggle("active", detail);
+  // ---- 설정 메뉴: ‹ 값 › 로 고르는 줄 ----
+  // list: [{ id, name }], get(): 지금 값 id, set(id): 바꾸기
+  function stepper(el, list, get, set) {
+    el.innerHTML = "";
+    const prev = document.createElement("button"), next = document.createElement("button"), val = document.createElement("span");
+    prev.type = next.type = "button";
+    prev.textContent = "‹";
+    next.textContent = "›";
+    prev.setAttribute("aria-label", "이전");
+    next.setAttribute("aria-label", "다음");
+    val.className = "step-val";
+    const show = () => { const cur = list().find((x) => x.id === get()) || list()[0]; val.textContent = cur.name; };
+    const go = (d) => {
+      const l = list(), i = Math.max(0, l.findIndex((x) => x.id === get()));
+      set(l[(i + d + l.length) % l.length].id); // 끝에서 넘기면 처음으로
+      show();
+    };
+    prev.addEventListener("click", () => go(-1));
+    next.addEventListener("click", () => go(1));
+    el.append(prev, val, next);
+    return { show };
   }
-  function setArt(style) {
-    if (typeof artStyle === "undefined" || artStyle === style) return;
-    find("art-btn").click(); // 그림 스타일 바꾸기 (게임에 있는 그대로)
-    renderArt();
-  }
+
+  const ART_LIST = [{ id: "simple", name: "ver.하찮" }, { id: "detail", name: "ver.세밀" }];
+  const artStep = stepper($("set-art"), () => ART_LIST,
+    () => (typeof artStyle !== "undefined" && artStyle === "detail" ? "detail" : "simple"),
+    (id) => { if (typeof artStyle !== "undefined" && artStyle !== id) find("art-btn").click(); }); // 그림 스타일 바꾸기 (게임에 있는 그대로)
+  // 배경은 내 저장에만 (친구 방 구경 중에는 막아 둠)
+  const setBg = (key, value) => { save[key] = value; Save.save(save); SideDeco.reset(); };
+  const decoStep = stepper($("set-deco"), () => DECO_THEMES,
+    () => (DECO_THEMES.some((t) => t.id === save.decoTheme) ? save.decoTheme : DEFAULT_DECO), (id) => setBg("decoTheme", id));
+  const petStep = stepper($("set-pet"), () => DECO_PETS,
+    () => (DECO_PETS.some((p) => p.id === save.decoPet) ? save.decoPet : DEFAULT_PET), (id) => setBg("decoPet", id));
+  const weatherBtn = $("set-weather");
+  const showWeather = () => weatherBtn.setAttribute("aria-checked", String(save.decoWeather !== false));
+  weatherBtn.addEventListener("click", () => { setBg("decoWeather", save.decoWeather === false); showWeather(); });
 
   let capture = null; // 새 키를 기다리는 단축키 id
   function renderKeys() {
@@ -100,32 +126,35 @@ const Settings = (() => {
     renderKeys();
   }
 
+  const btn = $("settings-btn");
+  function onOutside(e) {
+    if (!btn.parentElement.contains(e.target)) close();
+  }
   function open() {
     // 배경: 친구 방 구경 중에는 내 방으로 돌아가서 바꿈
     const away = typeof visiting !== "undefined" && !!visiting;
-    const mine = away && typeof ownSave !== "undefined" && ownSave ? ownSave : save;
-    $("pf-deco").hidden = away;
-    $("pf-pet").hidden = away;
+    $("set-bg").hidden = away;
     $("set-bg-note").hidden = !away;
-    $("pf-deco-select").value = DECO_THEMES.some((t) => t.id === mine.decoTheme) ? mine.decoTheme : DEFAULT_DECO;
-    $("pf-pet-select").value = DECO_PETS.some((p) => p.id === mine.decoPet) ? mine.decoPet : DEFAULT_PET;
-    // 계정: 로그인했을 때만 (로그아웃 버튼은 cloud.js가 보이고 숨김)
-    $("set-account").hidden = $("login-btn").hidden;
-    $("set-account-name").textContent = $("account-name").textContent;
-    renderArt();
+    artStep.show(); decoStep.show(); petStep.show(); showWeather();
     $("profile").hidden = true;
     box.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    btn.classList.add("active");
+    document.addEventListener("pointerdown", onOutside, true);
   }
   function close() {
     box.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    btn.classList.remove("active");
+    document.removeEventListener("pointerdown", onOutside, true);
   }
 
-  // 단축키 창: 설정 창 대신 뜨고, 닫으면 설정으로 돌아감
+  // 단축키 창: 설정 메뉴 대신 뜨고, 닫으면 설정 메뉴로 돌아감
   function openKeys() {
     capture = null;
     $("set-key-msg").textContent = "";
     renderKeys();
-    box.hidden = true;
+    close();
     keysBox.hidden = false;
   }
   function closeKeys() {
@@ -134,15 +163,10 @@ const Settings = (() => {
     open();
   }
 
-  $("settings-btn").addEventListener("click", () => (box.hidden ? open() : close()));
-  $("set-close").addEventListener("click", close);
-  box.addEventListener("click", (e) => { if (e.target === box) close(); });
+  btn.addEventListener("click", () => (box.hidden ? open() : close()));
   $("set-keys-open").addEventListener("click", openKeys);
   $("keys-close").addEventListener("click", closeKeys);
   keysBox.addEventListener("click", (e) => { if (e.target === keysBox) closeKeys(); });
-  $("login-btn").addEventListener("click", close); // 로그아웃하면 설정 창도 닫음 (로그아웃은 cloud.js)
-  $("set-art-simple").addEventListener("click", () => setArt("simple"));
-  $("set-art-detail").addEventListener("click", () => setArt("detail"));
   $("set-keys-reset").addEventListener("click", () => {
     keys = Object.fromEntries(KEY_ACTIONS.map((a) => [a.id, a.key]));
     capture = null;
@@ -218,6 +242,7 @@ const Settings = (() => {
     const btn = find(a.btn);
     if (!usable(btn)) return false;
     e.preventDefault();
+    if (a.id !== "settings") close(); // 다른 창을 단축키로 열면 설정 메뉴는 닫음
     btn.click();
     return true;
   }
