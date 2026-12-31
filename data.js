@@ -1067,6 +1067,21 @@ const FURNITURE = {
     category: "furniture", price: 180,
     light: { x: 3, y: 3, z: 7, radius: 44 }, warm: true, steam: "lit",
   },
+  // 호빵 찜기: 유리문 앞에서 호빵을 꺼내 먹음 (doorFront: 냉장고처럼 문이 오른쪽 아래를 봄)
+  hobbangSteamer: {
+    size: [7, 7, 21], image: "img/furn/hobbangSteamer.png", imageSimple: "img/furn/s/hobbangSteamer.png",
+    imageBack: "img/furn/hobbangSteamerBack.png", imageSimpleBack: "img/furn/s/hobbangSteamerBack.png", hires: true,
+    name: "호빵 찜기", style: "modern",
+    category: "furniture", price: 120,
+    use: "snack", doorFront: true,
+  },
+  // 붕어빵 접시: 테이블 위에 올리는 장식
+  bungeoPlate: {
+    size: [6, 5, 3], image: "img/furn/bungeoPlate.png", imageSimple: "img/furn/s/bungeoPlate.png", hires: true,
+    name: "붕어빵 접시",
+    category: "prop", kind: "goods", price: 25,
+    small: true,
+  },
 
   // ---- 크리스마스 (기간 한정: 11월 1일 ~ 1월 31일, 상점 '크리스마스' 탭) ----
   // twinkle: 켜 두면 bulb1~bulb4 색이 시간에 따라 돌아가며 반짝임

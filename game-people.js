@@ -268,10 +268,11 @@ const FOOD_ART = {
   cake: ["..r..", ".www.", "yyyyy", "wwwww", "yyyyy"],
   tangerine: ["..l..", ".ooo.", "ooooo", "ooooo", ".ooo."],
   onigiri: ["..g..", ".gwg.", "gwwwg", "gnnng", "nnnnn"],
+  hobbang: [".yyy.", "ywyyy", "yyhyy", "yhhhy", ".yyy."], // 팥이 보이는 호빵
 };
 const FOOD_COLORS = {
   c: "#c98a4b", d: "#6e4a2d", g: "#9fb3c8", w: "#ffffff", b: "#7ea6d8", r: "#e0505a",
-  y: "#f2c48a", l: "#6aa84f", o: "#f0962e", n: "#33403a",
+  y: "#f2c48a", l: "#6aa84f", o: "#f0962e", n: "#33403a", h: "#8a3b34",
 };
 function drawFoodBubble(p, food) {
   const art = FOOD_ART[food] || FOOD_ART.cookie;

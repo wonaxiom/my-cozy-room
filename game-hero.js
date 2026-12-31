@@ -351,8 +351,8 @@ function useSpot(item, act) {
     const spot = Object.assign(frontSpot(item, act === "piano" ? 2.6 : 3.5), { lv });
     return isFree(spot.x, spot.y, lv) ? spot : null;
   }
-  if (item.imageOpen) {
-    // 문이 열리는 가구(냉장고): 문이 달린 앞쪽에 섬 (그림을 뒤집으면 앞쪽도 바뀜)
+  if (item.imageOpen || item.doorFront) {
+    // 문이 달린 가구(냉장고, 호빵 찜기): 문이 달린 앞쪽에 섬 (그림을 뒤집으면 앞쪽도 바뀜)
     // 문 반대쪽(손잡이 쪽)으로 조금 비켜 서서, 열린 문과 냉장고 안이 보이게 함
     const back = backView(item); // 뒤쪽 그림이면 문이 반대쪽
     const spot = swapped(item) ? { x: f.x + f.w * 0.8, y: back ? f.y - 4 : f.y + f.d + 4, lv } : { x: back ? f.x - 4 : f.x + f.w + 4, y: f.y + f.d * 0.8, lv };
@@ -430,6 +430,7 @@ function startUse() {
 const FOODS = {
   fridge: ["milk", "cake"], lowTable: ["tangerine"], kotatsu: ["tangerine"], cushion: ["onigiri"],
   teaTable: ["cake", "cookie"], windowTable: ["cookie", "tangerine"], woodTable: ["cookie", "onigiri"], chest: ["cookie"],
+  hobbangSteamer: ["hobbang"],
 };
 function pickFood(item) {
   const list = FOODS[item && item.id] || ["cookie"];

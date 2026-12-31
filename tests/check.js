@@ -344,6 +344,25 @@ async function checkScreens(browser, base, art) {
   });
   check(`${label}: 벽난로·등유 난로 켜고 끄기, 불 쬐기`, warmers.every((w) => w === "lamp,warm,lamp,|lamp,warm,lamp,"), JSON.stringify(warmers));
 
+  // 호빵 찜기: 네 방향 모두 유리문 쪽에 서서 호빵을 먹음. 붕어빵 접시는 테이블 위에 올림
+  const winter = await page.evaluate(() => {
+    const keep = items.splice(0);
+    const doors = [0, 1, 2, 3].map((rot) => {
+      const it = makeItem({ id: "hobbangSteamer", x: 30, y: 30, z: 0, rot });
+      items.splice(0, items.length, it);
+      const p = pickInteraction(15), f = footprint(it);
+      if (!p || p.act !== "snack" || pickFood(it) !== "hobbang") return "x";
+      return p.spot.x > f.x + f.w ? "+x" : p.spot.y > f.y + f.d ? "+y" : p.spot.x < f.x ? "-x" : "-y";
+    });
+    const table = makeItem({ id: "woodTable", x: 30, y: 30, z: 0, rot: 0 });
+    const plate = makeItem({ id: "bungeoPlate", x: 34, y: 35, z: table.surface, rot: 0 });
+    items.splice(0, items.length, table, plate);
+    const onTable = floorValid(plate);
+    items.splice(0, items.length, ...keep);
+    return { doors: doors.join(","), onTable };
+  });
+  check(`${label}: 호빵 찜기에서 호빵 먹기, 붕어빵 접시는 테이블 위에`, winter.doors === "+x,+y,-x,-y" && winter.onTable, JSON.stringify(winter));
+
   // 복층 방 (A: 오른쪽 벽을 따라 2층, B: 왼쪽 벽을 따라 2층, C: 두 벽을 따라 ㄱ자 2층)
   // 좌표는 "벽을 따라가는 위치(a), 벽에서 떨어진 거리(o)"로 적고 loftPt로 방 좌표로 바꿈 → 두 방에 같은 점검
   for (const id of ["loftA", "loftB", "loftC"]) await checkLoft(page, art, label, id, shot);
