@@ -81,11 +81,23 @@ function makeCard(preview, title, metaHtml, button) {
   const name = document.createElement("div");
   name.className = "card-name";
   name.textContent = title;
+  name.title = title; // 이름이 길어 잘리면 마우스를 올려서 봄
   const meta = document.createElement("div");
   meta.className = "card-meta";
   meta.innerHTML = metaHtml;
-  card.append(preview, name, meta, button);
+  // 할 일 줄: 버튼 대신 글자로 (적용, 가 보기, 입기, 사용 중 등). 사는 카드는 비워 둠 (updateShopButtons가 채움)
+  const hint = document.createElement("div");
+  hint.className = "card-hint";
+  card.append(preview, nameBox(name), hint, meta, button);
   return card;
+}
+
+// 이름 칸: 두 줄 자리를 늘 잡아 두어서 이름 길이와 상관없이 카드 줄이 가지런함
+function nameBox(name) {
+  const box = document.createElement("div");
+  box.className = "card-name-box";
+  box.append(name);
+  return box;
 }
 
 // 가구로 캐릭터가 하는 일 (카드 이름 아래 작게: "잠자기 · 조명")
@@ -101,7 +113,7 @@ function furnTags(id) {
   if (USE_TAGS[act]) tags.push(USE_TAGS[act]);
   if (f.light) tags.push("조명");
   if (f.work) tags.push("일하기");
-  if (f.surface) tags.push("소품 올리기");
+  if (f.surface) tags.push("올려놓기");
   if (f.petUse) tags.push("반려동물");
   return [...new Set(tags)].slice(0, 2); // 한 줄에 들어가게 두 개까지 (중요한 것부터)
 }
@@ -509,6 +521,7 @@ function renderShop() {
     const name = document.createElement("div");
     name.className = "card-name";
     name.textContent = f.name;
+    name.title = f.name;
     const meta = document.createElement("div");
     meta.className = "card-meta";
     const owned = ownedCount(id);
@@ -521,17 +534,16 @@ function renderShop() {
       if (canPlaceNow(id)) confirmBuy(furnName(id), f.price, makePreview(id), () => buyAndPlace(id), "살까요?", { yes: "사서 놓기", alt: { label: "사서 보관", onClick: () => buy(id) } });
       else confirmBuy(furnName(id), f.price, makePreview(id), () => buy(id));
     });
-    card.append(makePreview(id), name);
-    const tags = furnTags(id);
-    if (tags.length) {
-      const t = document.createElement("div");
-      t.className = "card-tags";
-      t.textContent = tags.join(" · ");
-      card.append(t);
-    }
+    // 카드마다 줄 수가 같게: 하는 일·색 고르기 줄은 없어도 자리를 비워 둠 (칸이 가지런하게)
+    card.append(makePreview(id), nameBox(name));
+    const t = document.createElement("div");
+    t.className = "card-tags";
+    t.textContent = furnTags(id).join(" · ");
+    card.append(t);
+    const row = document.createElement("div");
+    row.className = "color-chips";
+    card.append(row);
     if (f.colors) {
-      const row = document.createElement("div");
-      row.className = "color-chips";
       for (const c of f.colors) {
         const chip = document.createElement("button");
         chip.type = "button";
@@ -542,7 +554,6 @@ function renderShop() {
         chip.addEventListener("click", () => { shopColor[baseId] = c.id; renderShop(); });
         row.append(chip);
       }
-      card.append(row);
     }
     card.append(meta, btn);
     shopList.append(card);
@@ -556,13 +567,19 @@ function updateShopButtons() {
     const enough = save.coins >= Number(btn.dataset.price);
     btn.disabled = !enough;
     btn.textContent = enough ? "구매" : "코인 부족"; // 화면에는 안 보이지만 화면 읽기·키보드용으로 남겨 둠
-    btn.classList.add("card-buy");
     btn.closest(".card").classList.toggle("poor", !enough);
   });
-  // 카드 전체가 버튼: 할 수 있는 일(구매·적용·입기 등)이 있으면 누를 수 있게 보임
+  // 카드 전체가 버튼: 버튼은 화면에서 숨기고(키보드·화면 읽기용), 할 일은 글자 줄로 보여 줌
+  // 카드마다 줄 수가 같아서 칸이 가지런함
   shopList.querySelectorAll(".card").forEach((card) => {
     const main = cardAction(card);
+    if (main) main.classList.add("card-act");
     card.classList.toggle("tap", !!main && (!main.disabled || !!main.dataset.price));
+    const hint = card.querySelector(".card-hint");
+    if (hint) {
+      hint.textContent = main && !main.dataset.price ? main.textContent : "";
+      hint.classList.toggle("off", !main || main.disabled); // 사용 중·지금 방처럼 누를 일이 없으면 흐리게
+    }
   });
 }
 
