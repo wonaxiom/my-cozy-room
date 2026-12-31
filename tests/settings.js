@@ -1,5 +1,5 @@
 // =============================================================
-// tests/settings.js — 설정 메뉴와 내 정보의 계정 점검 (tests/check.js가 불러서 돌림)
+// tests/settings.js — 설정 메뉴, 내 정보의 계정, 휴대폰에서 출석 창 점검 (tests/check.js가 불러서 돌림)
 // 톱니를 누르면 방을 가리지 않는 메뉴가 열리고, ‹ ›와 스위치로 바꾼 것이 바로 반영되는지 확인합니다.
 // =============================================================
 
@@ -86,6 +86,20 @@ async function checkSettings({ browser, base, openDevice, saveData, check, OUT }
   check("내 정보: 구글 계정과 로그아웃이 내 정보에 있음", acc.inProfile && acc.shown && acc.btn, JSON.stringify(acc));
   await page.screenshot({ path: path.join(OUT, "settings-profile.png") });
   await page.click("#pf-close");
+
+  // ---- 7. 휴대폰 화면: 출석 창이 화면 안에 들어가고, 가운데만 스크롤되고, 닫을 수 있음 ----
+  await page.setViewportSize({ width: 412, height: 640 });
+  await ev(() => Attendance.open());
+  await wait(400);
+  const att = await ev(() => {
+    const vh = innerHeight, card = document.querySelector(".att-card").getBoundingClientRect(), body = document.querySelector(".att-body");
+    const inView = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.top >= 0 && r.bottom <= vh; };
+    return { fits: card.top >= 0 && card.bottom <= vh, scrolls: body.scrollHeight > body.clientHeight, close: inView("att-close"), x: inView("att-x") };
+  });
+  await page.click("#att-x");
+  await wait(150);
+  check("출석: 휴대폰에서도 창이 화면 안에 들어가고 가운데만 스크롤되며 닫을 수 있음",
+    att.fits && att.scrolls && att.close && att.x && (await ev(() => document.getElementById("attend").hidden)), JSON.stringify(att));
 
   check("설정: 화면 오류 없음", errors.length === 0, errors.slice(0, 3).join(" | "));
   await page.context().close();
