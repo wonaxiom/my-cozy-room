@@ -1058,6 +1058,50 @@ const FURNITURE = {
     category: "furniture", price: 260,
   },
 
+  // ---- 인형의 집 세트 (상시 판매, 가구는 상점 '인형의 집' 스타일) ----
+  // 그림 정리: art-src/tools/dollhouse_proc.py, 요청문: art-src/guide/gpt-request-dollhouse.md
+  heartChair: {
+    size: [7, 7, 14], image: "img/furn/heartChair.png", imageSimple: "img/furn/s/heartChair.png", hires: true,
+    imageBack: "img/furn/heartChairBack.png", imageSimpleBack: "img/furn/s/heartChairBack.png", // 앞을 보고 앉음
+    backClip: [0.4, 0, 1, 0.62], // 그림에서 등받이 칸 (뒷모습으로 앉으면 등을 가림)
+    seat: { z: 6, back: "+x" }, use: "chair",
+    name: "하트 의자", style: "dollhouse",
+    category: "furniture", price: 80,
+  },
+  laceTable: {
+    size: [10, 10, 12], image: "img/furn/laceTable.png", imageSimple: "img/furn/s/laceTable.png", hires: true,
+    surface: 12, use: "snack",
+    name: "레이스 티테이블", style: "dollhouse",
+    category: "furniture", price: 150,
+  },
+  ribbonLamp: {
+    size: [5, 5, 10], image: "img/furn/ribbonLamp.png", imageOff: "img/furn/ribbonLamp-off.png",
+    imageSimple: "img/furn/s/ribbonLamp.png", imageSimpleOff: "img/furn/s/ribbonLamp-off.png", hires: true, small: true,
+    light: { x: 2.5, y: 2.5, z: 8, radius: 40 }, use: "lamp",
+    name: "리본 테이블 램프",
+    category: "prop", price: 60,
+  },
+  heartVanity: {
+    size: [9, 16, 22], image: "img/furn/heartVanity.png", imageSimple: "img/furn/s/heartVanity.png", hires: true,
+    use: "dress",
+    name: "하트 거울 화장대", style: "dollhouse",
+    category: "furniture", price: 220,
+  },
+  dollWardrobe: {
+    size: [8, 16, 30], image: "img/furn/dollWardrobe.png", imageSimple: "img/furn/s/dollWardrobe.png", hires: true,
+    use: "dress",
+    name: "인형의 집 옷장", style: "dollhouse",
+    category: "furniture", price: 260,
+  },
+  ribbonBed: {
+    size: [16, 24, 12], image: "img/furn/ribbonBed.png", imageSimple: "img/furn/s/ribbonBed.png", hires: true,
+    imageBack: "img/furn/ribbonBedBack.png", imageSimpleBack: "img/furn/s/ribbonBedBack.png",
+    backFront: [[0, 0.2], [0.33, 0.2], [0.42, 0.42], [0.42, 1], [0, 1]], // 뒤쪽 그림에서 앞에 선 머리판
+    sleep: { side: [20, 18], pillow: [8, 4.5, 8] },
+    name: "리본 침대", style: "dollhouse",
+    category: "furniture", price: 220,
+  },
+
   // ---- 크리스마스 (기간 한정: 11월 1일 ~ 1월 31일, 상점 '크리스마스' 탭) ----
   // twinkle: 켜 두면 bulb1~bulb4 색이 시간에 따라 돌아가며 반짝임
   xmasTree: {
@@ -1660,6 +1704,7 @@ const FURNITURE_STYLES = [
   { id: "antique", name: "엔티크" },
   { id: "japanese", name: "일본풍" },
   { id: "sweets", name: "과자" },
+  { id: "dollhouse", name: "인형의 집" },
 ];
 const PROP_KINDS = [
   { id: "pet", name: "반려동물" },
