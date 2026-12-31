@@ -1,5 +1,5 @@
 // =============================================================
-// tests/settings.js — 설정 메뉴, 내 정보의 계정, 휴대폰에서 출석 창 점검 (tests/check.js가 불러서 돌림)
+// tests/settings.js — 설정 메뉴, 내 정보의 계정, 휴대폰에서 출석 창·상점 탭 점검 (tests/check.js가 불러서 돌림)
 // 톱니를 누르면 방을 가리지 않는 메뉴가 열리고, ‹ ›와 스위치로 바꾼 것이 바로 반영되는지 확인합니다.
 // =============================================================
 
@@ -100,6 +100,22 @@ async function checkSettings({ browser, base, openDevice, saveData, check, OUT }
   await wait(150);
   check("출석: 휴대폰에서도 창이 화면 안에 들어가고 가운데만 스크롤되며 닫을 수 있음",
     att.fits && att.scrolls && att.close && att.x && (await ev(() => document.getElementById("attend").hidden)), JSON.stringify(att));
+
+  // ---- 8. 휴대폰 화면: 상점 탭이 닫기 버튼에 가리거나 옆으로 숨지 않음 ----
+  await page.setViewportSize({ width: 360, height: 640 });
+  await ev(() => { window.isXmasSeason = () => true; }); // 탭이 가장 많은 때 (크리스마스 탭까지)
+  await ev(() => openShop());
+  await wait(300);
+  const tabs = await ev(() => {
+    const close = document.getElementById("shop-close").getBoundingClientRect(), card = document.querySelector(".shop-card").getBoundingClientRect();
+    return [...document.querySelectorAll("#shop .tab")].filter((t) => !t.hidden).map((t) => {
+      const r = t.getBoundingClientRect();
+      const hitsClose = r.right > close.left && r.left < close.right && r.bottom > close.top && r.top < close.bottom;
+      return { name: t.textContent, ok: r.left >= card.left && r.right <= card.right && !hitsClose };
+    });
+  });
+  await ev(() => closeShop());
+  check("상점: 휴대폰에서도 모든 탭이 보임 (좁으면 다음 줄로)", tabs.length === 6 && tabs.every((t) => t.ok), tabs.filter((t) => !t.ok).map((t) => t.name).join(", "));
 
   check("설정: 화면 오류 없음", errors.length === 0, errors.slice(0, 3).join(" | "));
   await page.context().close();

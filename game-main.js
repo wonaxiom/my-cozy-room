@@ -427,6 +427,7 @@ function tick(dt) {
   drawShell();
   drawWallPattern();
   drawFloorPattern();
+  drawEditGrid(); // 꾸미기 중에만 바닥 칸 (game-edit.js)
   drawOutsideFront();
   drawWindow(phase);
   drawClock();
