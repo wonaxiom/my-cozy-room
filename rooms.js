@@ -303,7 +303,9 @@ const ROOMS = [
 // price가 0이면 처음부터 가지고 있는 기본 상품입니다.
 // pattern(무늬) — 벽지: "dots" 점 / "stripes" 줄무늬 / "planks" 판자 / "beams" 나무 기둥
 //                      "panel" 아래쪽 나무 판넬 / "bricks" 벽돌 / "plain" 무늬 없음 / "logs" 통나무
+//                      "hearts" 하트 + 아래 판넬(wallPanel, wallTrim) / "candy" 두 색 줄무늬(wallDot2) + 위쪽 크림(wallCream)
 //                바닥: "wood" 나무 / "tatami" 다다미 / "tile" 체크 타일 / "carpet" 카펫 / "planks" 넓은 판자
+//                      "waffle" 와플 격자(floorLight: 도드라진 줄)
 // colors: 벽지는 wallLeft(왼쪽 벽), wallRight(오른쪽 벽), wallDot(무늬)
 //         바닥은 floor(바닥), floorLine(무늬)
 // =============================================================
@@ -400,6 +402,12 @@ const WALLPAPERS = [
     colors: { wallLeft: "#b98a74", wallRight: "#ab7d68", wallDot: "#8f6553" } },
   { id: "walnutPlanks", name: "짙은 나무 벽", price: 0, pattern: "planks",
     colors: { wallLeft: "#a77b56", wallRight: "#966b48", wallDot: "#7a5236" } },
+  // 인형의 집 세트와 어울리는 벽지 (하트 무늬 + 아래 흰 판넬)
+  { id: "dollHearts", name: "인형의 집 하트 벽지", price: 180, pattern: "hearts",
+    colors: { wallLeft: "#f6dfe0", wallRight: "#efd3d5", wallDot: "#eaa9b2", wallPanel: "#f8f1ea", wallTrim: "#dcc7bb" } },
+  // 과자 세트와 어울리는 벽지 (딸기·민트 캔디 줄무늬 + 위쪽 크림)
+  { id: "candyStripes", name: "캔디 줄무늬 벽지", price: 180, pattern: "candy",
+    colors: { wallLeft: "#f7ecdc", wallRight: "#efe1cd", wallDot: "#f1b3b9", wallDot2: "#b9dfc8", wallCream: "#fffaf2" } },
 ];
 
 // 계단 디자인 (복층 방): 상점 › 방 › 계단에서 사고 방마다 고름. 고른 것은 방 꾸밈(roomStyles)의 stairs에 저장
@@ -441,4 +449,10 @@ const FLOORS = [
     colors: { floor: "#7a5c45", floorLine: "#654a37" } },
   { id: "wineCarpet", name: "와인 카펫", price: 0, pattern: "carpet",
     colors: { floor: "#8c4a46", floorLine: "#7a3f3c" } },
+  // 인형의 집 세트와 어울리는 바닥 (연핑크·크림 체크 타일)
+  { id: "dollTile", name: "핑크 체크 타일", price: 150, pattern: "tile",
+    colors: { floor: "#f7ece6", floorLine: "#efcdd0" } },
+  // 과자 세트와 어울리는 바닥 (쿠키색 와플)
+  { id: "waffleFloor", name: "와플 바닥", price: 180, pattern: "waffle",
+    colors: { floor: "#dca86a", floorLine: "#c58d4f", floorLight: "#ebc08a" } },
 ];

@@ -967,10 +967,37 @@ function drawWallPattern() {
       }
     } else if (pattern === "logs") {
       drawLogWall(wall, len, top(len / 2));
+    } else if (pattern === "hearts") {
+      // 인형의 집: 위는 작은 하트(엇갈려 줄지음), 아래는 흰 판넬과 몰딩
+      for (let z = 17, row = 0; z < zMax - 5; z += 9, row++) {
+        for (let a = row % 2 ? 7 : 2; a < len - 5; a += 10) {
+          if (z + 5 <= top(a) && z + 5 <= top(a + 5)) drawWallHeart(wall, a, z);
+        }
+      }
+      surfaceRect(wall, 0, len, 0, 12, "wallPanel");
+      for (let a = 8; a < len; a += 8) surfaceRect(wall, a - 0.5, a, 2, 11, "wallTrim");
+      surfaceRect(wall, 0, len, 12, 13, "wallTrim");
+    } else if (pattern === "candy") {
+      // 과자의 집: 두 가지 색 캔디 줄무늬, 위쪽은 하얀 크림이 흘러내린 테두리
+      for (let a = 1, i = 0; a < len; a += 4, i++) surfaceRect(wall, a, a + 2, 0, 99, i % 2 ? "wallDot2" : "wallDot");
+      for (let a = 0; a < len; a += 1) {
+        const drip = [3, 4, 3, 2, 2, 3, 5, 4, 2, 2][Math.floor(a) % 10];
+        surfaceRect(wall, a, a + 1, top(a) - drip, 99, "wallCream");
+      }
     }
-    if (pattern !== "panel" && pattern !== "logs") surfaceRect(wall, 0, len, 0, 3, "baseboard");
+    if (pattern !== "panel" && pattern !== "logs" && pattern !== "hearts") surfaceRect(wall, 0, len, 0, 3, "baseboard");
   }
   if (room.shape === "train") drawTrainDoor();
+}
+
+// 벽의 작은 하트 (가로 5칸 × 세로 5칸, a·z는 왼쪽 아래)
+const WALL_HEART = [".X.X.", "XXXXX", "XXXXX", ".XXX.", "..X.."];
+function drawWallHeart(wall, a, z) {
+  WALL_HEART.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) {
+      if (row[c] === "X") surfaceRect(wall, a + c, a + c + 1, z + 4 - r, z + 5 - r, "wallDot");
+    }
+  });
 }
 
 // 통나무 벽 (네모난 방용): 가로로 쌓은 둥근 통나무, 통나무 사이 틈, 안쪽 모서리에 통나무 끝(나이테)
@@ -1066,6 +1093,13 @@ function drawFloorPattern() {
       line([0, y, 0], [w, y, 0], "floorLine");
       for (let x = 4 + ((row * 11) % 17); x < w - 4; x += 19) line([x, y - 5, 0], [x + 6, y - 5, 0], light);
     }
+  } else if (pattern === "waffle") {
+    // 과자의 집: 와플 격자 (도드라진 줄 + 칸마다 오목한 홈)
+    for (let x = 0; x < w; x += 6) {
+      for (let y = 0; y < d; y += 6) quad([x + 2, y + 2, 0], [x + 5, y + 2, 0], [x + 5, y + 5, 0], [x + 2, y + 5, 0], "floorLine");
+    }
+    for (let x = 0; x < w; x += 6) line([x + 1, 0, 0], [x + 1, d, 0], "floorLight");
+    for (let y = 0; y < d; y += 6) line([0, y + 1, 0], [w, y + 1, 0], "floorLight");
   } else if (pattern === "carpet") {
     // 카펫 결
     for (let x = 2; x < w; x += 4) {
