@@ -46,7 +46,16 @@ async function checkDecorate({ browser, base, openDevice, saveData, check, OUT }
   // ---- 1. 사서 바로 놓기 ----
   const s0 = await state();
   await click("#shop-btn");
-  await page.locator("#shop-list button[data-price]").first().click();
+  // 카드 모양: 구매 버튼 대신 카드 전체를 누름, 이름 아래에 캐릭터가 하는 일
+  const cards = await ev(() => {
+    const list = [...document.querySelectorAll("#shop-list .card")];
+    const buy = document.querySelector("#shop-list button[data-price]");
+    const tags = Object.fromEntries([...document.querySelectorAll("#shop-list .card-tags")].map((t) => [t.closest(".card").querySelector(".card-name").textContent, t.textContent]));
+    return { hidden: buy.getBoundingClientRect().width <= 1, tap: list.filter((c) => c.classList.contains("tap")).length, all: list.length, bed: tags["침대"], chair: tags["의자"] };
+  });
+  check("상점: 구매 버튼 대신 카드를 누르고, 이름 아래에 하는 일(잠자기·앉기)이 보임",
+    cards.hidden && cards.tap === cards.all && cards.bed === "잠자기" && cards.chair === "앉기", JSON.stringify(cards));
+  await page.locator("#shop-list .card:has(button[data-price]) canvas").first().click();
   const buttons = await ev(() => [...document.querySelectorAll(".confirm-actions button")].filter((b) => !b.hidden).map((b) => b.textContent));
   check("상점: 구매 확인 창에 [사서 보관] [사서 놓기]", buttons.join(",") === "취소,사서 보관,사서 놓기", buttons.join(","));
   const price = await ev(() => Number(document.querySelector("#shop-list button[data-price]").dataset.price));
@@ -68,10 +77,18 @@ async function checkDecorate({ browser, base, openDevice, saveData, check, OUT }
   // ---- 3. [사서 보관]은 보관함에만 ----
   await click("#edit-done");
   await click("#shop-btn");
-  await page.locator("#shop-list button[data-price]").first().click();
+  await page.locator("#shop-list .card:has(button[data-price]) .card-name").first().click();
   await click("#confirm-alt");
   const s3 = await state();
   check("상점: [사서 보관]은 보관함에 넣고 꾸미기는 켜지 않음", !s3.editing && s3.inv[bought] === s2.inv[bought] + 1 && s3.count === s2.count, `보관함 ${bought} ${s3.inv[bought]}`);
+  // 코인이 모자란 카드를 누르면 얼마나 모자란지 알려 줌 (구매 창은 안 뜸)
+  const coins = await ev(() => save.coins);
+  await ev(() => { save.coins = 10; updateCoins(); renderShop(); });
+  await page.locator("#shop-list .card.poor canvas").first().click();
+  await page.waitForTimeout(200);
+  const poor = await ev(() => ({ toast: document.getElementById("toast").textContent, confirm: !document.getElementById("confirm").hidden }));
+  await ev((c) => { save.coins = c; updateCoins(); renderShop(); }, coins);
+  check("상점: 코인이 모자란 카드를 누르면 모자란 만큼 알려 줌", /코인이 [\d,]+개 부족해요/.test(poor.toast) && !poor.confirm, JSON.stringify(poor));
   await click("#shop-close");
 
   // ---- 4. 보관함 칸: 누르면 빈자리에 ----

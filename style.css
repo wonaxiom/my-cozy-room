@@ -417,16 +417,20 @@ body.pip .sel-fab svg { width: 15px; height: 15px; }
 
 .shop-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start; /* 탭이 두 줄이 되어도 닫기는 위에 */
   justify-content: space-between;
   margin-bottom: 8px;
 }
 
+/* 화면이 좁으면 옆으로 숨기지 않고 다음 줄로 (휴대폰은 스크롤 막대가 안 보여서 뒤 탭을 모르고 지나침) */
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   min-width: 0;
-  overflow-x: auto;
+}
+@media (max-width: 420px) {
+  .tabs .tab { padding: 6px 8px; }
 }
 
 .shop-head { gap: 8px; }
@@ -508,16 +512,39 @@ body.pip .sel-fab svg { width: 15px; height: 15px; }
 .tabs .tab-event.active { color: #ffffff; background: #b8463f; border-color: #b8463f; }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   padding: 8px 6px;
   background: #faf8f5;
+  border: 1px solid transparent;
   border-radius: 8px;
+  transition: border-color 0.12s, background 0.12s;
 }
 
 .card-name { font-size: 12px; }
+/* 캐릭터가 하는 일 (잠자기 · 조명) */
+.card-tags { margin-top: -2px; color: #9a7a5c; font-size: 10px; line-height: 1.3; text-align: center; word-break: keep-all; }
+
+/* 카드 전체를 눌러 사기·적용하기 */
+.card.tap { cursor: pointer; }
+.card.tap:hover { background: #f6f0e8; border-color: #e2d3c2; }
+.card:focus-within { border-color: #b89a7a; }
+.card.poor .price { color: #b9877a; }
+.card.poor .price .coin { opacity: 0.5; }
+/* 구매 버튼은 화면에서 숨김 (가격이 대신 보임). 키보드·화면 읽기로는 그대로 누를 수 있음 */
+.card .card-buy {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 /* 색상 고르기 (같은 가구의 다른 색) */
 .color-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
