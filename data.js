@@ -1062,9 +1062,8 @@ const FURNITURE = {
   // 그림 정리: art-src/tools/dollhouse_proc.py, 요청문: art-src/guide/gpt-request-dollhouse.md
   heartChair: {
     size: [7, 7, 14], image: "img/furn/heartChair.png", imageSimple: "img/furn/s/heartChair.png", hires: true,
-    imageBack: "img/furn/heartChairBack.png", imageSimpleBack: "img/furn/s/heartChairBack.png", // 앞을 보고 앉음
-    backClip: [0.4, 0, 1, 0.62], // 그림에서 등받이 칸 (뒷모습으로 앉으면 등을 가림)
-    seat: { z: 6, back: "+x" }, use: "chair",
+    // 받은 그림이 앉는 면이 보이는 쪽뿐이라 패브릭 의자처럼 두 방향만 돎 (등받이가 왼쪽 위)
+    seat: { z: 6, back: "-x" }, use: "chair",
     name: "하트 의자", style: "dollhouse",
     category: "furniture", price: 80,
   },

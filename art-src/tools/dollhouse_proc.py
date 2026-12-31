@@ -19,12 +19,12 @@ OUT = "img/furn/"
 
 # 시트: (파일, 도트 크기 어림, 칸마다 가구 이름(None은 쓰지 않는 칸), ver.세밀 폭, 칸 크기 맞추기, 좌우 뒤집기)
 SHEETS = [
-    ("gpt-heart-chair-front.webp", 14, ["heartChair"], 34, True, False),
-    ("gpt-heart-chair-v1.webp", 14, [None, "heartChairBack"], 34, True, False),  # 왼쪽 칸은 방향이 맞지 않아 안 씀
+    # 하트 의자: v1 오른쪽 칸만 씀 (등받이 왼쪽 위, 앉는 면이 보임). 다른 칸과 chair-front는 앉는 면이 보이는 같은 쪽 그림이라 안 씀
+    ("gpt-heart-chair-v1.webp", 14, [None, "heartChair"], 34, True, False),
     ("gpt-lace-table.webp", 14, ["laceTable"], 48, True, False),
     ("gpt-ribbon-lamp.webp", 12, ["ribbonLamp", "ribbonLamp-off"], 24, True, False),
-    ("gpt-heart-vanity.webp", 12, ["heartVanity"], 60, True, False),
-    ("gpt-doll-wardrobe.webp", 14, ["dollWardrobe"], 58, True, False),
+    ("gpt-heart-vanity-v1.webp", 12, ["heartVanity"], 60, True, False),
+    ("gpt-doll-wardrobe-v1.webp", 14, ["dollWardrobe"], 58, True, False),
     ("gpt-ribbon-bed.webp", 8, ["ribbonBed", "ribbonBedBack"], 96, False, False),
 ]
 
