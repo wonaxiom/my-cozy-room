@@ -181,6 +181,7 @@ function visitSave(snap) {
     profileDone: true,
     decorDone: Object.fromEntries(ids.map((id) => [id, true])), // 친구 방은 친구가 꾸민 그대로
     pianoV2: true,
+    antiqueV2: true,
   });
 }
 
@@ -193,6 +194,7 @@ function startVisit(friend, snap) {
   Save.locked = true; // 구경하는 동안 내 저장 데이터를 건드리지 않게
   save = visitSave(snap || {});
   if (!(snap && snap.pianoV2)) migratePianoLayouts(save.layouts); // 친구가 아직 새 버전을 안 열었으면 예전 피아노 자리를 맞춰 그림
+  if (!(snap && snap.antiqueV2)) migrateAntiqueLayouts(save); // 화장대·엔티크 옷장도 같게
   visiting = { id: friend.id, name: friend.name, home: save.roomId }; // home: 친구가 지금 있는 방
   save.look = normLook(save.look);
   setVisitingClass(true);

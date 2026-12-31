@@ -324,6 +324,7 @@ const Friends = (() => {
       }])),
       lampOn: save.lampOn,
       pianoV2: true, // 피아노 자리가 새 바닥 칸 기준임 (예전 정보는 구경할 때 맞춰 그림)
+      antiqueV2: true, // 화장대·엔티크 옷장도 새 바닥 칸 기준
       timer: t.mode === "focus" && t.endAt ? { length: t.length, mode: "focus", endAt: t.endAt, remain: 0 } : null,
     };
     await db.from("room_snapshots").upsert({ user_id: me.id, data: cleanForServer(data) });

@@ -326,11 +326,12 @@ function seatAway(item) {
 }
 
 // 그림 가구의 앞면 앞자리 (그림은 앞면이 왼쪽 아래(+y)를 봄. 뒤집으면 오른쪽 아래(+x))
+// doorFront 가구(벽난로)는 그림의 앞면이 처음부터 오른쪽 아래(+x)를 봄.
 // 뒤쪽 그림(3·4번째 방향)이면 앞면이 반대(벽 쪽)를 보므로 그쪽에 섬
 function frontSpot(item, gap, along = 0.5) {
   const f = footprint(item);
   const back = backView(item);
-  if (swapped(item)) return { x: back ? f.x - gap : f.x + f.w + gap, y: f.y + f.d * along };
+  if (swapped(item) !== !!item.doorFront) return { x: back ? f.x - gap : f.x + f.w + gap, y: f.y + f.d * along };
   return { x: f.x + f.w * along, y: back ? f.y - gap : f.y + f.d + gap };
 }
 
@@ -348,8 +349,9 @@ function useSpot(item, act) {
   const f = footprint(item), lv = itemLv(item);
   if (act === "sit" || act === "chair") return { x: f.x + f.w / 2, y: f.y + f.d / 2, lv };
   if (FRONT_ACTS.includes(act) || (act === "lamp" && item.warm)) {
-    const spot = Object.assign(frontSpot(item, act === "piano" ? 2.6 : 3.5), { lv });
-    return isFree(spot.x, spot.y, lv) ? spot : null;
+    // 벽난로는 불이 보이게 안쪽 끝으로 비켜 앉고, 벽에 막혀 있으면 반대쪽 끝에 앉음
+    const spots = (item.doorFront ? [0.05, 0.85] : [0.5]).map((along) => Object.assign(frontSpot(item, act === "piano" ? 2.6 : 3.5, along), { lv }));
+    return spots.find((s) => isFree(s.x, s.y, lv)) || null;
   }
   if (item.imageOpen || item.doorFront) {
     // 문이 달린 가구(냉장고, 호빵 찜기): 문이 달린 앞쪽에 섬 (그림을 뒤집으면 앞쪽도 바뀜)

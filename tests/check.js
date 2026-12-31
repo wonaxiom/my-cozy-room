@@ -344,6 +344,26 @@ async function checkScreens(browser, base, art) {
   });
   check(`${label}: 벽난로·등유 난로 켜고 끄기, 불 쬐기`, warmers.every((w) => w === "lamp,warm,lamp,|lamp,warm,lamp,"), JSON.stringify(warmers));
 
+  // 앞면에 서는 가구: 네 방향 모두 불·거울·문·건반이 있는 쪽에 섬
+  const fronts = await page.evaluate(() => {
+    const keep = items.splice(0);
+    const out = Object.entries({ fireplace: "warm", vanity: "dress", wardrobe: "dress", piano: "piano" }).map(([id, act]) => [0, 1, 2, 3].map((rot) => {
+      const it = makeItem({ id, x: 30, y: 30, z: 0, rot }), f = footprint(it), s = frontSpot(it, 3);
+      const long = rot % 2 === (id === "fireplace" ? 0 : 1) ? f.d > f.w : f.w > f.d; // 앞면이 긴 쪽인지
+      if (!long || !useSpot(it, act)) return "x";
+      return s.x > f.x + f.w ? "+x" : s.y > f.y + f.d ? "+y" : s.x < f.x ? "-x" : "-y";
+    }).join(","));
+    // 예전에 놓은 화장대·옷장: 가운데는 그대로, 벽에 붙은 것은 벽에, 방 밖으로 나가지 않게
+    const sv = { roomSizes: {}, layouts: { [ROOMS[0].id]: [
+      { id: "wardrobe", x: 30, y: 30, z: 0 }, { id: "wardrobe", x: 30, y: 30, z: 0, rot: 1 },
+      { id: "vanity", x: 0, y: 20, z: 0 }, { id: "wardrobe", x: 64, y: 10, z: 0 }, { id: "chair", x: 5, y: 6, z: 0 } ] } };
+    migrateAntiqueLayouts(sv);
+    items.splice(0, items.length, ...keep);
+    return { out, moved: sv.layouts[ROOMS[0].id].map((p) => `${p.x}/${p.y}`).join(" ") };
+  });
+  check(`${label}: 벽난로·화장대·옷장·피아노 앞면에 서기, 예전 자리 옮기기`,
+    fronts.out.join("|") === "+x,+y,-x,-y|+y,+x,-y,-x|+y,+x,-y,-x|+y,+x,-y,-x" && fronts.moved === "26/34 34/26 0/23.5 56/14 5/6", JSON.stringify(fronts));
+
   // 호빵 찜기: 네 방향 모두 유리문 쪽에 서서 호빵을 먹음. 붕어빵 접시는 테이블 위에 올림
   const winter = await page.evaluate(() => {
     const keep = items.splice(0);
