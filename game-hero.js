@@ -287,7 +287,7 @@ const USE_TIME = {
   read: [10, 18], snack: [8, 12], look: [6, 10], water: [3, 4], lamp: [1.2, 1.2], sitChair: [8, 14], fridge: [3.5, 5],
   piano: [10, 16],  // 피아노 치기
   music: [1.5, 1.5], // 축음기 틀기 (손 뻗기). 음악은 그 뒤로도 한동안 나옴
-  warm: [10, 16],   // 벽난로 앞에서 불 쬐기
+  warm: [10, 16],   // 벽난로·난로 앞에서 불 쬐기
   dress: [4, 6],    // 화장대·옷장 앞에서 옷매무새 고치기
   yawn: [2.2, 2.2], // 자러 가기 전 하품
   stretch: [2.6, 2.6], // 일어나서 기지개
@@ -347,7 +347,7 @@ function useSpot(item, act) {
   }
   const f = footprint(item), lv = itemLv(item);
   if (act === "sit" || act === "chair") return { x: f.x + f.w / 2, y: f.y + f.d / 2, lv };
-  if (FRONT_ACTS.includes(act) || (act === "lamp" && item.id === "fireplace")) {
+  if (FRONT_ACTS.includes(act) || (act === "lamp" && item.warm)) {
     const spot = Object.assign(frontSpot(item, act === "piano" ? 2.6 : 3.5), { lv });
     return isFree(spot.x, spot.y, lv) ? spot : null;
   }
@@ -370,8 +370,8 @@ function pickInteraction(h) {
   const plans = [];
   for (const item of items) {
     let act = INTERACT[item.id] || item.use;
-    // 벽난로: 저녁에 불을 켜러, 아침에 끄러 가고, 불이 켜진 밤에는 앞에 앉아 불을 쬠
-    if (item.id === "fireplace") act = night !== isLit(item) && item.lightAt !== lightPeriod() ? "lamp" : night && isLit(item) ? "warm" : null;
+    // 난방 기구(벽난로·난로): 저녁에 불을 켜러, 아침에 끄러 가고, 불이 켜진 밤에는 앞에 앉아 불을 쬠
+    if (item.warm) act = night !== isLit(item) && item.lightAt !== lightPeriod() ? "lamp" : night && isLit(item) ? "warm" : null;
     if (!act) continue;
     // 조명: 저녁에 한 번 켜러, 아침에 한 번 끄러 감. 이 시간대에 이미 켜고 끈 조명(직접 만진 것 포함)은 그대로 둠
     if (act === "lamp" && (night === isLit(item) || item.lightAt === lightPeriod())) continue;
@@ -1363,7 +1363,7 @@ function drawHero() {
   } else if (hero.mode === "music") {
     frame = "switch"; // 축음기 바늘 올리기
   } else if (hero.mode === "warm") {
-    frame = useHeroArt() ? "sitFloor" : "back"; // 벽난로 앞에 무릎 안고 앉기 (ver.하찮은 불 바라보기)
+    frame = useHeroArt() ? "sitFloor" : "back"; // 벽난로·난로 앞에 무릎 안고 앉기 (ver.하찮은 불 바라보기)
   } else if (hero.mode === "yawn") {
     frame = "blink"; // 눈 감고 하품
   } else if (hero.mode === "stretch") {

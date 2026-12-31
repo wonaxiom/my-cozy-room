@@ -1058,6 +1058,16 @@ const FURNITURE = {
     category: "furniture", price: 260,
   },
 
+  // ---- 겨울 간식 세트 (상시 판매) ----
+  // 그림 정리: art-src/tools/winter_proc.py, 요청문: art-src/guide/gpt-request-winter.md
+  // 등유 난로: 둥글어서 뒤쪽 그림이 없음. 켜져 있을 때만 주전자에서 김이 남
+  oilStove: {
+    size: [6, 6, 17], image: "img/furn/oilStove.png", imageSimple: "img/furn/s/oilStove.png", imageOff: "img/furn/oilStove-off.png", imageSimpleOff: "img/furn/s/oilStove-off.png", hires: true,
+    name: "등유 난로", style: "antique",
+    category: "furniture", price: 180,
+    light: { x: 3, y: 3, z: 7, radius: 44 }, warm: true, steam: "lit",
+  },
+
   // ---- 크리스마스 (기간 한정: 11월 1일 ~ 1월 31일, 상점 '크리스마스' 탭) ----
   // twinkle: 켜 두면 bulb1~bulb4 색이 시간에 따라 돌아가며 반짝임
   xmasTree: {
@@ -1513,6 +1523,7 @@ for (const f of Object.values(FURNITURE)) {
 // imageSimple: ver.하찮용 그림 (그림 1픽셀 = 1칸)
 // size: [오른쪽 아래 방향 길이, 왼쪽 아래 방향 길이, 높이] (칸). 벽 장식은 [벽 따라 길이, 두께, 높이]
 // seat.back: 등받이 쪽 (그림 가구는 앞면이 왼쪽 아래(+y)를 보므로 "-y")
+// warm: 난방 기구. 저녁에 불을 켜고 아침에 끄러 가며, 불이 켜진 밤에는 앞에 앉아 불을 쬠
 // use: 캐릭터가 하는 일 (chair 앉기, snack 간식, read 책 읽기, water 물주기, lamp 조명 켜고 끄기)
 Object.assign(FURNITURE, {
   bunkBed: { name: "2층 침대", category: "furniture", price: 320, size: [16, 24, 30], image: "img/furn/bunkBed.png", imageSimple: "img/furn/s/bunkBed.png", hires: true, sleep: { side: [20, 18], pillow: [9, 6, 4] } },
@@ -1528,7 +1539,7 @@ Object.assign(FURNITURE, {
   bookChest: { name: "책장 수납장", category: "furniture", price: 150, size: [6, 12, 18], image: "img/furn/bookChest.png", imageSimple: "img/furn/s/bookChest.png", hires: true, use: "read" },
   glassCabinet: { name: "유리 장식장", category: "furniture", price: 170, size: [6, 12, 22], image: "img/furn/glassCabinet.png", imageSimple: "img/furn/s/glassCabinet.png", hires: true },
   sideboard: { name: "낮은 수납장", category: "furniture", price: 140, size: [7, 22, 9], image: "img/furn/sideboard.png", imageSimple: "img/furn/s/sideboard.png", surface: 9, hires: true },
-  fireplace: { name: "벽난로", category: "furniture", price: 380, size: [8, 16, 20], image: "img/furn/fireplace.png", imageOff: "img/furn/fireplace-off.png", imageSimple: "img/furn/s/fireplace.png", imageSimpleOff: "img/furn/s/fireplace-off.png", hires: true, light: { x: 4, y: 8, z: 4, radius: 46 } },
+  fireplace: { name: "벽난로", category: "furniture", price: 380, size: [8, 16, 20], image: "img/furn/fireplace.png", imageOff: "img/furn/fireplace-off.png", imageSimple: "img/furn/s/fireplace.png", imageSimpleOff: "img/furn/s/fireplace-off.png", hires: true, light: { x: 4, y: 8, z: 4, radius: 46 }, warm: true },
   checkRug: { name: "체크 러그", type: "floor", category: "prop", price: 70, size: [20, 20, 0.5], image: "img/furn/checkRug.png", imageSimple: "img/furn/s/checkRug.png", hires: true },
   greenRug: { name: "초록 체크 러그", type: "floor", category: "prop", price: 70, size: [20, 20, 0.5], image: "img/furn/greenRug.png", imageSimple: "img/furn/s/greenRug.png", hires: true },
   roundRug: { name: "둥근 러그", type: "floor", category: "prop", price: 80, size: [18, 18, 0.5], image: "img/furn/roundRug.png", imageSimple: "img/furn/s/roundRug.png", hires: true },

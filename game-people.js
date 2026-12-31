@@ -302,10 +302,11 @@ function drawNote(x, y, color) {
 
 // 하트, Zzz 같은 효과 (조명 위에 그려서 잘 보이게)
 function drawEffects() {
-  // 김이 나는 물건(머그잔): 컵 위로 하얀 김 두 줄기가 살랑이며 올라가다 사라짐
+  // 김이 나는 물건(머그잔, 켜 둔 난로의 주전자): 컵 위로 하얀 김 두 줄기가 살랑이며 올라가다 사라짐
   const px = artStyle === "detail" ? 2 / 3 : 1; // 김 점 크기
   for (const it of items) {
     if (!FURNITURE[it.id] || !FURNITURE[it.id].steam) continue;
+    if (it.steam === "lit" && !isLit(it)) continue; // 불이 켜져 있을 때만
     const f = footprint(it);
     const top = project(f.x + f.w / 2, f.y + f.d / 2, it.z + itemHeight(it));
     for (let k = 0; k < 2; k++) {

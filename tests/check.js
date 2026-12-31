@@ -329,6 +329,21 @@ async function checkScreens(browser, base, art) {
   await shot(`${art}-treehouse-big.png`);
   await page.evaluate(() => { delete save.roomSizes.treehouse; setRoom("treehouse"); });
 
+  // 난방 기구(벽난로·등유 난로): 밤에 꺼져 있으면 켜러 가고, 켜져 있으면 앞에서 불을 쬠. 낮에 켜져 있으면 끄러 감
+  const warmers = await page.evaluate(() => {
+    setRoom(ROOMS[0].id);
+    const keep = items.splice(0);
+    const out = ["fireplace", "oilStove"].map((id) => [0, 1].map((rot) => {
+      const it = makeItem({ id, x: 30, y: 30, z: 0, rot, off: true });
+      items.splice(0, items.length, it);
+      const act = (h, off) => { it.off = off; it.lightAt = null; const p = pickInteraction(h); return p && p.item === it ? p.act : null; };
+      return [act(23, true), act(23, false), act(12, false), act(12, true)].join(",");
+    }).join("|"));
+    items.splice(0, items.length, ...keep);
+    return out;
+  });
+  check(`${label}: 벽난로·등유 난로 켜고 끄기, 불 쬐기`, warmers.every((w) => w === "lamp,warm,lamp,|lamp,warm,lamp,"), JSON.stringify(warmers));
+
   // 복층 방 (A: 오른쪽 벽을 따라 2층, B: 왼쪽 벽을 따라 2층, C: 두 벽을 따라 ㄱ자 2층)
   // 좌표는 "벽을 따라가는 위치(a), 벽에서 떨어진 거리(o)"로 적고 loftPt로 방 좌표로 바꿈 → 두 방에 같은 점검
   for (const id of ["loftA", "loftB", "loftC"]) await checkLoft(page, art, label, id, shot);
