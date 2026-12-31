@@ -1213,10 +1213,31 @@ button[hidden] { display: none; }
   gap: 14px;
   width: 100%;
   max-width: 380px;
+  /* 화면보다 길면 창 안에서 스크롤 (dvh: 휴대폰 주소창·아래 막대를 뺀 실제로 보이는 높이) */
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px;
   background: var(--card);
   border-radius: 14px;
 }
+
+/* 창 오른쪽 위 닫기(×) */
+.modal-x,
+.modal-x:hover {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--sub);
+  font-size: 18px;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+.modal-x:hover { color: var(--text); background: #f1ece5; }
 
 .profile-top {
   display: flex;
@@ -2295,8 +2316,28 @@ body.pip #side-win-btn { display: none; }
 
 
 /* ---- 출석 달력 ---- */
-.att-card { max-width: 360px; max-height: calc(100vh - 32px); overflow-y: auto; gap: 12px; padding: 20px; }
-.att-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+/* 제목·탭·닫기는 고정하고 가운데(.att-body)만 스크롤 */
+.att-card { max-width: 360px; overflow: hidden; gap: 12px; padding: 20px; }
+.att-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  margin: 0 -6px;
+  padding: 0 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.att-card > .att-tabs,
+.att-card > .ob-actions { flex: none; }
+.att-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px -8px 0 0; }
+/* 휴대폰: 달력 칸을 조금 납작하게, 여백도 줄여서 창을 작게 */
+@media (max-width: 560px) {
+  .att-card { max-height: min(calc(100dvh - 32px), 560px); gap: 10px; padding: 16px; }
+  .att-body { gap: 10px; }
+  .att-day { aspect-ratio: 6 / 5; }
+}
 .att-title { margin: 0; font-size: 18px; }
 
 .att-grid {
@@ -2443,7 +2484,7 @@ body.pip #side-win-btn { display: none; }
 .icon-btn:hover { color: var(--text); }
 .icon-btn svg { display: block; }
 
-.set-card { max-width: 380px; max-height: calc(100vh - 32px); overflow-y: auto; gap: 16px; padding: 20px; }
+.set-card { max-width: 380px; gap: 16px; padding: 20px; }
 .set-title { margin: 0; font-size: 18px; }
 .set-note { margin: 0; color: var(--sub); font-size: 12px; line-height: 1.5; word-break: keep-all; }
 .set-note[hidden] { display: none; }

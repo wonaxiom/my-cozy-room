@@ -460,6 +460,7 @@ const Attendance = (() => {
   }
 
   $("att-close").addEventListener("click", close);
+  $("att-x").addEventListener("click", close);
   pill.addEventListener("click", (e) => { e.stopPropagation(); box.hidden ? open() : close(); });
   box.addEventListener("click", (e) => { if (e.target === box) close(); });
 
