@@ -329,6 +329,60 @@ async function checkScreens(browser, base, art) {
   await shot(`${art}-treehouse-big.png`);
   await page.evaluate(() => { delete save.roomSizes.treehouse; setRoom("treehouse"); });
 
+  // 난방 기구(벽난로·등유 난로): 밤에 꺼져 있으면 켜러 가고, 켜져 있으면 앞에서 불을 쬠. 낮에 켜져 있으면 끄러 감
+  const warmers = await page.evaluate(() => {
+    setRoom(ROOMS[0].id);
+    const keep = items.splice(0);
+    const out = ["fireplace", "oilStove"].map((id) => [0, 1].map((rot) => {
+      const it = makeItem({ id, x: 30, y: 30, z: 0, rot, off: true });
+      items.splice(0, items.length, it);
+      const act = (h, off) => { it.off = off; it.lightAt = null; const p = pickInteraction(h); return p && p.item === it ? p.act : null; };
+      return [act(23, true), act(23, false), act(12, false), act(12, true)].join(",");
+    }).join("|"));
+    items.splice(0, items.length, ...keep);
+    return out;
+  });
+  check(`${label}: 벽난로·등유 난로 켜고 끄기, 불 쬐기`, warmers.every((w) => w === "lamp,warm,lamp,|lamp,warm,lamp,"), JSON.stringify(warmers));
+
+  // 앞면에 서는 가구: 네 방향 모두 불·거울·문·건반이 있는 쪽에 섬
+  const fronts = await page.evaluate(() => {
+    const keep = items.splice(0);
+    const out = Object.entries({ fireplace: "warm", vanity: "dress", wardrobe: "dress", piano: "piano" }).map(([id, act]) => [0, 1, 2, 3].map((rot) => {
+      const it = makeItem({ id, x: 30, y: 30, z: 0, rot }), f = footprint(it), s = frontSpot(it, 3);
+      const long = rot % 2 === (id === "fireplace" ? 0 : 1) ? f.d > f.w : f.w > f.d; // 앞면이 긴 쪽인지
+      if (!long || !useSpot(it, act)) return "x";
+      return s.x > f.x + f.w ? "+x" : s.y > f.y + f.d ? "+y" : s.x < f.x ? "-x" : "-y";
+    }).join(","));
+    // 예전에 놓은 화장대·옷장: 가운데는 그대로, 벽에 붙은 것은 벽에, 방 밖으로 나가지 않게
+    const sv = { roomSizes: {}, layouts: { [ROOMS[0].id]: [
+      { id: "wardrobe", x: 30, y: 30, z: 0 }, { id: "wardrobe", x: 30, y: 30, z: 0, rot: 1 },
+      { id: "vanity", x: 0, y: 20, z: 0 }, { id: "wardrobe", x: 64, y: 10, z: 0 }, { id: "chair", x: 5, y: 6, z: 0 } ] } };
+    migrateAntiqueLayouts(sv);
+    items.splice(0, items.length, ...keep);
+    return { out, moved: sv.layouts[ROOMS[0].id].map((p) => `${p.x}/${p.y}`).join(" ") };
+  });
+  check(`${label}: 벽난로·화장대·옷장·피아노 앞면에 서기, 예전 자리 옮기기`,
+    fronts.out.join("|") === "+x,+y,-x,-y|+y,+x,-y,-x|+y,+x,-y,-x|+y,+x,-y,-x" && fronts.moved === "26/34 34/26 0/23.5 56/14 5/6", JSON.stringify(fronts));
+
+  // 호빵 찜기: 네 방향 모두 유리문 쪽에 서서 호빵을 먹음. 붕어빵 접시는 테이블 위에 올림
+  const winter = await page.evaluate(() => {
+    const keep = items.splice(0);
+    const doors = [0, 1, 2, 3].map((rot) => {
+      const it = makeItem({ id: "hobbangSteamer", x: 30, y: 30, z: 0, rot });
+      items.splice(0, items.length, it);
+      const p = pickInteraction(15), f = footprint(it);
+      if (!p || p.act !== "snack" || pickFood(it) !== "hobbang") return "x";
+      return p.spot.x > f.x + f.w ? "+x" : p.spot.y > f.y + f.d ? "+y" : p.spot.x < f.x ? "-x" : "-y";
+    });
+    const table = makeItem({ id: "woodTable", x: 30, y: 30, z: 0, rot: 0 });
+    const plate = makeItem({ id: "bungeoPlate", x: 34, y: 35, z: table.surface, rot: 0 });
+    items.splice(0, items.length, table, plate);
+    const onTable = floorValid(plate);
+    items.splice(0, items.length, ...keep);
+    return { doors: doors.join(","), onTable, tags: ["fireplace", "oilStove", "hobbangSteamer"].map((id) => furnTags(id).join("·")).join(" ") };
+  });
+  check(`${label}: 호빵 찜기에서 호빵 먹기, 붕어빵 접시는 테이블 위에`, winter.doors === "+x,+y,-x,-y" && winter.onTable && winter.tags === "불 쬐기·조명 불 쬐기·조명 간식", JSON.stringify(winter));
+
   // 복층 방 (A: 오른쪽 벽을 따라 2층, B: 왼쪽 벽을 따라 2층, C: 두 벽을 따라 ㄱ자 2층)
   // 좌표는 "벽을 따라가는 위치(a), 벽에서 떨어진 거리(o)"로 적고 loftPt로 방 좌표로 바꿈 → 두 방에 같은 점검
   for (const id of ["loftA", "loftB", "loftC"]) await checkLoft(page, art, label, id, shot);

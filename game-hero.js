@@ -287,7 +287,7 @@ const USE_TIME = {
   read: [10, 18], snack: [8, 12], look: [6, 10], water: [3, 4], lamp: [1.2, 1.2], sitChair: [8, 14], fridge: [3.5, 5],
   piano: [10, 16],  // 피아노 치기
   music: [1.5, 1.5], // 축음기 틀기 (손 뻗기). 음악은 그 뒤로도 한동안 나옴
-  warm: [10, 16],   // 벽난로 앞에서 불 쬐기
+  warm: [10, 16],   // 벽난로·난로 앞에서 불 쬐기
   dress: [4, 6],    // 화장대·옷장 앞에서 옷매무새 고치기
   yawn: [2.2, 2.2], // 자러 가기 전 하품
   stretch: [2.6, 2.6], // 일어나서 기지개
@@ -326,11 +326,12 @@ function seatAway(item) {
 }
 
 // 그림 가구의 앞면 앞자리 (그림은 앞면이 왼쪽 아래(+y)를 봄. 뒤집으면 오른쪽 아래(+x))
+// doorFront 가구(벽난로)는 그림의 앞면이 처음부터 오른쪽 아래(+x)를 봄.
 // 뒤쪽 그림(3·4번째 방향)이면 앞면이 반대(벽 쪽)를 보므로 그쪽에 섬
 function frontSpot(item, gap, along = 0.5) {
   const f = footprint(item);
   const back = backView(item);
-  if (swapped(item)) return { x: back ? f.x - gap : f.x + f.w + gap, y: f.y + f.d * along };
+  if (swapped(item) !== !!item.doorFront) return { x: back ? f.x - gap : f.x + f.w + gap, y: f.y + f.d * along };
   return { x: f.x + f.w * along, y: back ? f.y - gap : f.y + f.d + gap };
 }
 
@@ -347,12 +348,13 @@ function useSpot(item, act) {
   }
   const f = footprint(item), lv = itemLv(item);
   if (act === "sit" || act === "chair") return { x: f.x + f.w / 2, y: f.y + f.d / 2, lv };
-  if (FRONT_ACTS.includes(act) || (act === "lamp" && item.id === "fireplace")) {
-    const spot = Object.assign(frontSpot(item, act === "piano" ? 2.6 : 3.5), { lv });
-    return isFree(spot.x, spot.y, lv) ? spot : null;
+  if (FRONT_ACTS.includes(act) || (act === "lamp" && item.warm)) {
+    // 벽난로는 불이 보이게 안쪽 끝으로 비켜 앉고, 벽에 막혀 있으면 반대쪽 끝에 앉음
+    const spots = (item.doorFront ? [0.05, 0.85] : [0.5]).map((along) => Object.assign(frontSpot(item, act === "piano" ? 2.6 : 3.5, along), { lv }));
+    return spots.find((s) => isFree(s.x, s.y, lv)) || null;
   }
-  if (item.imageOpen) {
-    // 문이 열리는 가구(냉장고): 문이 달린 앞쪽에 섬 (그림을 뒤집으면 앞쪽도 바뀜)
+  if (item.imageOpen || item.doorFront) {
+    // 문이 달린 가구(냉장고, 호빵 찜기): 문이 달린 앞쪽에 섬 (그림을 뒤집으면 앞쪽도 바뀜)
     // 문 반대쪽(손잡이 쪽)으로 조금 비켜 서서, 열린 문과 냉장고 안이 보이게 함
     const back = backView(item); // 뒤쪽 그림이면 문이 반대쪽
     const spot = swapped(item) ? { x: f.x + f.w * 0.8, y: back ? f.y - 4 : f.y + f.d + 4, lv } : { x: back ? f.x - 4 : f.x + f.w + 4, y: f.y + f.d * 0.8, lv };
@@ -370,8 +372,8 @@ function pickInteraction(h) {
   const plans = [];
   for (const item of items) {
     let act = INTERACT[item.id] || item.use;
-    // 벽난로: 저녁에 불을 켜러, 아침에 끄러 가고, 불이 켜진 밤에는 앞에 앉아 불을 쬠
-    if (item.id === "fireplace") act = night !== isLit(item) && item.lightAt !== lightPeriod() ? "lamp" : night && isLit(item) ? "warm" : null;
+    // 난방 기구(벽난로·난로): 저녁에 불을 켜러, 아침에 끄러 가고, 불이 켜진 밤에는 앞에 앉아 불을 쬠
+    if (item.warm) act = night !== isLit(item) && item.lightAt !== lightPeriod() ? "lamp" : night && isLit(item) ? "warm" : null;
     if (!act) continue;
     // 조명: 저녁에 한 번 켜러, 아침에 한 번 끄러 감. 이 시간대에 이미 켜고 끈 조명(직접 만진 것 포함)은 그대로 둠
     if (act === "lamp" && (night === isLit(item) || item.lightAt === lightPeriod())) continue;
@@ -430,6 +432,7 @@ function startUse() {
 const FOODS = {
   fridge: ["milk", "cake"], lowTable: ["tangerine"], kotatsu: ["tangerine"], cushion: ["onigiri"],
   teaTable: ["cake", "cookie"], windowTable: ["cookie", "tangerine"], woodTable: ["cookie", "onigiri"], chest: ["cookie"],
+  hobbangSteamer: ["hobbang"],
 };
 function pickFood(item) {
   const list = FOODS[item && item.id] || ["cookie"];
@@ -1363,7 +1366,7 @@ function drawHero() {
   } else if (hero.mode === "music") {
     frame = "switch"; // 축음기 바늘 올리기
   } else if (hero.mode === "warm") {
-    frame = useHeroArt() ? "sitFloor" : "back"; // 벽난로 앞에 무릎 안고 앉기 (ver.하찮은 불 바라보기)
+    frame = useHeroArt() ? "sitFloor" : "back"; // 벽난로·난로 앞에 무릎 안고 앉기 (ver.하찮은 불 바라보기)
   } else if (hero.mode === "yawn") {
     frame = "blink"; // 눈 감고 하품
   } else if (hero.mode === "stretch") {

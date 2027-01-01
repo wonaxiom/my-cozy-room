@@ -109,7 +109,7 @@ function furnTags(id) {
   const tags = [];
   if (f.sleep) tags.push("잠자기");
   if (f.seat) tags.push("앉기");
-  const act = id === "fireplace" ? "warm" : INTERACT[id] || INTERACT[f.variantOf] || f.use;
+  const act = f.warm ? "warm" : INTERACT[id] || INTERACT[f.variantOf] || f.use;
   if (USE_TAGS[act]) tags.push(USE_TAGS[act]);
   if (f.light) tags.push("조명");
   if (f.work) tags.push("일하기");

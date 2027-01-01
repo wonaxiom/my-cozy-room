@@ -1058,6 +1058,31 @@ const FURNITURE = {
     category: "furniture", price: 260,
   },
 
+  // ---- 겨울 간식 세트 (상시 판매) ----
+  // 그림 정리: art-src/tools/winter_proc.py, 요청문: art-src/guide/gpt-request-winter.md
+  // 등유 난로: 둥글어서 뒤쪽 그림이 없음. 켜져 있을 때만 주전자에서 김이 남
+  oilStove: {
+    size: [6, 6, 17], image: "img/furn/oilStove.png", imageSimple: "img/furn/s/oilStove.png", imageOff: "img/furn/oilStove-off.png", imageSimpleOff: "img/furn/s/oilStove-off.png", hires: true,
+    name: "등유 난로", style: "antique",
+    category: "furniture", price: 180,
+    light: { x: 3, y: 3, z: 7, radius: 44 }, warm: true, steam: "lit",
+  },
+  // 호빵 찜기: 유리문 앞에서 호빵을 꺼내 먹음
+  hobbangSteamer: {
+    size: [7, 7, 21], image: "img/furn/hobbangSteamer.png", imageSimple: "img/furn/s/hobbangSteamer.png",
+    imageBack: "img/furn/hobbangSteamerBack.png", imageSimpleBack: "img/furn/s/hobbangSteamerBack.png", hires: true,
+    name: "호빵 찜기", style: "modern",
+    category: "furniture", price: 120,
+    use: "snack", doorFront: true,
+  },
+  // 붕어빵 접시: 테이블 위에 올리는 장식
+  bungeoPlate: {
+    size: [6, 5, 3], image: "img/furn/bungeoPlate.png", imageSimple: "img/furn/s/bungeoPlate.png", hires: true,
+    name: "붕어빵 접시",
+    category: "prop", kind: "goods", price: 25,
+    small: true,
+  },
+
   // ---- 크리스마스 (기간 한정: 11월 1일 ~ 1월 31일, 상점 '크리스마스' 탭) ----
   // twinkle: 켜 두면 bulb1~bulb4 색이 시간에 따라 돌아가며 반짝임
   xmasTree: {
@@ -1513,6 +1538,8 @@ for (const f of Object.values(FURNITURE)) {
 // imageSimple: ver.하찮용 그림 (그림 1픽셀 = 1칸)
 // size: [오른쪽 아래 방향 길이, 왼쪽 아래 방향 길이, 높이] (칸). 벽 장식은 [벽 따라 길이, 두께, 높이]
 // seat.back: 등받이 쪽 (그림 가구는 앞면이 왼쪽 아래(+y)를 보므로 "-y")
+// warm: 난방 기구. 저녁에 불을 켜고 아침에 끄러 가며, 불이 켜진 밤에는 앞에 앉아 불을 쬠
+// doorFront: 앞면(문·불)이 오른쪽 아래(+x)를 보는 그림 (벽난로, 호빵 찜기)
 // use: 캐릭터가 하는 일 (chair 앉기, snack 간식, read 책 읽기, water 물주기, lamp 조명 켜고 끄기)
 Object.assign(FURNITURE, {
   bunkBed: { name: "2층 침대", category: "furniture", price: 320, size: [16, 24, 30], image: "img/furn/bunkBed.png", imageSimple: "img/furn/s/bunkBed.png", hires: true, sleep: { side: [20, 18], pillow: [9, 6, 4] } },
@@ -1528,7 +1555,7 @@ Object.assign(FURNITURE, {
   bookChest: { name: "책장 수납장", category: "furniture", price: 150, size: [6, 12, 18], image: "img/furn/bookChest.png", imageSimple: "img/furn/s/bookChest.png", hires: true, use: "read" },
   glassCabinet: { name: "유리 장식장", category: "furniture", price: 170, size: [6, 12, 22], image: "img/furn/glassCabinet.png", imageSimple: "img/furn/s/glassCabinet.png", hires: true },
   sideboard: { name: "낮은 수납장", category: "furniture", price: 140, size: [7, 22, 9], image: "img/furn/sideboard.png", imageSimple: "img/furn/s/sideboard.png", surface: 9, hires: true },
-  fireplace: { name: "벽난로", category: "furniture", price: 380, size: [8, 16, 20], image: "img/furn/fireplace.png", imageOff: "img/furn/fireplace-off.png", imageSimple: "img/furn/s/fireplace.png", imageSimpleOff: "img/furn/s/fireplace-off.png", hires: true, light: { x: 4, y: 8, z: 4, radius: 46 } },
+  fireplace: { name: "벽난로", category: "furniture", price: 380, size: [8, 16, 20], image: "img/furn/fireplace.png", imageOff: "img/furn/fireplace-off.png", imageSimple: "img/furn/s/fireplace.png", imageSimpleOff: "img/furn/s/fireplace-off.png", hires: true, light: { x: 4, y: 8, z: 4, radius: 46 }, warm: true, doorFront: true },
   checkRug: { name: "체크 러그", type: "floor", category: "prop", price: 70, size: [20, 20, 0.5], image: "img/furn/checkRug.png", imageSimple: "img/furn/s/checkRug.png", hires: true },
   greenRug: { name: "초록 체크 러그", type: "floor", category: "prop", price: 70, size: [20, 20, 0.5], image: "img/furn/greenRug.png", imageSimple: "img/furn/s/greenRug.png", hires: true },
   roundRug: { name: "둥근 러그", type: "floor", category: "prop", price: 80, size: [18, 18, 0.5], image: "img/furn/roundRug.png", imageSimple: "img/furn/s/roundRug.png", hires: true },
@@ -1583,10 +1610,10 @@ Object.assign(FURNITURE, {
   chesterfield: { name: "체스터필드 소파", category: "furniture", price: 280, style: "antique", size: [10, 22, 12], image: "img/furn/chesterfield.png", imageSimple: "img/furn/s/chesterfield.png", hires: true, seat: { z: 6, back: "-x" }, use: "chair" },
   rockingChair: { name: "흔들의자", category: "furniture", price: 170, style: "antique", size: [9, 9, 16], image: "img/furn/rockingChair.png", imageSimple: "img/furn/s/rockingChair.png", hires: true, rock: true, seat: { z: 6, back: "-y" }, use: "chair" },
   teaTable: { name: "티테이블", category: "furniture", price: 150, style: "antique", size: [10, 10, 12], image: "img/furn/teaTable.png", imageSimple: "img/furn/s/teaTable.png", surface: 12, hires: true, use: "snack" },
-  vanity: { name: "화장대", category: "furniture", price: 220, style: "antique", size: [9, 16, 20], image: "img/furn/vanity.png", imageSimple: "img/furn/s/vanity.png", hires: true },
+  vanity: { name: "화장대", category: "furniture", price: 220, style: "antique", size: [16, 9, 20], image: "img/furn/vanity.png", imageSimple: "img/furn/s/vanity.png", hires: true },
   rolltopDesk: { name: "롤톱 책상", category: "furniture", price: 240, style: "antique", size: [8, 16, 15], image: "img/furn/rolltopDesk.png", imageSimple: "img/furn/s/rolltopDesk.png", work: [10, 8], hires: true, use: "read" },
   grandfatherClock: { name: "괘종시계", category: "furniture", price: 200, style: "antique", size: [6, 6, 26], image: "img/furn/grandfatherClock.png", imageSimple: "img/furn/s/grandfatherClock.png", hires: true },
-  wardrobe: { name: "엔티크 옷장", category: "furniture", price: 260, style: "antique", size: [8, 16, 25], image: "img/furn/wardrobe.png", imageSimple: "img/furn/s/wardrobe.png", hires: true },
+  wardrobe: { name: "엔티크 옷장", category: "furniture", price: 260, style: "antique", size: [16, 8, 25], image: "img/furn/wardrobe.png", imageSimple: "img/furn/s/wardrobe.png", hires: true },
   piano: { name: "피아노", category: "furniture", price: 400, style: "antique", size: [18, 9, 17], image: "img/furn/piano.png", imageSimple: "img/furn/s/piano.png", hires: true },
   gramophone: { name: "축음기", category: "prop", price: 160, kind: "goods", size: [7, 7, 15], image: "img/furn/gramophone.png", imageSimple: "img/furn/s/gramophone.png", hires: true },
   candelabra: { name: "촛대", category: "prop", price: 90, kind: "light", size: [5, 5, 16], image: "img/furn/candelabra.png", imageOff: "img/furn/candelabra-off.png", imageSimple: "img/furn/s/candelabra.png", imageSimpleOff: "img/furn/s/candelabra-off.png", hires: true, light: { x: 2.5, y: 2.5, z: 14, radius: 40 }, use: "lamp" },

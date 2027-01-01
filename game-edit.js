@@ -877,6 +877,37 @@ function migratePiano() {
 }
 migratePiano();
 
+// 화장대·엔티크 옷장: 바닥 칸의 가로세로가 그림과 뒤바뀌어 있어서 9x16 → 16x9, 8x16 → 16x8로 바로잡음.
+// 예전에 놓은 것은 가운데 자리(보이는 자리)를 그대로 두고 옮김. sv: 저장 데이터 (친구 방 구경도 같이 씀)
+function migrateAntiqueLayouts(sv) {
+  let moved = false;
+  for (const [key, list] of Object.entries(sv.layouts || {})) {
+    const r = roomById(key) || {};
+    const [gw, gd] = roomGrowAdd(r, roomGrowLevel(r, sv)); // 넓힌 만큼
+    const fit = (v, max) => (v <= 0 ? 0 : Math.max(0, Math.min(max, v)));
+    sv.layouts[key] = (list || []).map((p) => {
+      if (p.id !== "vanity" && p.id !== "wardrobe") return p;
+      const [w, d] = FURNITURE[p.id].size, half = (w - d) / 2;
+      const odd = ((p.rot != null ? p.rot : p.flip ? 1 : 0) & 1) === 1;
+      const [nw, nd] = odd ? [d, w] : [w, d];
+      moved = true;
+      // 벽(x=0, y=0)에 붙어 있던 것은 그대로 벽에 붙여 둠
+      return Object.assign({}, p, {
+        x: p.x <= 0 ? 0 : fit(p.x + (odd ? half : -half), (r.width || ROOM) + gw - nw),
+        y: p.y <= 0 ? 0 : fit(p.y + (odd ? -half : half), (r.depth || ROOM) + gd - nd),
+      });
+    });
+  }
+  return moved;
+}
+function migrateAntique() {
+  if (save.antiqueV2) return;
+  save.antiqueV2 = true;
+  const moved = migrateAntiqueLayouts(save);
+  Save.save(save, { auto: !moved });
+}
+migrateAntique();
+
 // 처음 시작할 방 (주소에 ?room=이 있으면 그 방)
 setRoom(params.get("room") || save.roomId);
 
