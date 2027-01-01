@@ -738,6 +738,31 @@ function afterLayoutChange() {
 
 // 옮기는 가구의 자리 표시 (초록: 놓을 수 있음, 빨강: 놓을 수 없음)
 // layer: "under"(가구 밑) / "over"(가구 위) / "drag"(옮기는 중)
+// 꾸미기 중 바닥 칸: 옅은 격자로 지금 꾸미는 중인 걸 알리고, 놓을 자리를 가늠하기 쉽게
+// 가구는 GRID(2칸)씩 움직이지만, 바닥 무늬와 섞여 어지럽지 않게 8칸마다 가는 선으로
+const EDIT_GRID = 8;
+function drawEditGrid() {
+  if (!editing) return;
+  const w = RW(), d = RD();
+  ctx.save();
+  ctx.beginPath(); // 바닥 모양(둥근 방, 꺾인 방) 밖으로 넘치지 않게
+  floorOutline().forEach((q, i) => {
+    const p = project(...q);
+    if (i) ctx.lineTo(p.x, p.y);
+    else ctx.moveTo(p.x, p.y);
+  });
+  ctx.closePath();
+  ctx.clip();
+  ctx.beginPath();
+  const seg = (a, b) => { const p = project(...a), q = project(...b); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); };
+  for (let x = EDIT_GRID; x < w; x += EDIT_GRID) seg([x, 0, 0], [x, d, 0]);
+  for (let y = EDIT_GRID; y < d; y += EDIT_GRID) seg([0, y, 0], [w, y, 0]);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawEditMarker(layer) {
   if (!editing) return;
   if (drag) {

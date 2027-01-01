@@ -379,9 +379,9 @@ async function checkScreens(browser, base, art) {
     items.splice(0, items.length, table, plate);
     const onTable = floorValid(plate);
     items.splice(0, items.length, ...keep);
-    return { doors: doors.join(","), onTable };
+    return { doors: doors.join(","), onTable, tags: ["fireplace", "oilStove", "hobbangSteamer"].map((id) => furnTags(id).join("·")).join(" ") };
   });
-  check(`${label}: 호빵 찜기에서 호빵 먹기, 붕어빵 접시는 테이블 위에`, winter.doors === "+x,+y,-x,-y" && winter.onTable, JSON.stringify(winter));
+  check(`${label}: 호빵 찜기에서 호빵 먹기, 붕어빵 접시는 테이블 위에`, winter.doors === "+x,+y,-x,-y" && winter.onTable && winter.tags === "불 쬐기·조명 불 쬐기·조명 간식", JSON.stringify(winter));
 
   // 복층 방 (A: 오른쪽 벽을 따라 2층, B: 왼쪽 벽을 따라 2층, C: 두 벽을 따라 ㄱ자 2층)
   // 좌표는 "벽을 따라가는 위치(a), 벽에서 떨어진 거리(o)"로 적고 loftPt로 방 좌표로 바꿈 → 두 방에 같은 점검

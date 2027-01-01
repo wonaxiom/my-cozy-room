@@ -88,6 +88,24 @@ function makeCard(preview, title, metaHtml, button) {
   return card;
 }
 
+// 가구로 캐릭터가 하는 일 (카드 이름 아래 작게: "잠자기 · 조명")
+// 캐릭터가 실제로 쓰는 값(game-hero.js의 INTERACT, 가구의 use·sleep·seat·light 등)에서 만들어서 따로 적어 둘 필요 없음
+const USE_TAGS = { chair: "앉기", sit: "앉기", read: "책 읽기", snack: "간식", look: "창밖 보기", water: "물주기",
+  lamp: "조명", piano: "연주", music: "음악", dress: "옷매무새", warm: "불 쬐기" };
+function furnTags(id) {
+  const f = FURNITURE[id];
+  const tags = [];
+  if (f.sleep) tags.push("잠자기");
+  if (f.seat) tags.push("앉기");
+  const act = f.warm ? "warm" : INTERACT[id] || INTERACT[f.variantOf] || f.use;
+  if (USE_TAGS[act]) tags.push(USE_TAGS[act]);
+  if (f.light) tags.push("조명");
+  if (f.work) tags.push("일하기");
+  if (f.surface) tags.push("소품 올리기");
+  if (f.petUse) tags.push("반려동물");
+  return [...new Set(tags)].slice(0, 2); // 한 줄에 들어가게 두 개까지 (중요한 것부터)
+}
+
 function makeButton(label, onClick, disabled) {
   const btn = document.createElement("button");
   btn.type = "button";
@@ -504,6 +522,13 @@ function renderShop() {
       else confirmBuy(furnName(id), f.price, makePreview(id), () => buy(id));
     });
     card.append(makePreview(id), name);
+    const tags = furnTags(id);
+    if (tags.length) {
+      const t = document.createElement("div");
+      t.className = "card-tags";
+      t.textContent = tags.join(" · ");
+      card.append(t);
+    }
     if (f.colors) {
       const row = document.createElement("div");
       row.className = "color-chips";
@@ -530,9 +555,32 @@ function updateShopButtons() {
   shopList.querySelectorAll("button[data-price]").forEach((btn) => {
     const enough = save.coins >= Number(btn.dataset.price);
     btn.disabled = !enough;
-    btn.textContent = enough ? "구매" : "코인 부족";
+    btn.textContent = enough ? "구매" : "코인 부족"; // 화면에는 안 보이지만 화면 읽기·키보드용으로 남겨 둠
+    btn.classList.add("card-buy");
+    btn.closest(".card").classList.toggle("poor", !enough);
+  });
+  // 카드 전체가 버튼: 할 수 있는 일(구매·적용·입기 등)이 있으면 누를 수 있게 보임
+  shopList.querySelectorAll(".card").forEach((card) => {
+    const main = cardAction(card);
+    card.classList.toggle("tap", !!main && (!main.disabled || !!main.dataset.price));
   });
 }
+
+// 카드의 맨 아래 버튼이 그 카드에서 하는 일 (구매, 적용, 입기, 함께하기 등)
+function cardAction(card) {
+  const b = card.lastElementChild;
+  return b && b.tagName === "BUTTON" ? b : null;
+}
+
+// 카드 아무 곳이나 누르면 그 카드의 버튼을 누른 것과 같음 (색 고르기 같은 다른 버튼은 그대로)
+shopList.addEventListener("click", (e) => {
+  const card = e.target.closest(".card");
+  if (!card || e.target.closest("button")) return;
+  const main = cardAction(card);
+  if (!main) return;
+  if (!main.disabled) main.click();
+  else if (main.dataset.price) toast(`코인이 ${(Number(main.dataset.price) - save.coins).toLocaleString()}개 부족해요.`);
+});
 
 // ---- 확인 창 (구매, 선물) ----
 // 실수로 사거나 보내지 않게 한 번 물어봅니다.
