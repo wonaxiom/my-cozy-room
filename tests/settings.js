@@ -114,6 +114,15 @@ async function checkSettings({ browser, base, openDevice, saveData, check, OUT }
       return { name: t.textContent, ok: r.left >= card.left && r.right <= card.right && !hitsClose };
     });
   });
+  // 탭마다 카드 높이가 모두 같음 (이름 길이, 하는 일·색 고르기 줄, 가진 것·안 가진 것과 상관없이)
+  const even = await ev(() => ["furniture", "prop", "room", "look", "pet"].map((cat) => {
+    document.querySelector(`#shop .tab[data-cat="${cat}"]`).click();
+    const cards = [...document.querySelectorAll("#shop-list .card")];
+    const hs = cards.map((c) => c.getBoundingClientRect().height);
+    const cut = cards.map((c) => c.querySelector(".card-name")).filter((n) => n.scrollHeight > n.clientHeight + 1).length;
+    return { cat, spread: Math.round(Math.max(...hs) - Math.min(...hs)), cut };
+  }));
+  check("상점: 휴대폰에서 탭마다 카드 높이가 같고 이름이 잘리지 않음", even.every((e) => e.spread <= 1 && e.cut === 0), JSON.stringify(even));
   await ev(() => closeShop());
   check("상점: 휴대폰에서도 모든 탭이 보임 (좁으면 다음 줄로)", tabs.length === 6 && tabs.every((t) => t.ok), tabs.filter((t) => !t.ok).map((t) => t.name).join(", "));
 
