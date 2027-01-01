@@ -7,20 +7,20 @@
 // 보상 숫자와 결석 도장 값은 서버 함수에도 있어서, 바꿀 때는 둘 다 고칩니다.
 // =============================================================
 
-const ATT_TARGET = 20;      // 이달의 가구를 받는 도장 수 (산 도장 포함)
-const ATT_PERFECT = 23;     // 개근: 직접 찍은 도장 수 (산 도장은 세지 않음)
+// 산 결석 도장도 직접 찍은 도장과 똑같이 셉니다. (보상, 개근, 도장 포인트 모두)
+const ATT_TARGET = 20;      // 이달의 가구를 받는 도장 수
+const ATT_PERFECT = 23;     // 개근: 이달의 가구 다른 색 + 금색 도장을 받는 도장 수
 const ATT_DAILY = 10;       // 매일 도장 코인 (직접 찍은 날만)
-const ATT_BUY_MAX = 5;      // 한 달에 살 수 있는 결석 도장 수
-const ATT_BUY_BASE = 500;   // 결석 도장 첫 값
-const ATT_BUY_STEP = 100;   // 살 때마다 오르는 값
+const ATT_BUY_BASE = 500;   // 결석 도장 첫 값 (한 달에 몇 번이든 살 수 있음)
+const ATT_BUY_STEP = 100;   // 한 달 안에서 살 때마다 오르는 값
 
-// 보상 줄. real: 직접 찍은 도장만 셈
+// 보상 줄
 const ATT_REWARDS = [
   { kind: "d5", need: 5, text: "30코인" },
   { kind: "d10", need: 10, text: "50코인" },
   { kind: "d15", need: 15, text: "80코인" },
   { kind: "d20", need: 20, text: "이달의 가구" },
-  { kind: "perfect", need: ATT_PERFECT, real: true, text: "개근: 이달의 가구 다른 색 + 금색 도장" },
+  { kind: "perfect", need: ATT_PERFECT, text: "개근: 이달의 가구 다른 색 + 금색 도장" },
 ];
 
 // 이달의 가구 ("YYYY-MM": { item: 20개 보상 가구 id, perfect: 개근 보상(다른 색) 가구 id })
@@ -67,7 +67,6 @@ const Attendance = (() => {
       last: new Date(y, m, 0).getDate(), // 이번 달 마지막 날
       stamped, claims,
       total: days.length,
-      real: days.length - bought,
       bought,
       points: (s && s.points) || 0,
       gold: claims.includes("perfect"),
@@ -88,8 +87,7 @@ const Attendance = (() => {
     }
     const short = need - left;
     const missed = i.d - 1 - [...i.stamped.keys()].filter((d) => d < i.d).length; // 지난 빈칸
-    const canBuy = Math.min(ATT_BUY_MAX - i.bought, missed);
-    return short <= canBuy
+    return short <= missed
       ? `남은 날을 다 와도 ${short}개가 모자라요. 지난 빈칸을 눌러 결석 도장을 사면 받을 수 있어요.`
       : "이번 달은 이달의 가구를 받기 어려워요. 다음 달에 다시 모아 봐요.";
   }
@@ -179,7 +177,6 @@ const Attendance = (() => {
   function askBuy(day) {
     const i = info();
     if (away()) return say("내 방으로 돌아가면 살 수 있어요.");
-    if (i.bought >= ATT_BUY_MAX) return say(`결석 도장은 한 달에 ${ATT_BUY_MAX}번까지 살 수 있어요.`);
     const price = priceOf(i.bought);
     if (save.coins < price) return say(`코인이 모자라요. (${price.toLocaleString()}코인 필요)`);
     // 달력 창 안에서 한 번 더 묻기 (방 화면의 구매 확인 창은 세로 창으로 옮겨져 있을 수 있음)
@@ -211,8 +208,7 @@ const Attendance = (() => {
     busy = false;
     if (error || !data) {
       const msg = String((error && error.message) || "");
-      say(msg.includes("limit") ? `결석 도장은 한 달에 ${ATT_BUY_MAX}번까지 살 수 있어요.`
-        : msg.includes("already") ? "이미 도장이 있는 날이에요."
+      say(msg.includes("already") ? "이미 도장이 있는 날이에요."
         : msg.includes("bad day") ? "이번 달의 지난 날만 살 수 있어요."
         : "도장을 사지 못했어요. 잠시 뒤에 다시 해 주세요.");
       refresh();
@@ -360,7 +356,7 @@ const Attendance = (() => {
     WEEK.forEach((w, k) => grid.append(el("span", "att-week" + (k === 0 ? " sun" : ""), w)));
     const first = new Date(i.y, i.m - 1, 1).getDay();
     for (let k = 0; k < first; k++) grid.append(el("span", "att-blank"));
-    const nextPrice = i.bought < ATT_BUY_MAX ? priceOf(i.bought) : 0;
+    const nextPrice = priceOf(i.bought);
     for (let d = 1; d <= i.last; d++) {
       const has = i.stamped.has(d);
       const isBought = has && i.stamped.get(d);
@@ -372,7 +368,7 @@ const Attendance = (() => {
       if (has) cell.classList.add(...(isBought ? ["bought"] : i.gold ? ["stamp", "gold"] : ["stamp"]));
       if (missed) {
         cell.classList.add("missed");
-        cell.title = nextPrice ? `결석 도장 사기 (${nextPrice.toLocaleString()}코인)` : `이번 달은 ${ATT_BUY_MAX}번 모두 샀어요`;
+        cell.title = `결석 도장 사기 (${nextPrice.toLocaleString()}코인)`;
         cell.addEventListener("click", () => askBuy(d));
       }
       cell.append(el("span", "att-num", String(d)));
@@ -391,7 +387,7 @@ const Attendance = (() => {
     else {
       const parts = [hint(i)];
       const missed = i.d - 1 - [...i.stamped.keys()].filter((d) => d < i.d).length;
-      if (i.bought < ATT_BUY_MAX && missed > 0) parts.push(`지난 빈칸을 누르면 결석 도장을 살 수 있어요. (다음 값 ${nextPrice.toLocaleString()}코인, 이번 달 ${ATT_BUY_MAX - i.bought}번 남음)`);
+      if (missed > 0) parts.push(`지난 빈칸을 누르면 결석 도장을 살 수 있어요. (다음 값 ${nextPrice.toLocaleString()}코인)`);
       note.textContent = parts.filter(Boolean).join(" ");
     }
 
@@ -401,9 +397,9 @@ const Attendance = (() => {
     for (const r of ATT_REWARDS) {
       const done = i.claims.includes(r.kind);
       const li = el("li", done ? "done" : "");
-      const have = r.real ? i.real : i.total;
+      const have = i.total;
       li.append(
-        el("span", "att-need", r.real ? `직접 ${r.need}일` : `${r.need}개`),
+        el("span", "att-need", `${r.need}개`),
         el("span", "att-prize", r.text),
         el("span", "att-mark", done ? "받음" : signed ? `${Math.min(have, r.need)}/${r.need}` : ""),
       );
@@ -427,7 +423,7 @@ const Attendance = (() => {
         pic.append(img);
       }
       $("att-item-name").textContent = furnName(cfg.item);
-      $("att-item-text").textContent = `도장 ${ATT_TARGET}개를 모으면 받아요. 직접 ${ATT_PERFECT}일을 오면 다른 색도 받아요.`;
+      $("att-item-text").textContent = `도장 ${ATT_TARGET}개를 모으면 받아요. ${ATT_PERFECT}개를 모으면 다른 색도 받아요.`;
     } else {
       pic.textContent = "?";
       $("att-item-name").textContent = "이달의 가구";

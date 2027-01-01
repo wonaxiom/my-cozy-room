@@ -338,7 +338,7 @@ AS $function$
     'claims', coalesce((select jsonb_agg(c.kind) from public.attendance_claims c where c.user_id = uid and c.month = m.month), '[]'::jsonb),
     'items', coalesce((select jsonb_agg(to_char(c.month, 'YYYY-MM') || ':' || c.kind) from public.attendance_claims c
                        where c.user_id = uid and c.kind in ('d20', 'perfect')), '[]'::jsonb),
-    'points', (select count(*)::int from public.attendance_stamps s where s.user_id = uid and not s.bought)
+    'points', (select count(*)::int from public.attendance_stamps s where s.user_id = uid) -- 산 결석 도장도 1점
               - (select coalesce(sum(p.cost), 0)::int from public.attendance_purchases p where p.user_id = uid),
     'owned', coalesce((select jsonb_agg(p.item order by p.created_at) from public.attendance_purchases p where p.user_id = uid), '[]'::jsonb)
   )
@@ -368,19 +368,19 @@ declare
   today date := (now() at time zone 'Asia/Seoul')::date;
   mon date := date_trunc('month', today)::date;
   total int;
-  real int;
   got jsonb;
 begin
-  select count(*)::int, count(*) filter (where not s.bought)::int into total, real
+  -- 산 결석 도장도 직접 찍은 도장과 똑같이 셈 (개근 포함)
+  select count(*)::int into total
   from public.attendance_stamps s
   where s.user_id = uid and s.day >= mon and s.day < (mon + interval '1 month')::date;
 
   with ins as (
     insert into public.attendance_claims as c (user_id, month, kind, amount)
     select uid, mon, v.kind, v.amount
-    from (values ('d5', 5, 30, false), ('d10', 10, 50, false), ('d15', 15, 80, false),
-                 ('d20', 20, 0, false), ('perfect', 23, 0, true)) as v(kind, need, amount, real_only)
-    where (case when v.real_only then real else total end) >= v.need
+    from (values ('d5', 5, 30), ('d10', 10, 50), ('d15', 15, 80),
+                 ('d20', 20, 0), ('perfect', 23, 0)) as v(kind, need, amount)
+    where total >= v.need
     on conflict do nothing
     returning c.kind, c.amount
   )
@@ -435,8 +435,7 @@ begin
   perform pg_advisory_xact_lock(hashtext('attendance:' || uid::text));
   select count(*)::int into n from public.attendance_stamps s
   where s.user_id = uid and s.bought and s.day >= mon and s.day < (mon + interval '1 month')::date;
-  if n >= 5 then raise exception 'limit'; end if;
-  price := 500 + 100 * n;
+  price := 500 + 100 * n; -- 한 달에 몇 번이든 살 수 있고, 살 때마다 100씩 오름
   insert into public.attendance_stamps (user_id, day, bought, cost) values (uid, p_day, true, price)
   on conflict do nothing
   returning true into ok;
