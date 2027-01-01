@@ -598,9 +598,12 @@ body.pip .sel-fab svg { width: 15px; height: 15px; }
 .card-meta {
   display: flex;
   gap: 8px;
+  align-items: center;
+  height: 16px; /* 글꼴이 달라도 높이가 같게 */
   margin-top: auto; /* 가격은 늘 카드 맨 아래 같은 높이에 */
   color: var(--sub);
   font-size: 11px;
+  line-height: 16px;
   white-space: nowrap;
 }
 
