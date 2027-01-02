@@ -193,5 +193,39 @@ def main():
     print("brew-bg", (140, 100))
 
 
+# ---- 팥과 초코 구분 ----
+# 받은 그림은 팥과 초코가 거의 같은 붉은 갈색 덩어리라 작은 주문서에서 헷갈림.
+# 팥은 자줏빛 빨강으로 바꾸고, 초코 아이콘은 판초콜릿 조각 모양으로 직접 그림. 속 통과 틀 속 그림은 속 부분만 색을 바꿈
+def shift_filling(name, dh, sm, vm):
+    import colorsys
+    path = OUT + name + ".png"
+    a = np.array(Image.open(path).convert("RGBA")).astype(float) / 255
+    for y, x in zip(*np.nonzero(a[:, :, 3])):
+        h, s, v = colorsys.rgb_to_hsv(*a[y, x, :3])
+        if name.startswith("filling-") or ((h > 0.93 or h < 0.06) and s > 0.3 and 0.3 < v < 0.62):  # 속 통·틀은 붉은 갈색 속만 (더 어두운 외곽선은 그대로)
+            a[y, x, :3] = colorsys.hsv_to_rgb((h + dh) % 1, min(1, s * sm), min(1, v * vm))
+    save((a * 255).round().astype(np.uint8), name)
+
+
+def choco_bar():
+    # 13 × 10 판초콜릿 조각: 외곽선, 몸통, 칸 나눔 선, 칸마다 윗면 빛
+    o = np.zeros((10, 13, 4), np.uint8)
+    o[1:10, 0:13] = (58, 32, 22, 255)
+    o[2:9, 1:12] = (104, 60, 40, 255)
+    o[2:9, 4] = o[2:9, 8] = o[5, 1:12] = (72, 40, 26, 255)
+    for x, y in [(1, 2), (5, 2), (9, 2), (1, 6), (5, 6), (9, 6)]:
+        o[y, x] = (150, 96, 66, 255)
+    save(o, "filling-choco")
+
+
+def separate_red_choco():
+    for n in ("filling-red", "tub-red", "cell-red"):
+        shift_filling(n, -0.05, 1.25, 1.05)    # 팥: 자줏빛 빨강
+    for n in ("tub-choco", "cell-choco"):
+        shift_filling(n, 0.0, 0.75, 0.7)       # 초코: 더 어둡고 덜 붉게
+    choco_bar()
+
+
 if __name__ == "__main__":
     main()
+    separate_red_choco()

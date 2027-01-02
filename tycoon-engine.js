@@ -521,7 +521,7 @@ const Tycoon = (() => {
       if (g.state !== "wait") return;
       const o = orderOf(g);
       const [bw, ih] = def.orderSize(o);
-      const bh = ih + 9, bx = Math.round(g.x - bw / 2), by = headY - bh - 5;
+      const bh = ih + 9, bx = Math.round(g.x - bw / 2), by = Math.max(1, headY - bh - 5); // 화면 위로 넘치지 않게
       D.bubble(bx, by, bw, bh);
       def.drawOrder(D, o, bx, by + 2, bw);
       patienceBar(bx + 3, by + bh - 5, bw - 6, ratio(g));
