@@ -383,6 +383,45 @@ async function checkScreens(browser, base, art) {
   });
   check(`${label}: 호빵 찜기에서 호빵 먹기, 붕어빵 접시는 테이블 위에`, winter.doors === "+x,+y,-x,-y" && winter.onTable && winter.tags === "불 쬐기·조명 불 쬐기·조명 간식", JSON.stringify(winter));
 
+  // 빨래: 세탁기에 넣기 → 돌아감 → 건조대에 널기 → 마르면 걷기. 네 방향 모두 세탁기 문 쪽에 섬. 저장하고 다시 불러와도 그대로
+  const laundry = await page.evaluate(() => {
+    const keep = items.splice(0), savedLayouts = JSON.stringify(save.layouts || {});
+    const sides = [0, 1, 2, 3].map((rot) => {
+      const it = makeItem({ id: "washer", x: 30, y: 30, z: 0, rot }), f = footprint(it);
+      items.splice(0, items.length, it);
+      const p = pickInteraction(15);
+      if (!p || p.act !== "wash") return "x";
+      return p.spot.x > f.x + f.w ? "+x" : p.spot.y > f.y + f.d ? "+y" : p.spot.x < f.x ? "-x" : "-y";
+    }).join(",");
+    const w = makeItem({ id: "washer", x: 10, y: 10, z: 0, rot: 0 }), r = makeItem({ id: "laundryRack", x: 30, y: 30, z: 0, rot: 0 });
+    items.splice(0, items.length, w, r);
+    const act = () => { const p = pickInteraction(15); return p ? p.act : "-"; };
+    const src = (it) => itemImage(it).src.split("/").pop();
+    const steps = [];
+    // 캐릭터가 실제로 쓰는 길(startUse → 시간이 지나면 마침)로 한 번씩
+    const run = () => { hero.use = pickInteraction(15); startUse(); hero.actT = 0; updateHeroLocal(0.01, 15); };
+    steps.push(act()); run();
+    steps.push(act(), src(w).startsWith("washer-on") ? "on" : src(w));
+    w.busyAt -= WASH_MS;
+    steps.push(src(w), act()); run();
+    steps.push(src(r), w.busyAt ? "x" : "empty", act());
+    const back = layoutData().map(makeItem);
+    const kept = back[1].busyAt === r.busyAt && laundryOn(back[1]);
+    r.busyAt -= DRY_MS;
+    steps.push(act()); run();
+    steps.push(src(r), act());
+    tapLaundry(r); const tapOn = !!r.busyAt; tapLaundry(r);
+    const tap = tapOn && !r.busyAt;
+    items.splice(0, items.length, r);
+    const alone = act();
+    items.splice(0, items.length, ...keep);
+    save.layouts = JSON.parse(savedLayouts); Save.save(save, { auto: true });
+    stopUse(); hero.mode = "idle"; hero.timer = 1;
+    return { sides, steps: steps.join(" "), kept, tap, alone, tags: furnTags("washer") + "/" + furnTags("laundryRack") };
+  });
+  check(`${label}: 세탁기 돌리기, 빨래 널기·걷기`, laundry.sides === "+x,+y,-x,-y" && laundry.kept && laundry.tap && laundry.alone === "hang"
+    && laundry.steps === "wash - on washer.png hang laundryRack-on.png empty - fold laundryRack.png wash" && laundry.tags === "빨래하기/빨래 널기", JSON.stringify(laundry));
+
   // 복층 방 (A: 오른쪽 벽을 따라 2층, B: 왼쪽 벽을 따라 2층, C: 두 벽을 따라 ㄱ자 2층)
   // 좌표는 "벽을 따라가는 위치(a), 벽에서 떨어진 거리(o)"로 적고 loftPt로 방 좌표로 바꿈 → 두 방에 같은 점검
   for (const id of ["loftA", "loftB", "loftC"]) await checkLoft(page, art, label, id, shot);

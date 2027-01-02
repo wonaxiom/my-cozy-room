@@ -282,17 +282,20 @@ const INTERACT = {
   lamp: "lamp", andon: "lamp",
   piano: "piano", gramophone: "music", vanity: "dress", wardrobe: "dress",
 };
-const USE_MODES = ["read", "snack", "look", "water", "lamp", "sitChair", "fridge", "piano", "music", "warm", "dress", "yawn", "stretch"];
+const USE_MODES = ["read", "snack", "look", "water", "lamp", "sitChair", "fridge", "piano", "music", "warm", "dress", "wash", "hang", "fold", "yawn", "stretch"];
 const USE_TIME = {
   read: [10, 18], snack: [8, 12], look: [6, 10], water: [3, 4], lamp: [1.2, 1.2], sitChair: [8, 14], fridge: [3.5, 5],
   piano: [10, 16],  // 피아노 치기
   music: [1.5, 1.5], // 축음기 틀기 (손 뻗기). 음악은 그 뒤로도 한동안 나옴
   warm: [10, 16],   // 벽난로·난로 앞에서 불 쬐기
   dress: [4, 6],    // 화장대·옷장 앞에서 옷매무새 고치기
+  wash: [4, 5],     // 세탁기에 빨래 넣기 (마치면 돌아가기 시작)
+  hang: [5, 7],     // 건조대에 빨래 널기
+  fold: [4, 5],     // 마른 빨래 걷기
   yawn: [2.2, 2.2], // 자러 가기 전 하품
   stretch: [2.6, 2.6], // 일어나서 기지개
 };
-const FRONT_ACTS = ["piano", "music", "warm", "dress"]; // 가구 앞면(건반·불·거울·문) 앞에 서는 일
+const FRONT_ACTS = ["piano", "music", "warm", "dress", "wash", "hang", "fold"]; // 가구 앞면(건반·불·거울·문·건조대) 앞에 서는 일
 const MUSIC_TIME = 90;  // 축음기를 틀면 음악이 나오는 시간 (초)
 const PIANO_SEAT = 4.5; // 피아노 의자 높이
 // 식사 시간 (시): 이 시간에는 냉장고에 한 번 가서 뭐 먹을지 고르고 먹음
@@ -374,6 +377,7 @@ function pickInteraction(h) {
     let act = INTERACT[item.id] || item.use;
     // 난방 기구(벽난로·난로): 저녁에 불을 켜러, 아침에 끄러 가고, 불이 켜진 밤에는 앞에 앉아 불을 쬠
     if (item.warm) act = night !== isLit(item) && item.lightAt !== lightPeriod() ? "lamp" : night && isLit(item) ? "warm" : null;
+    if (isWasher(item) || isRack(item)) act = laundryAct(item);
     if (!act) continue;
     // 조명: 저녁에 한 번 켜러, 아침에 한 번 끄러 감. 이 시간대에 이미 켜고 끈 조명(직접 만진 것 포함)은 그대로 둠
     if (act === "lamp" && (night === isLit(item) || item.lightAt === lightPeriod())) continue;
@@ -384,6 +388,9 @@ function pickInteraction(h) {
   // 조명은 먼저 (어두워졌는데 꺼져 있으면 바로 켜러 감)
   const lamp = plans.find((p) => p.act === "lamp");
   if (lamp) return lamp;
+  // 다 된 빨래는 바로 널고, 다 마른 빨래는 바로 걷음
+  const laundry = plans.find((p) => p.act === "fold" || (p.act === "hang" && items.some(washDone)));
+  if (laundry) return laundry;
   // 식사 시간이면 냉장고로 (끼니마다 한 번)
   const meal = MEALS.find(([a, b]) => h >= a && h < b);
   const fridge = meal && plans.find((p) => p.item.imageOpen && p.act === "snack");
@@ -442,7 +449,7 @@ function pickFood(item) {
 function endUse() {
   // 불 쬐기·옷매무새 고치기·눈 구경을 마치면 하트
   const win = hero.use && hero.use.item.id.startsWith("window");
-  if (hero.mode === "warm" || hero.mode === "dress" || (hero.mode === "look" && win && weather === "snow")) hero.heartT = 1.2;
+  if (hero.mode === "warm" || hero.mode === "dress" || hero.mode === "fold" || (hero.mode === "look" && win && weather === "snow")) hero.heartT = 1.2;
   stopUse();
   hero.mode = "idle";
   hero.timer = 2 + Math.random() * 3;
@@ -512,7 +519,10 @@ function updateHeroLocal(dt, h) {
       hero.food = pickFood(hero.use && hero.use.item);
       const [a, b] = USE_TIME.snack;
       hero.actT = a + Math.random() * (b - a);
-    } else if (hero.actT <= 0) endUse();
+    } else if (hero.actT <= 0) {
+      if (["wash", "hang", "fold"].includes(hero.mode) && hero.use && items.includes(hero.use.item)) finishLaundry(hero.use.item, hero.mode, true);
+      endUse();
+    }
   } else if (hero.mode === "idle") {
     hero.timer -= dt;
     if (hero.timer <= 0 && Math.random() < 0.4) {
@@ -1361,6 +1371,8 @@ function drawHero() {
     frame = "sitChair";
   } else if (hero.mode === "look" || hero.mode === "fridge" || hero.mode === "dress") {
     frame = "back"; // 창밖·망원경·지구본·냉장고 안·거울을 바라보는 뒷모습
+  } else if (hero.mode === "wash" || hero.mode === "hang" || hero.mode === "fold") {
+    frame = Math.floor(time * 1.5) % 2 ? "switch" : "back"; // 손을 뻗었다 돌아보며 빨래 넣기·널기·걷기
   } else if (hero.mode === "piano") {
     frame = useHeroArt() ? "chairBack" : "back"; // 피아노 의자에 앉아 건반 치기 (뒷모습)
   } else if (hero.mode === "music") {

@@ -512,7 +512,7 @@ function readyImage(src) {
   return img && img.ready ? img : null;
 }
 
-Object.values(FURNITURE).forEach((f) => { loadImage(f.image); loadImage(f.imageOff); loadImage(f.imageSimple); loadImage(f.imageSimpleOff); loadImage(f.imageOpen); loadImage(f.imageSimpleOpen); loadImage(f.imageBack); loadImage(f.imageSimpleBack); });
+Object.values(FURNITURE).forEach((f) => { loadImage(f.image); loadImage(f.imageOff); loadImage(f.imageSimple); loadImage(f.imageSimpleOff); loadImage(f.imageOpen); loadImage(f.imageSimpleOpen); loadImage(f.imageBack); loadImage(f.imageSimpleBack); (f.imageOn || []).concat(f.imageSimpleOn || []).forEach(loadImage); });
 if (CHARACTER_SHEET) loadImage(CHARACTER_SHEET.image);
 
 // 가구에 쓸 그림 (없거나 아직 못 불러왔으면 null → 상자로 그림)
@@ -537,6 +537,12 @@ function nextRot(item) {
 
 function itemImage(item) {
   if (backView(item)) return readyImage(backSrc(item));
+  if (laundryOn(item)) {
+    // 돌아가는 세탁기는 그림 두 장을 번갈아, 빨래가 널린 건조대는 한 장
+    const list = simpleArtOf(item) ? item.imageSimpleOn : item.imageOn;
+    const on = readyImage(list[Math.floor(time * 2) % list.length]);
+    if (on) return on;
+  }
   if (isOpenNow(item)) {
     const open = readyImage(simpleArtOf(item) ? item.imageSimpleOpen : item.imageOpen);
     if (open) return open;

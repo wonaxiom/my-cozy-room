@@ -1075,6 +1075,23 @@ const FURNITURE = {
     category: "furniture", price: 120,
     use: "snack", doorFront: true,
   },
+  // 세탁기: 빨래를 넣으면 한동안 돌아가고(imageOn 두 장을 번갈아 그림), 다 되면 건조대에 넒
+  washer: {
+    size: [9, 9, 14], image: "img/furn/washer.png", imageSimple: "img/furn/s/washer.png",
+    imageOn: ["img/furn/washer-on.png", "img/furn/washer-on2.png"], imageSimpleOn: ["img/furn/s/washer-on.png", "img/furn/s/washer-on2.png"],
+    imageBack: "img/furn/washerBack.png", imageSimpleBack: "img/furn/s/washerBack.png", hires: true,
+    name: "세탁기", style: "modern",
+    category: "furniture", price: 240,
+    use: "wash", doorFront: true,
+  },
+  // 빨래 건조대: 빨래를 널면 imageOn(널린 그림), 다 마르면 걷음
+  laundryRack: {
+    size: [8, 16, 11], image: "img/furn/laundryRack.png", imageSimple: "img/furn/s/laundryRack.png",
+    imageOn: ["img/furn/laundryRack-on.png"], imageSimpleOn: ["img/furn/s/laundryRack-on.png"], hires: true,
+    name: "빨래 건조대", style: "modern",
+    category: "furniture", price: 80,
+    use: "hang", doorFront: true,
+  },
   // 붕어빵 접시: 테이블 위에 올리는 장식
   bungeoPlate: {
     size: [6, 5, 3], image: "img/furn/bungeoPlate.png", imageSimple: "img/furn/s/bungeoPlate.png", hires: true,
@@ -1539,7 +1556,7 @@ for (const f of Object.values(FURNITURE)) {
 // size: [오른쪽 아래 방향 길이, 왼쪽 아래 방향 길이, 높이] (칸). 벽 장식은 [벽 따라 길이, 두께, 높이]
 // seat.back: 등받이 쪽 (그림 가구는 앞면이 왼쪽 아래(+y)를 보므로 "-y")
 // warm: 난방 기구. 저녁에 불을 켜고 아침에 끄러 가며, 불이 켜진 밤에는 앞에 앉아 불을 쬠
-// doorFront: 앞면(문·불)이 오른쪽 아래(+x)를 보는 그림 (벽난로, 호빵 찜기)
+// doorFront: 앞면(문·불)이 오른쪽 아래(+x)를 보는 그림 (벽난로, 호빵 찜기, 세탁기, 빨래 건조대)
 // use: 캐릭터가 하는 일 (chair 앉기, snack 간식, read 책 읽기, water 물주기, lamp 조명 켜고 끄기)
 Object.assign(FURNITURE, {
   bunkBed: { name: "2층 침대", category: "furniture", price: 320, size: [16, 24, 30], image: "img/furn/bunkBed.png", imageSimple: "img/furn/s/bunkBed.png", hires: true, sleep: { side: [20, 18], pillow: [9, 6, 4] } },
