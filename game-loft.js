@@ -260,6 +260,11 @@ function drawStairs() {
   }
 }
 
+// 꾸미기 중 2층 보기: "all" 2층을 반투명하게 (아래 1층 가구가 비쳐 보임) / "lower" 2층을 숨기고 1층만
+// 꾸미기 칸의 '1층만 보기' 버튼으로 바꿈 (game-edit.js). 꾸미기를 끝내면 "all"로 돌아가고, 평소에는 2층을 그대로 그림
+let loftView = "all";
+const LOFT_FADE = 0.35; // 꾸미기 중 2층의 불투명도
+
 // 복층 방에서 물건·사람을 그리는 순서:
 // 2층 아래(1층 뒤쪽) → 2층 바닥 → 2층 위 → 난간 → 1층 앞쪽(계단 포함, 계단 위 사람은 계단 다음)
 // list: drawObjects가 만든 { fp, draw, lv, climb, z } 목록
@@ -276,9 +281,14 @@ function drawLoftScene(list, drawSorted) {
   const s = stairsRect();
   if (s) front.push({ fp: s, draw: () => { drawStairs(); climbing.forEach((c) => c.draw()); } });
   else climbing.forEach((c) => front.push(c));
+  const mode = typeof editing !== "undefined" && editing ? loftView : null;
   drawSorted(under);
-  drawLoftFloor();
-  drawSorted(upper);
-  drawLoftRail();
+  if (mode !== "lower") {
+    if (mode === "all") ctx.globalAlpha = LOFT_FADE;
+    drawLoftFloor();
+    drawSorted(upper);
+    drawLoftRail();
+    ctx.globalAlpha = 1;
+  }
   drawSorted(front);
 }

@@ -276,6 +276,7 @@ function drawItemOutline(item) {
 // ---- 방 바꾸기 ---------------------------------------------------
 function setRoom(id) {
   room = roomById(id) || ROOMS[0];
+  if (typeof updateFloorBtn === "function") updateFloorBtn(); // 복층 방 꾸미기의 '1층만 보기' 버튼 (game-edit.js)
   setOrigin(room);
   applyStyle();
   // 직접 꾸민 배치가 있으면 그것을, 없으면 처음 배치를 씁니다.

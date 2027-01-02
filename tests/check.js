@@ -387,6 +387,59 @@ async function checkScreens(browser, base, art) {
   // 좌표는 "벽을 따라가는 위치(a), 벽에서 떨어진 거리(o)"로 적고 loftPt로 방 좌표로 바꿈 → 두 방에 같은 점검
   for (const id of ["loftA", "loftB", "loftC"]) await checkLoft(page, art, label, id, shot);
 
+  // 복층 꾸미기: 꾸미기 중에는 2층이 반투명해서 2층 아래 가구가 비쳐 보이고, '1층만 보기'는 2층을 숨기고 1층에만 놓음
+  await page.evaluate(() => { setRoom("loftA"); items.push(makeItem({ id: "cushion", x: 30, y: 8, z: 0, rot: 0 }), makeItem({ id: "plant", x: 40, y: 6, z: loftOf().z, rot: 0 })); refreshItems(); });
+  const pixelAt = () => page.evaluate(() => {
+    // 2층 바닥 윗면 가운데: 평소에는 2층 바닥색, 꾸미기 중에는 흐려지고, 1층만 보기에서는 뒤쪽 벽·1층이 보임
+    const r = loftRects()[0], p = project(r.x + r.w / 2, r.y + r.d / 2, loftOf().z), d = ctx.getImageData(Math.round(p.x * RES), Math.round(p.y * RES), 1, 1).data;
+    return [d[0], d[1], d[2]].join(",");
+  });
+  await page.waitForTimeout(200);
+  const normalPx = await pixelAt();
+  await page.evaluate(() => setEditing(true));
+  await page.waitForTimeout(200);
+  const fadedPx = await pixelAt();
+  const loftEdit = await page.evaluate(() => {
+    const res = { btnShown: !byId("edit-floor").hidden };
+    const plant = items.find((f) => f.id === "plant" && f.z > 0);
+    const at = project(plant.x + 3, plant.y + 3, plant.z + 6);
+    res.pickUpperAll = itemAt(at) === plant;
+    byId("edit-floor").click();
+    res.mode = loftView;
+    return res;
+  });
+  await page.waitForTimeout(200);
+  const lowerPx = await pixelAt();
+  await page.evaluate(() => { byId("edit-floor").click(); });
+  await page.waitForTimeout(150);
+  fs.writeFileSync(path.join(OUT, `${art}-loft-edit-faded.png`), Buffer.from((await page.evaluate(() => ctx.canvas.toDataURL())).split(",")[1], "base64"));
+  await page.evaluate(() => { byId("edit-floor").click(); });
+  await page.waitForTimeout(150);
+  fs.writeFileSync(path.join(OUT, `${art}-loft-edit-lower.png`), Buffer.from((await page.evaluate(() => ctx.canvas.toDataURL())).split(",")[1], "base64"));
+  const loftEdit2 = await page.evaluate(() => {
+    const res = {};
+    const plant = items.find((f) => f.id === "plant" && f.z > 0);
+    res.pickUpperLower = itemAt(project(plant.x + 3, plant.y + 3, plant.z + 6)) === plant;
+    // 1층만 보기 중에 가구를 2층 자리로 끌어도 1층에 놓임
+    const stool = makeItem({ id: "cushion", x: 20, y: 50, z: 0, rot: 0 });
+    items.push(stool); refreshItems();
+    startDrag(stool, project(stool.x + 1, stool.y + 1, 0)); moveDrag(project(36 + 1, 6 + 1, loftOf().z));
+    res.dragZ = stool.z;
+    endDrag(null);
+    setRoom("studio");
+    res.btnElsewhere = !byId("edit-floor").hidden;
+    setEditing(false);
+    setRoom("loftA");
+    res.resetAfter = loftView === "all";
+    items.splice(items.indexOf(stool), 1); refreshItems();
+    return res;
+  });
+  check(`${label}: 복층 꾸미기 (2층 반투명, 1층만 보기, 1층에만 놓기)`,
+    normalPx !== fadedPx && fadedPx !== lowerPx && loftEdit.btnShown && loftEdit.pickUpperAll && loftEdit.mode === "lower"
+    && !loftEdit2.pickUpperLower && loftEdit2.dragZ === 0 && !loftEdit2.btnElsewhere && loftEdit2.resetAfter,
+    JSON.stringify({ normalPx, fadedPx, lowerPx, ...loftEdit, ...loftEdit2 }));
+  await page.evaluate(() => { save.layouts && delete save.layouts.loftA; setRoom(ROOMS[0].id); });
+
   // 계단 디자인: 디자인마다 상점 미리보기가 다르고, 사서 적용하면 방에 저장됨, 복층 방에서만 상점에 '계단' 칸
   const stairs = await page.evaluate(() => {
     setRoom("loftA");
