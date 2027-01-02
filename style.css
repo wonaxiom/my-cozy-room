@@ -167,6 +167,10 @@ button.active {
 .edit-row { display: flex; align-items: center; gap: 6px; min-height: 32px; }
 .edit-row .edit-hint { flex: 1; margin: 0; }
 #edit-undo { flex: none; margin-left: auto; padding: 6px 12px; }
+#edit-floor { flex: none; padding: 6px 12px; } /* 복층 방 꾸미기: 1층만 보기 */
+#edit-floor.active { background: #efe7dc; }
+.edit-row #edit-floor:not([hidden]) + #edit-undo { margin-left: 0; }
+#edit-floor:not([hidden]) { margin-left: auto; }
 #edit-undo:disabled { color: #b3aca4; cursor: default; background: #faf8f5; }
 
 /* 아래 줄: 보관함 목록 (옆으로 밀어서 봄) */
