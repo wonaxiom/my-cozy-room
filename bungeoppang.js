@@ -18,7 +18,7 @@ const BUNG_MODES = [
 ];
 // 속: 한 개 값, 여는 가격(unlock이 없으면 처음부터), 색 (임시 그림용)
 const BUNG_FILLINGS = [
-  { id: "red", name: "팥", price: 2, color: "#7a3328" },
+  { id: "red", name: "팥", price: 2, color: "#8a2a48" },
   { id: "cream", name: "슈크림", price: 2, color: "#f2d47c" },
   { id: "choco", name: "초코", price: 3, color: "#4f2c1e", unlock: 100 },
   { id: "potato", name: "고구마", price: 3, color: "#f0a83c", unlock: 150 },
@@ -295,10 +295,10 @@ const Bungeoppang = (() => {
   }
 
   // 말풍선 안: 속마다 한 줄 (붕어빵 그림, 속 이름, 개수)
-  const orderSize = (order) => [36, order.items.length * 12 + 1];
+  const orderSize = (order) => [36, order.items.length * 11 + 1]; // 속 4가지도 화면 위로 넘치지 않게 한 줄 11도트
   function drawOrder(D, order, x, y) {
     order.items.forEach((it, i) => {
-      const cy = y + 6.5 + i * 12;
+      const cy = y + 6 + i * 11;
       miniFish(D, x + 11, cy, it.id);
       D.text(`×${it.qty}`, x + 26, cy, "#3a2a24", 7);
     });
