@@ -183,6 +183,8 @@ function setEditing(on) {
   if (typeof select === "function") select(null);
   editBar.classList.remove("drop");
   view.style.cursor = "default";
+  loftView = "all"; // 꾸미기를 켜면 늘 2층 반투명부터 (game-loft.js)
+  updateFloorBtn();
   if (typeof resetUndo === "function") resetUndo(); // 꾸미기를 새로 시작하거나 방을 바꾸면 되돌리기 기록을 비움
   if (on) {
     closeShop();
@@ -194,6 +196,19 @@ function setEditing(on) {
 }
 
 editBtn.addEventListener("click", () => setEditing(!editing));
+
+// 복층 방 꾸미기: '1층만 보기' 버튼 (2층을 숨기고 1층 가구만 또렷하게, 끌어도 1층에만 놓임)
+const floorBtn = byId("edit-floor");
+function updateFloorBtn() {
+  floorBtn.hidden = !(editing && loftOf() && !visiting);
+  floorBtn.textContent = loftView === "lower" ? "2층도 보기" : "1층만 보기";
+  floorBtn.classList.toggle("active", loftView === "lower");
+}
+floorBtn.addEventListener("click", () => {
+  loftView = loftView === "lower" ? "all" : "lower";
+  select(null); // 숨긴 2층 가구를 고른 채로 두지 않게
+  updateFloorBtn();
+});
 
 const snap = (v) => Math.round(v / GRID) * GRID;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -403,7 +418,7 @@ function moveDrag(p) {
   const r = drag.rel;
   const carriedSet = drag.carried.map((c) => c.o);
   // 복층 방: 화면에서 같은 자리에 보이는 2층 위치가 2층 안이면 2층에 놓음 (2층 높이만큼 안쪽으로 옮긴 자리)
-  if (loftOf() && item.type !== "floor") {
+  if (loftOf() && item.type !== "floor" && loftView !== "lower") { // 1층만 보기 중에는 1층에만
     const h = loftOf().z, px = orig.x + cur.x - drag.start.x, py = orig.y + cur.y - drag.start.y;
     item.x = snap(px + h - orig.z);
     item.y = snap(py + h - orig.z);
