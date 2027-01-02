@@ -51,6 +51,10 @@ function lampItem(p) {
   return items.find((f) => f.light && inside(p, screenBounds(f)));
 }
 
+function laundryItem(p) {
+  return items.find((f) => (isWasher(f) || isRack(f)) && inside(p, screenBounds(f)));
+}
+
 view.addEventListener("click", (e) => {
   if (editing) return;
   const p = toGamePos(e);
@@ -93,7 +97,9 @@ view.addEventListener("click", (e) => {
     return;
   }
   const lit = lampItem(p);
-  if (lit && !visiting) toggleLight(lit); // 누른 조명만 켜고 끔
+  if (lit && !visiting) { toggleLight(lit); return; } // 누른 조명만 켜고 끔
+  const laundry = laundryItem(p);
+  if (laundry && !visiting) tapLaundry(laundry); // 세탁기 돌리기, 빨래 널기·걷기
 });
 
 view.addEventListener("pointermove", (e) => {
@@ -114,7 +120,7 @@ view.addEventListener("pointermove", (e) => {
     return;
   }
   const hit = (hero.mode !== "sleep" && inside(p, heroBounds())) || petStates.some((o) => eachPet(() => petVisible() && inside(p, petBounds()), [o]))
-    || (guestVisible() && inside(p, guestBounds())) || (!visiting && (lampItem(p) || curtainAt(p) || fixedWindowAt(p) >= 0));
+    || (guestVisible() && inside(p, guestBounds())) || (!visiting && (lampItem(p) || laundryItem(p) || curtainAt(p) || fixedWindowAt(p) >= 0));
   view.style.cursor = hit ? "pointer" : "default";
 });
 

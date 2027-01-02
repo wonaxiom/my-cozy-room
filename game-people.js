@@ -269,15 +269,16 @@ const FOOD_ART = {
   tangerine: ["..l..", ".ooo.", "ooooo", "ooooo", ".ooo."],
   onigiri: ["..g..", ".gwg.", "gwwwg", "gnnng", "nnnnn"],
   hobbang: [".yyy.", "ywyyy", "yyhyy", "yhhhy", ".yyy."], // 팥이 보이는 호빵
+  shirt: ["pp.pp", "ppppp", ".ppp.", ".ppp.", ".ppp."], // 빨래 (넣기, 널기, 걷기)
 };
 const FOOD_COLORS = {
   c: "#c98a4b", d: "#6e4a2d", g: "#9fb3c8", w: "#ffffff", b: "#7ea6d8", r: "#e0505a",
-  y: "#f2c48a", l: "#6aa84f", o: "#f0962e", n: "#33403a", h: "#8a3b34",
+  y: "#f2c48a", l: "#6aa84f", o: "#f0962e", n: "#33403a", h: "#8a3b34", p: "#f0a0ac",
 };
-function drawFoodBubble(p, food) {
+function drawFoodBubble(p, food, frame = "snack") {
   const art = FOOD_ART[food] || FOOD_ART.cookie;
   // 지금 그린 그림(앉은 그림은 서 있을 때보다 낮음)의 머리 바로 위에 띄움
-  const h = useHeroArt() ? heroArtCanvas("snack", save.look, false).height / 3 : heroSize().h;
+  const h = useHeroArt() ? heroArtCanvas(frame, save.look, false).height / 3 : heroSize().h;
   const x = Math.round(p.x - 4), y = Math.round(p.y - h - 10);
   // 말풍선: 테두리 → 속 → 아래 꼬리
   ctx.fillStyle = "#3a2a24";
@@ -362,6 +363,20 @@ function drawEffects() {
     ctx.globalAlpha = 1;
   }
   if (hero.mode === "snack") drawFoodBubble(heroScreen(), hero.food || "cookie");
+  if (hero.mode === "wash" || hero.mode === "hang" || hero.mode === "fold") drawFoodBubble(heroScreen(), "shirt", "back");
+  // 세탁기가 돌아가는 동안 위로 비눗방울이 떠오름
+  for (const it of items) {
+    if (!washing(it)) continue;
+    const f = footprint(it);
+    const top = project(f.x + f.w / 2, f.y + f.d / 2, it.z + itemHeight(it));
+    for (let i = 0; i < 4; i++) {
+      const t = (time * 0.3 + i / 4) % 1, s = i % 2 ? px : px * 2;
+      ctx.globalAlpha = 0.85 * Math.sin(t * Math.PI);
+      ctx.fillStyle = i % 2 ? "#ffffff" : "#a9d3f2";
+      ctx.fillRect(Math.round((top.x - 5 + i * 3 + Math.sin(t * 6 + i * 2)) / px) * px, Math.round((top.y - t * 11) / px) * px, s, s);
+    }
+    ctx.globalAlpha = 1;
+  }
   if (hero.mode === "yawn") {
     // 하품: 입김 같은 동그라미가 위로 올라감
     const p = heroScreen();

@@ -103,7 +103,7 @@ function nameBox(name) {
 // 가구로 캐릭터가 하는 일 (카드 이름 아래 작게: "잠자기 · 조명")
 // 캐릭터가 실제로 쓰는 값(game-hero.js의 INTERACT, 가구의 use·sleep·seat·light 등)에서 만들어서 따로 적어 둘 필요 없음
 const USE_TAGS = { chair: "앉기", sit: "앉기", read: "책 읽기", snack: "간식", look: "창밖 보기", water: "물주기",
-  lamp: "조명", piano: "연주", music: "음악", dress: "옷매무새", warm: "불 쬐기" };
+  lamp: "조명", piano: "연주", music: "음악", dress: "옷매무새", warm: "불 쬐기", wash: "빨래하기", hang: "빨래 널기" };
 function furnTags(id) {
   const f = FURNITURE[id];
   const tags = [];

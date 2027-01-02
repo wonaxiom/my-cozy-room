@@ -521,12 +521,55 @@ function toggleLight(item, auto = false) {
   saveLayout({ auto }); // 캐릭터가 켜고 끈 것은 자동 저장
 }
 
+// ---- 빨래 ---------------------------------------------------------
+// busyAt: 세탁기는 돌리기 시작한 시각, 건조대는 빨래를 넌 시각 (없으면 빈 세탁기·빈 건조대)
+const WASH_MS = 90 * 1000;      // 세탁기가 돌아가는 시간
+const DRY_MS = 20 * 60 * 1000;  // 빨래가 마르는 시간
+const isWasher = (item) => item.use === "wash";
+const isRack = (item) => item.use === "hang";
+const washing = (item) => isWasher(item) && !!item.busyAt && Date.now() - item.busyAt < WASH_MS;
+const washDone = (item) => isWasher(item) && !!item.busyAt && !washing(item); // 다 됐고 아직 널지 않은 빨래
+
+// 그림을 바꿔 그릴 때인지 (세탁기가 돌아가는 중, 건조대에 빨래가 널려 있음)
+function laundryOn(item) {
+  return washing(item) || (isRack(item) && !!item.busyAt);
+}
+
+// 캐릭터가 지금 할 빨래 일. 할 일이 없으면 null
+// 빨래 넣기(wash) → 다 되면 널기(hang) → 마르면 걷기(fold). 세탁기나 건조대만 있어도 저마다 움직임
+function laundryAct(item) {
+  const racks = items.filter(isRack), washers = items.filter(isWasher);
+  if (isWasher(item)) {
+    if (washing(item)) return null;
+    if (!racks.length) return "wash";
+    return !item.busyAt && racks.some((r) => !r.busyAt) ? "wash" : null; // 널 자리가 있을 때만 돌림
+  }
+  if (item.busyAt) return Date.now() - item.busyAt >= DRY_MS ? "fold" : null;
+  return !washers.length || washers.some(washDone) ? "hang" : null;
+}
+
+// 빨래 일을 마침 (auto: 캐릭터가 한 일이면 자동 저장)
+function finishLaundry(item, act, auto = false) {
+  if (act === "hang") {
+    const w = items.find(washDone);
+    if (w) w.busyAt = undefined; // 세탁기에서 꺼낸 빨래
+  }
+  item.busyAt = act === "fold" ? undefined : Date.now();
+  saveLayout({ auto });
+}
+
+// 사람이 눌렀을 때: 세탁기는 돌리기(돌아가는 중에는 그대로), 건조대는 널기·걷기
+function tapLaundry(item) {
+  if (isWasher(item)) { if (!washing(item)) finishLaundry(item, "wash"); }
+  else finishLaundry(item, item.busyAt ? "fold" : "hang");
+}
+
 function makeItem(p) {
   const f = FURNITURE[p.id];
   const wall = f.type === "wall";
   const rot = wall ? 0 : p.rot != null ? p.rot : p.flip ? 1 : 0; // 예전 저장은 flip
   // 문(floorWall)은 예전 저장도 바닥으로
-  return Object.assign({}, f, { id: p.id, x: p.x, y: p.y, z: f.floorWall ? 0 : p.z, flip: wall && !!p.flip, rot, closed: !!p.closed, off: p.off, lightAt: p.lightAt });
+  return Object.assign({}, f, { id: p.id, x: p.x, y: p.y, z: f.floorWall ? 0 : p.z, flip: wall && !!p.flip, rot, closed: !!p.closed, off: p.off, lightAt: p.lightAt, busyAt: p.busyAt });
 }
 
 function refreshItems() {
@@ -548,6 +591,7 @@ function layoutData() {
     closed: f.closed || undefined,
     off: typeof f.off === "boolean" ? f.off : undefined, // 조명 켜짐·꺼짐
     lightAt: f.lightAt || undefined,                      // 조명을 마지막으로 만진 시간대
+    busyAt: f.busyAt || undefined,                        // 세탁기를 돌린 시각, 빨래를 넌 시각
   }));
 }
 
