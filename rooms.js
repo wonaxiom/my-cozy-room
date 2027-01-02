@@ -408,6 +408,9 @@ const WALLPAPERS = [
   // 과자 세트와 어울리는 벽지 (딸기·민트 캔디 줄무늬 + 위쪽 크림)
   { id: "candyStripes", name: "캔디 줄무늬 벽지", price: 180, pattern: "candy",
     colors: { wallLeft: "#f7ecdc", wallRight: "#efe1cd", wallDot: "#f1b3b9", wallDot2: "#b9dfc8", wallCream: "#fffaf2" } },
+  // 카페 가구와 어울리는 벽지
+  { id: "cafePanel", name: "카페 판넬", price: 150, pattern: "panel",
+    colors: { wallLeft: "#f6dcc2", wallRight: "#eed0b3", wallDot: "#a8714a" } },
 ];
 
 // 계단 디자인 (복층 방): 상점 › 방 › 계단에서 사고 방마다 고름. 고른 것은 방 꾸밈(roomStyles)의 stairs에 저장
@@ -455,4 +458,7 @@ const FLOORS = [
   // 과자 세트와 어울리는 바닥 (쿠키색 와플)
   { id: "waffleFloor", name: "와플 바닥", price: 180, pattern: "waffle",
     colors: { floor: "#dca86a", floorLine: "#c58d4f", floorLight: "#ebc08a" } },
+  // 카페 가구와 어울리는 바닥
+  { id: "cafeTile", name: "카페 체크 타일", price: 150, pattern: "tile",
+    colors: { floor: "#efe4d2", floorLine: "#b48e6c" } },
 ];

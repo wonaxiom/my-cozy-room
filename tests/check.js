@@ -422,6 +422,32 @@ async function checkScreens(browser, base, art) {
   check(`${label}: 세탁기 돌리기, 빨래 널기·걷기`, laundry.sides === "+x,+y,-x,-y" && laundry.kept && laundry.tap && laundry.alone === "hang"
     && laundry.steps === "wash - on washer.png hang laundryRack-on.png empty - fold laundryRack.png wash" && laundry.tags === "빨래하기/빨래 널기", JSON.stringify(laundry));
 
+  // 카페 꾸미기 세트: 그림이 모두 있고, 카운터·테이블 위에 컵과 머신이 올라가고, 의자·바 스툴에 앉고, 테이블에서 간식
+  const cafeSet = await page.evaluate(async () => {
+    const ids = Object.keys(FURNITURE).filter((id) => FURNITURE[id].kind === "cafe" || FURNITURE[id].style === "cafe");
+    const load = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(null); im.onerror = () => ok(src); im.src = src; });
+    const missing = (await Promise.all(ids.flatMap((id) => [load(FURNITURE[id].image), load(FURNITURE[id].imageSimple)]))).filter(Boolean);
+    const keep = items.splice(0);
+    const on = (base, top) => {
+      const t = makeItem({ id: base, x: 30, y: 30, z: 0, rot: 0 });
+      const c = makeItem({ id: top, x: 31, y: 32, z: 1, rot: 0 });
+      items.splice(0, items.length, t, c);
+      settleItems(); // 위에 놓인 물건은 윗면 높이로 맞춰짐
+      return c.z === t.surface;
+    };
+    const stack = [on("cafeCounter", "cafeCoffeeMachine"), on("cafeCounter", "cafeEspresso"), on("cafeRoundTable", "cafeChocoMug")].every(Boolean);
+    const acts = ["cafeChair", "cafeBarStool", "cafeArmchair", "cafeRoundTable"].map((id) => {
+      items.splice(0, items.length, makeItem({ id, x: 30, y: 30, z: 0, rot: 0 }));
+      const p = pickInteraction(15);
+      return p ? p.act : "-";
+    }).join(" ");
+    items.splice(0, items.length, ...keep);
+    return { count: ids.length, missing, stack, acts,
+      room: WALLPAPERS.some((w) => w.id === "cafePanel") && FLOORS.some((f) => f.id === "cafeTile") };
+  });
+  check(`${label}: 카페 꾸미기 세트 그림, 위에 올리기, 앉기·간식`, cafeSet.count === 37 && !cafeSet.missing.length && cafeSet.stack
+    && cafeSet.acts === "chair chair chair snack" && cafeSet.room, JSON.stringify(cafeSet));
+
   // 복층 방 (A: 오른쪽 벽을 따라 2층, B: 왼쪽 벽을 따라 2층, C: 두 벽을 따라 ㄱ자 2층)
   // 좌표는 "벽을 따라가는 위치(a), 벽에서 떨어진 거리(o)"로 적고 loftPt로 방 좌표로 바꿈 → 두 방에 같은 점검
   for (const id of ["loftA", "loftB", "loftC"]) await checkLoft(page, art, label, id, shot);

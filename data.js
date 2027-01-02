@@ -1536,7 +1536,41 @@ const FURNITURE = {
   cafeIceAmericano: { name: "아이스 아메리카노", category: "prop", kind: "cafe", price: 25, size: [3, 2.5, 6], image: "img/furn/cafeIceAmericano.png", imageSimple: "img/furn/s/cafeIceAmericano.png", hires: true, small: true },
   cafeIceMatcha: { name: "아이스 녹차 라떼", category: "prop", kind: "cafe", price: 25, size: [3, 2.5, 6], image: "img/furn/cafeIceMatcha.png", imageSimple: "img/furn/s/cafeIceMatcha.png", hires: true, small: true },
   cafeSign: { name: "카페 입간판", category: "prop", kind: "cafe", price: 90, size: [6, 7, 14], image: "img/furn/cafeSign.png", imageSimple: "img/furn/s/cafeSign.png", hires: true },
-  cafeArmchair: { name: "카페 안락의자", category: "furniture", style: "natural", price: 150, size: [9, 9, 13], image: "img/furn/cafeArmchair.png", imageSimple: "img/furn/s/cafeArmchair.png", hires: true, seat: { z: 6, back: "-x" }, use: "chair" },
+  cafeArmchair: { name: "카페 안락의자", category: "furniture", style: "cafe", price: 150, size: [9, 9, 13], image: "img/furn/cafeArmchair.png", imageSimple: "img/furn/s/cafeArmchair.png", hires: true, seat: { z: 6, back: "-x" }, use: "chair" },
+
+  // 카페 미니게임 음료·재료 (컵과 병은 정면 그림)
+  cafeAmericanoMug: { name: "아메리카노 머그", category: "prop", kind: "cafe", price: 25, size: [4, 3, 3], image: "img/furn/cafeAmericanoMug.png", imageSimple: "img/furn/s/cafeAmericanoMug.png", hires: true, small: true },
+  cafeVanillaMug: { name: "바닐라 라떼 머그", category: "prop", kind: "cafe", price: 25, size: [4, 3, 3], image: "img/furn/cafeVanillaMug.png", imageSimple: "img/furn/s/cafeVanillaMug.png", hires: true, small: true },
+  cafeChocoMug: { name: "초코 라떼 머그", category: "prop", kind: "cafe", price: 25, size: [4, 3, 3], image: "img/furn/cafeChocoMug.png", imageSimple: "img/furn/s/cafeChocoMug.png", hires: true, small: true },
+  cafeMatchaMug: { name: "녹차 라떼 머그", category: "prop", kind: "cafe", price: 25, size: [4, 3, 3], image: "img/furn/cafeMatchaMug.png", imageSimple: "img/furn/s/cafeMatchaMug.png", hires: true, small: true },
+  cafeMatchaWhipMug: { name: "휘핑 녹차 라떼", category: "prop", kind: "cafe", price: 25, size: [4, 3, 4], image: "img/furn/cafeMatchaWhipMug.png", imageSimple: "img/furn/s/cafeMatchaWhipMug.png", hires: true, small: true },
+  cafeChocoWhipMug: { name: "휘핑 초코 라떼", category: "prop", kind: "cafe", price: 25, size: [4, 3, 4], image: "img/furn/cafeChocoWhipMug.png", imageSimple: "img/furn/s/cafeChocoWhipMug.png", hires: true, small: true },
+  cafeIceLatte: { name: "아이스 카페 라떼", category: "prop", kind: "cafe", price: 25, size: [3, 2.5, 6], image: "img/furn/cafeIceLatte.png", imageSimple: "img/furn/s/cafeIceLatte.png", hires: true, small: true },
+  cafeIceVanilla: { name: "아이스 바닐라 라떼", category: "prop", kind: "cafe", price: 25, size: [3, 2.5, 6], image: "img/furn/cafeIceVanilla.png", imageSimple: "img/furn/s/cafeIceVanilla.png", hires: true, small: true },
+  cafeIceChoco: { name: "아이스 초코 라떼", category: "prop", kind: "cafe", price: 25, size: [3, 2.5, 6], image: "img/furn/cafeIceChoco.png", imageSimple: "img/furn/s/cafeIceChoco.png", hires: true, small: true },
+  cafeIceMatchaWhip: { name: "휘핑 아이스 녹차", category: "prop", kind: "cafe", price: 25, size: [3, 3, 8], image: "img/furn/cafeIceMatchaWhip.png", imageSimple: "img/furn/s/cafeIceMatchaWhip.png", hires: true, small: true },
+  cafeIceChocoWhip: { name: "휘핑 아이스 초코", category: "prop", kind: "cafe", price: 25, size: [3, 3, 8], image: "img/furn/cafeIceChocoWhip.png", imageSimple: "img/furn/s/cafeIceChocoWhip.png", hires: true, small: true },
+  cafeEspresso: { name: "에스프레소 잔", category: "prop", kind: "cafe", price: 20, size: [2.2, 2, 3], image: "img/furn/cafeEspresso.png", imageSimple: "img/furn/s/cafeEspresso.png", hires: true, small: true },
+  cafeWaterPitcher: { name: "물병", category: "prop", kind: "cafe", price: 20, size: [3.5, 2.8, 6], image: "img/furn/cafeWaterPitcher.png", imageSimple: "img/furn/s/cafeWaterPitcher.png", hires: true, small: true },
+  cafeMilk: { name: "우유", category: "prop", kind: "cafe", price: 20, size: [2.5, 2.5, 5], image: "img/furn/cafeMilk.png", imageSimple: "img/furn/s/cafeMilk.png", hires: true, small: true },
+  cafeVanillaSyrup: { name: "바닐라 시럽", category: "prop", kind: "cafe", price: 20, size: [2.3, 2.3, 7], image: "img/furn/cafeVanillaSyrup.png", imageSimple: "img/furn/s/cafeVanillaSyrup.png", hires: true, small: true },
+  cafeChocoSyrup: { name: "초코 시럽", category: "prop", kind: "cafe", price: 20, size: [2.3, 2.3, 7], image: "img/furn/cafeChocoSyrup.png", imageSimple: "img/furn/s/cafeChocoSyrup.png", hires: true, small: true },
+  cafeMatchaJar: { name: "녹차 가루 병", category: "prop", kind: "cafe", price: 20, size: [2.5, 2.5, 5], image: "img/furn/cafeMatchaJar.png", imageSimple: "img/furn/s/cafeMatchaJar.png", hires: true, small: true },
+  cafeWhipCan: { name: "휘핑크림 통", category: "prop", kind: "cafe", price: 20, size: [2, 1.8, 6], image: "img/furn/cafeWhipCan.png", imageSimple: "img/furn/s/cafeWhipCan.png", hires: true, small: true },
+  cafeTray: { name: "카페 쟁반", category: "prop", kind: "cafe", price: 20, size: [5, 4, 1], image: "img/furn/cafeTray.png", imageSimple: "img/furn/s/cafeTray.png", hires: true, small: true },
+  cafeTrash: { name: "카페 휴지통", category: "prop", kind: "cafe", price: 30, size: [3, 2.8, 7], image: "img/furn/cafeTrash.png", imageSimple: "img/furn/s/cafeTrash.png", hires: true },
+  // 카페 벽 장식 (오른쪽 벽에 걸린 그림 gpt-room-wall.webp)
+  cafeMenuBoard: { name: "카페 메뉴판", category: "prop", kind: "cafe", price: 80, size: [18, 1, 11], image: "img/furn/cafeMenuBoard.png", imageSimple: "img/furn/s/cafeMenuBoard.png", hires: true, type: "wall", rightWallArt: true },
+  cafeHangingPlant: { name: "행잉 화분", category: "prop", kind: "cafe", price: 60, size: [7, 1, 12], image: "img/furn/cafeHangingPlant.png", imageSimple: "img/furn/s/cafeHangingPlant.png", hires: true, type: "wall", rightWallArt: true },
+  cafeFlowerShelf: { name: "꽃병 선반", category: "prop", kind: "cafe", price: 50, size: [9, 1, 6], image: "img/furn/cafeFlowerShelf.png", imageSimple: "img/furn/s/cafeFlowerShelf.png", hires: true, type: "wall", rightWallArt: true },
+
+  // 카페 가구 (방 꾸미기용으로 따로 받은 그림 gpt-room-furniture.webp, 앞면이 오른쪽 아래)
+  cafeCounter: { name: "카페 카운터", category: "furniture", style: "cafe", price: 220, size: [6.5, 21.5, 13], surface: 12.5, image: "img/furn/cafeCounter.png", imageSimple: "img/furn/s/cafeCounter.png", hires: true },
+  cafeRoundTable: { name: "카페 원형 테이블", category: "furniture", style: "cafe", price: 110, size: [8, 8, 11], surface: 11, use: "snack", image: "img/furn/cafeRoundTable.png", imageSimple: "img/furn/s/cafeRoundTable.png", hires: true },
+  cafeChair: { name: "카페 의자", category: "furniture", style: "cafe", price: 80, size: [6, 6, 13], seat: { z: 6, back: "-x" }, use: "chair", image: "img/furn/cafeChair.png", imageSimple: "img/furn/s/cafeChair.png", hires: true },
+  cafeBarStool: { name: "바 스툴", category: "furniture", style: "cafe", price: 70, size: [5, 5, 10], seat: { z: 10 }, use: "chair", image: "img/furn/cafeBarStool.png", imageSimple: "img/furn/s/cafeBarStool.png", hires: true },
+  cakeShowcase: { name: "케이크 진열장", category: "furniture", style: "cafe", price: 260, size: [7, 14, 13], image: "img/furn/cakeShowcase.png", imageSimple: "img/furn/s/cakeShowcase.png", hires: true },
+  coffeeBeanSack: { name: "원두 자루", category: "prop", kind: "cafe", price: 50, size: [5, 5, 6], image: "img/furn/coffeeBeanSack.png", imageSimple: "img/furn/s/coffeeBeanSack.png", hires: true },
 
 };
 
@@ -1704,6 +1738,7 @@ const FURNITURE_STYLES = [
   { id: "antique", name: "엔티크" },
   { id: "japanese", name: "일본풍" },
   { id: "sweets", name: "과자" },
+  { id: "cafe", name: "카페" },
 ];
 const PROP_KINDS = [
   { id: "pet", name: "반려동물" },
