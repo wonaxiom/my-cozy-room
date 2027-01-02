@@ -5,3 +5,6 @@
 /stretch*-*.png
 /yawn-*.png
 /*.png
+
+# 자동 점검(tests/check.js)이 남기는 화면 캡처
+/tests/out/

@@ -1,0 +1,27 @@
+# 자동 점검: main에 올리거나 PR을 만들 때 tests/check.js를 돌립니다.
+name: 자동 점검
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 브라우저 준비
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: 점검
+        run: node tests/check.js
+      - name: 화면 캡처 남기기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: tests/out/

@@ -30,13 +30,17 @@ const Save = {
       ownedRooms: ["studio"], // 연 방
       ownedStyles: [],        // 산 벽지·바닥
       roomStyles: {},         // 방마다 고른 벽지·바닥 { 방: { wall, floor } }
+      roomSizes: {},          // 방마다 넓힌 단계 { 방: 단계 } (rooms.js의 ROOM_GROW_PRICES)
+      stairsAt: {},           // 복층 방에서 옮긴 계단 위치 { 방: x 위치 } (game-loft.js)
       look: {},               // 캐릭터 모습 (성별, 머리, 눈, 표정, 옷 등)
       outfits: [],            // 산 옷 (상의·하의)
       pets: [],               // 데려온 반려동물
-      pet: null,              // 함께 있는 반려동물
+      pet: null,              // 함께 있는 반려동물 (첫째 아이, 예전 버전용)
+      petsWith: [],           // 함께 있는 반려동물 전부 (여러 마리)
       profile: { name: "", city: null }, // 캐릭터 이름, 사는 곳 (실제 날씨용)
       decoTheme: "basic",     // 배경 장식 (side-deco.js의 DECO_THEMES)
       decoPet: "cat",         // 선반에서 자는 동물 (side-deco.js의 DECO_PETS)
+      decoWeather: true,      // 배경 장식이 날씨(비·눈·흐림)에 따라 바뀌는지
       profileDone: false,     // 처음 시작 설정을 마쳤는지
       friendCode: null,       // 고유번호 (로그인하면 서버에서 받아옴, 친구 추가용)
       owner: null,            // 이 저장 데이터의 주인 (구글 계정 id)
@@ -54,12 +58,13 @@ const Save = {
   },
 
   locked: false,  // 계정 데이터로 바꿔 끼우는 동안 저장을 멈춤
+  stopped: false, // 다른 기기에서 접속해서 이 기기는 저장을 아예 멈춤 (cloud.js의 kick)
   onSave: null,   // 저장할 때마다 부를 함수 (계정 저장용)
 
   // opts.auto: 코인이 쌓이는 것처럼 저절로 일어난 저장. "바꾼 시각(editedAt)"은 그대로 둡니다.
   // 여러 기기를 쓸 때 editedAt이 더 최근인 쪽의 데이터를 씁니다. (cloud.js)
   save(data, opts = {}) {
-    if (this.locked) return;
+    if (this.locked || this.stopped) return;
     data.savedAt = Date.now();
     if (!opts.auto) data.editedAt = data.savedAt;
     if (this.onSave) this.onSave();

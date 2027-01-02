@@ -14,6 +14,8 @@
 // 가구는 색 하나만 정하면 윗면은 밝게, 옆면은 어둡게 자동으로 칠해집니다.
 // 게임 주인(나) 계정 번호. 주인만 쓰는 기능(생일 케이크 사기, 구글 캘린더)에 씀
 const OWNER_ID = "f235ee74-5e77-4233-a222-de9ee3b65e6f";
+// 오늘 반려동물끼리 인사하며 모은 하트 수를 보여 줄 계정 (이현)
+const PET_HEART_IDS = ["7ca4eb38-a8db-4aed-abd9-46c077b5a1bc"];
 
 const PALETTE = {
   // 배경
@@ -120,6 +122,8 @@ const PALETTE = {
   bookPage: "#e4d9c0",
   bookBand: "#efd27a",
   leafDark: "#4a7d47",
+  bark: "#8a6142",          // 나무 줄기
+  barkDark: "#664328",
   potLight: "#d9876a",
   soil: "#5a3e2b",
   glass: "#cfe3e6",
@@ -830,7 +834,7 @@ const FURNITURE = {
     name: "머그잔",
     category: "prop", kind: "goods", price: 20,
     small: true,
-    steam: true, // 위로 김이 피어오름 (game.js drawEffects)
+    steam: true, // 위로 김이 피어오름 (game-people.js drawEffects)
   },
   notebook: {
     size: [3, 3.3, 1], image: "img/furn/notebook.png", imageSimple: "img/furn/s/notebook.png", hires: true,
@@ -1012,6 +1016,90 @@ const FURNITURE = {
     category: "furniture", price: 60,
   },
 
+  // ---- 과자 세트 (상시 판매, 가구는 상점 '과자' 스타일) ----
+  // 그림 정리: art-src/tools/sweets_proc.py, 요청문: art-src/guide/gpt-request-sweets.md
+  // 마카롱 스툴: 등받이 없는 의자. 색은 COLOR_VARIANTS (딸기·민트·바닐라)
+  macaronStool: {
+    size: [6, 6, 5], image: "img/furn/macaronStool.png", imageSimple: "img/furn/s/macaronStool.png", hires: true,
+    seat: { z: 5 }, use: "chair",
+    name: "마카롱 스툴", style: "sweets",
+    category: "furniture", price: 60,
+  },
+  cookieRug: {
+    size: [18, 18, 0.5], image: "img/furn/cookieRug.png", imageSimple: "img/furn/s/cookieRug.png", hires: true,
+    name: "초코칩 쿠키 러그", type: "floor",
+    category: "prop", kind: "rug", price: 80,
+  },
+  candyLamp: {
+    size: [4, 4, 11], image: "img/furn/candyLamp.png", imageSimple: "img/furn/s/candyLamp.png", imageOff: "img/furn/candyLamp-off.png", imageSimpleOff: "img/furn/s/candyLamp-off.png", hires: true,
+    name: "막대사탕 스탠드",
+    category: "prop", kind: "light", price: 50,
+    small: true,
+    light: { x: 2, y: 2, z: 9, radius: 42 }, use: "lamp",
+  },
+  // 컵케이크 펫 쿠션: 반려동물이 들어가 잠. 색은 COLOR_VARIANTS (딸기·민트·초코)
+  cupcakeBed: {
+    size: [9, 9, 4], image: "img/furn/cupcakeBed.png", imageSimple: "img/furn/s/cupcakeBed.png", hires: true,
+    name: "컵케이크 펫 쿠션",
+    category: "prop", kind: "pet", price: 80,
+    petUse: "bed", petZ: 2.5,
+  },
+  waferBookcase: {
+    size: [6, 12, 18], image: "img/furn/waferBookcase.png", imageSimple: "img/furn/s/waferBookcase.png", hires: true,
+    name: "웨이퍼 책장", style: "sweets", use: "read",
+    category: "furniture", price: 180,
+  },
+  // 롤케이크 소파: 3인 소파와 같은 크기, 돌리면 뒤쪽 그림(rollSofaBack)
+  rollSofa: {
+    size: [10, 24, 13], image: "img/furn/rollSofa.png", imageSimple: "img/furn/s/rollSofa.png", hires: true,
+    imageBack: "img/furn/rollSofaBack.png", imageSimpleBack: "img/furn/s/rollSofaBack.png", backClipBack: [0, 0, 1, 0.62],
+    seat: { z: 6, back: "-x" }, use: "chair",
+    name: "롤케이크 소파", style: "sweets",
+    category: "furniture", price: 260,
+  },
+
+  // ---- 겨울 간식 세트 (상시 판매) ----
+  // 그림 정리: art-src/tools/winter_proc.py, 요청문: art-src/guide/gpt-request-winter.md
+  // 등유 난로: 둥글어서 뒤쪽 그림이 없음. 켜져 있을 때만 주전자에서 김이 남
+  oilStove: {
+    size: [6, 6, 17], image: "img/furn/oilStove.png", imageSimple: "img/furn/s/oilStove.png", imageOff: "img/furn/oilStove-off.png", imageSimpleOff: "img/furn/s/oilStove-off.png", hires: true,
+    name: "등유 난로", style: "antique",
+    category: "furniture", price: 180,
+    light: { x: 3, y: 3, z: 7, radius: 44 }, warm: true, steam: "lit",
+  },
+  // 호빵 찜기: 유리문 앞에서 호빵을 꺼내 먹음
+  hobbangSteamer: {
+    size: [7, 7, 21], image: "img/furn/hobbangSteamer.png", imageSimple: "img/furn/s/hobbangSteamer.png",
+    imageBack: "img/furn/hobbangSteamerBack.png", imageSimpleBack: "img/furn/s/hobbangSteamerBack.png", hires: true,
+    name: "호빵 찜기", style: "modern",
+    category: "furniture", price: 120,
+    use: "snack", doorFront: true,
+  },
+  // 세탁기: 빨래를 넣으면 한동안 돌아가고(imageOn 두 장을 번갈아 그림), 다 되면 건조대에 넒
+  washer: {
+    size: [9, 9, 14], image: "img/furn/washer.png", imageSimple: "img/furn/s/washer.png",
+    imageOn: ["img/furn/washer-on.png", "img/furn/washer-on2.png"], imageSimpleOn: ["img/furn/s/washer-on.png", "img/furn/s/washer-on2.png"],
+    imageBack: "img/furn/washerBack.png", imageSimpleBack: "img/furn/s/washerBack.png", hires: true,
+    name: "세탁기", style: "modern",
+    category: "furniture", price: 240,
+    use: "wash", doorFront: true,
+  },
+  // 빨래 건조대: 빨래를 널면 imageOn(널린 그림), 다 마르면 걷음
+  laundryRack: {
+    size: [8, 16, 11], image: "img/furn/laundryRack.png", imageSimple: "img/furn/s/laundryRack.png",
+    imageOn: ["img/furn/laundryRack-on.png"], imageSimpleOn: ["img/furn/s/laundryRack-on.png"], hires: true,
+    name: "빨래 건조대", style: "modern",
+    category: "furniture", price: 80,
+    use: "hang", doorFront: true,
+  },
+  // 붕어빵 접시: 테이블 위에 올리는 장식
+  bungeoPlate: {
+    size: [6, 5, 3], image: "img/furn/bungeoPlate.png", imageSimple: "img/furn/s/bungeoPlate.png", hires: true,
+    name: "붕어빵 접시",
+    category: "prop", kind: "goods", price: 25,
+    small: true,
+  },
+
   // ---- 크리스마스 (기간 한정: 11월 1일 ~ 1월 31일, 상점 '크리스마스' 탭) ----
   // twinkle: 켜 두면 bulb1~bulb4 색이 시간에 따라 돌아가며 반짝임
   xmasTree: {
@@ -1075,6 +1163,123 @@ const FURNITURE = {
       [3.5, 1, 10 / 3, 1, 2, 1, "giftRed"],
       [2.5, 1.5, 10 / 3, 1, 1, 4 / 3, "candy"],
     ]),
+  },
+  // ---- 나무 (소품 › 나무): 줄기, 갈래 줄기, 그루터기, 벽 가지 3종 ----
+  // 나무 줄기: 바닥을 뚫고 올라와 벽 위로 나가는 줄기. 잎은 바깥 나무와 같은 둥근 잎 (canopy)
+  // canopy: [x, y, z, 반지름] 둥근 나뭇잎 덩어리 (가구 기준). game-room.js의 drawCanopy
+  treeTrunk: {
+    name: "나무 줄기",
+    category: "prop", kind: "tree", price: 200,
+    parts: [
+      [3.5, 3.5, 0, 7, 7, 50, "bark"],
+      [1.5, 5, 0, 2, 4, 2.5, "bark"],
+      [5, 1.5, 0, 4, 2, 2.5, "bark"],
+      [10.5, 6, 0, 2, 3, 1.5, "bark"],
+      [5, 10.5, 8, 1, 0.01, 8, "barkDark"],
+      [10.5, 7, 20, 0.01, 1, 9, "barkDark"],
+      [7, 10.5, 28, 1, 0.01, 7, "barkDark"],
+    ],
+    detail: [
+      [3.5, 3.5, 0, 7, 7, 50, "bark"],
+      [1.5, 5, 0, 2, 4, 2.5, "bark"],
+      [5, 1.5, 0, 4, 2, 2.5, "bark"],
+      [10.5, 6, 0, 2, 3, 1.5, "bark"],
+      [4.5, 10.5, 6, 2 / 3, 0.01, 9, "barkDark"],
+      [8, 10.5, 14, 2 / 3, 0.01, 8, "barkDark"],
+      [5.5, 10.5, 25, 2 / 3, 0.01, 7, "barkDark"],
+      [10.5, 5, 10, 0.01, 2 / 3, 8, "barkDark"],
+      [10.5, 8, 22, 0.01, 2 / 3, 9, "barkDark"],
+      [6.5, 10.5, 18, 2, 0.01, 2.5, "barkDark"],
+      [8, 10.5, 34, 2 / 3, 0.01, 8, "barkDark"],
+    ],
+    canopy: [[7, 7, 52, 11], [0, 11, 46, 8], [11, 0, 46, 8], [10, 10, 47, 7], [7, 7, 58, 7]],
+  },
+  // 갈래 줄기: 중간에서 두 갈래로 나뉘어 잎이 두 덩어리
+  treeFork: {
+    name: "갈래 줄기",
+    category: "prop", kind: "tree", price: 240,
+    // 두 갈래는 화면 왼쪽(y 쪽)과 오른쪽(x 쪽)으로 벌어짐
+    parts: [
+      [5, 5, 0, 7, 7, 22, "bark"],
+      [3, 7, 0, 2, 4, 2.5, "bark"],
+      [7, 3, 0, 4, 2, 2.5, "bark"],
+      [3.5, 8.5, 21, 5, 5, 7, "bark"],
+      [2, 10.5, 27, 5, 5, 7, "bark"],
+      [8.5, 3.5, 21, 5, 5, 7, "bark"],
+      [10.5, 2, 27, 5, 5, 7, "bark"],
+    ],
+    detail: [
+      [5, 5, 0, 7, 7, 22, "bark"],
+      [3, 7, 0, 2, 4, 2.5, "bark"],
+      [7, 3, 0, 4, 2, 2.5, "bark"],
+      [6.5, 12, 5, 2 / 3, 0.01, 9, "barkDark"],
+      [12, 7.5, 9, 0.01, 2 / 3, 8, "barkDark"],
+      [3.5, 8.5, 21, 5, 5, 7, "bark"],
+      [2, 10.5, 27, 5, 5, 7, "bark"],
+      [8.5, 3.5, 21, 5, 5, 7, "bark"],
+      [10.5, 2, 27, 5, 5, 7, "bark"],
+    ],
+    canopy: [[4.5, 13, 36, 8], [13, 4.5, 36, 8], [2, 15, 33, 5], [15, 2, 33, 5]],
+  },
+  // 그루터기: 낮은 나무 밑동. 위에 작은 물건을 올릴 수 있음
+  treeStump: {
+    name: "그루터기",
+    category: "prop", kind: "tree", price: 60,
+    surface: 6,
+    parts: [
+      [0.5, 0.5, 0, 9, 9, 6, "bark"],
+      [0, 3, 0, 1.5, 3, 1.5, "bark"],
+      [3, 8.5, 0, 3, 1.5, 1.5, "bark"],
+      [1.5, 1.5, 6, 7, 7, 0.01, "woodLight"],
+    ],
+    detail: [
+      [0.5, 0.5, 0, 9, 9, 6, "bark"],
+      [0, 3, 0, 1.5, 3, 1.5, "bark"],
+      [3, 8.5, 0, 3, 1.5, 1.5, "bark"],
+      [1, 1, 6, 8, 8, 0.01, "woodLight"],
+      [3, 3, 6, 4, 4, 0.01, "wood"],
+      [4.3, 4.3, 6, 1.4, 1.4, 0.01, "woodLight"],
+      [2.5, 9.5, 1, 2 / 3, 0.01, 4, "barkDark"],
+      [9.5, 4, 1.5, 0.01, 2 / 3, 3.5, "barkDark"],
+    ],
+  },
+  // 벽 가지 (벽에 거는 나무 가지). 가로 = 벽을 따라, 세로 = 벽에서 나온 깊이
+  // 곧은 가지: 벽을 따라 뻗은 가지에 잎 두 덩어리
+  branchStraight: {
+    name: "곧은 가지", type: "wall",
+    category: "prop", kind: "tree", price: 50,
+    parts: [
+      [0, 0, 3, 18, 2.5, 2, "bark"],
+      [6, 0, 5, 1.5, 2, 3, "bark"],
+      [12, 0, 1, 1.5, 2, 2, "bark"],
+    ],
+    canopy: [[6.5, 2, 9, 4], [16, 2, 6, 4.5], [17, 1.5, 9, 3]],
+  },
+  // 갈래 가지: 아래에서 올라와 두 갈래로 벌어지고 끝마다 잎
+  branchFork: {
+    name: "갈래 가지", type: "wall",
+    category: "prop", kind: "tree", price: 60,
+    parts: [
+      [7, 0, 0, 3, 2.5, 6, "bark"],
+      [4.5, 0, 6, 3, 2.5, 2, "bark"],
+      [2.5, 0, 8, 3, 2.5, 2, "bark"],
+      [9.5, 0, 6, 3, 2.5, 2, "bark"],
+      [11.5, 0, 8, 3, 2.5, 2, "bark"],
+    ],
+    canopy: [[3, 2, 12, 4.5], [14, 2, 12, 4.5], [1, 1.5, 9, 3], [16, 1.5, 9, 3]],
+  },
+  // 늘어진 가지: 위쪽 가지에서 잎 줄기가 아래로 늘어짐
+  branchHang: {
+    name: "늘어진 가지", type: "wall",
+    category: "prop", kind: "tree", price: 70,
+    parts: [
+      [0, 0, 12, 18, 2.5, 2, "bark"],
+      [2, 0.5, 5, 1.5, 1.5, 7, "leafDark"],
+      [6, 0.5, 2, 1.5, 1.5, 10, "leaf"],
+      [10, 0.5, 6, 1.5, 1.5, 6, "leafDark"],
+      [14, 0.5, 3, 1.5, 1.5, 9, "leaf"],
+    ],
+    canopy: [[2.5, 1.5, 14, 4], [15, 1.5, 14, 4], [9, 1.5, 15, 3.5], [2.7, 1.2, 5, 2], [6.7, 1.2, 2, 2], [10.7, 1.2, 6, 2], [14.7, 1.2, 3, 2]],
   },
   snowman: {
     name: "눈사람 인형",
@@ -1237,7 +1442,7 @@ const FURNITURE = {
 
   // ---- 창문과 시계 (벽에 거는 장식) ----
   // decor: "window"(창문) / "clock"(시계) / "digital"(전자 시계), style: 창문 모양
-  // parts는 벽에서 차지하는 크기(가로·높이)를 정하는 데 씁니다. 실제 모양은 game.js가 그립니다.
+  // parts는 벽에서 차지하는 크기(가로·높이)를 정하는 데 씁니다. 실제 모양은 game-room.js가 그립니다.
   windowCurtain: {
     name: "커튼 창문", type: "wall", decor: "window", style: "curtain",
     category: "prop", price: 120,
@@ -1252,6 +1457,11 @@ const FURNITURE = {
     name: "둥근 창", type: "wall", decor: "window", style: "round",
     category: "prop", price: 100,
     parts: [[0, 0, 0, 22, 1, 22, "windowFrame"]],
+  },
+  windowCabin: {
+    name: "통나무 집 창문", type: "wall", decor: "window", style: "cabin",
+    category: "prop", reward: "attendance", // 통나무 집에 붙어 있음 (상점에서 팔지 않음)
+    parts: [[0, 0, 0, 30, 1, 26, "windowFrame"]],
   },
   windowTrain: {
     name: "기차 창", type: "wall", decor: "window", style: "train",
@@ -1358,7 +1568,7 @@ const FURNITURE = {
   cafeCounter: { name: "카페 카운터", category: "furniture", style: "cafe", price: 220, size: [6.5, 21.5, 13], surface: 12.5, image: "img/furn/cafeCounter.png", imageSimple: "img/furn/s/cafeCounter.png", hires: true },
   cafeRoundTable: { name: "카페 원형 테이블", category: "furniture", style: "cafe", price: 110, size: [8, 8, 11], surface: 11, use: "snack", image: "img/furn/cafeRoundTable.png", imageSimple: "img/furn/s/cafeRoundTable.png", hires: true },
   cafeChair: { name: "카페 의자", category: "furniture", style: "cafe", price: 80, size: [6, 6, 13], seat: { z: 6, back: "-x" }, use: "chair", image: "img/furn/cafeChair.png", imageSimple: "img/furn/s/cafeChair.png", hires: true },
-  cafeBarStool: { name: "바 스툴", category: "furniture", style: "cafe", price: 70, size: [5, 5, 10], seat: { z: 10 }, image: "img/furn/cafeBarStool.png", imageSimple: "img/furn/s/cafeBarStool.png", hires: true },
+  cafeBarStool: { name: "바 스툴", category: "furniture", style: "cafe", price: 70, size: [5, 5, 10], seat: { z: 10 }, use: "chair", image: "img/furn/cafeBarStool.png", imageSimple: "img/furn/s/cafeBarStool.png", hires: true },
   cakeShowcase: { name: "케이크 진열장", category: "furniture", style: "cafe", price: 260, size: [7, 14, 13], image: "img/furn/cakeShowcase.png", imageSimple: "img/furn/s/cakeShowcase.png", hires: true },
   coffeeBeanSack: { name: "원두 자루", category: "prop", kind: "cafe", price: 50, size: [5, 5, 6], image: "img/furn/coffeeBeanSack.png", imageSimple: "img/furn/s/coffeeBeanSack.png", hires: true },
 
@@ -1379,6 +1589,8 @@ for (const f of Object.values(FURNITURE)) {
 // imageSimple: ver.하찮용 그림 (그림 1픽셀 = 1칸)
 // size: [오른쪽 아래 방향 길이, 왼쪽 아래 방향 길이, 높이] (칸). 벽 장식은 [벽 따라 길이, 두께, 높이]
 // seat.back: 등받이 쪽 (그림 가구는 앞면이 왼쪽 아래(+y)를 보므로 "-y")
+// warm: 난방 기구. 저녁에 불을 켜고 아침에 끄러 가며, 불이 켜진 밤에는 앞에 앉아 불을 쬠
+// doorFront: 앞면(문·불)이 오른쪽 아래(+x)를 보는 그림 (벽난로, 호빵 찜기, 세탁기, 빨래 건조대)
 // use: 캐릭터가 하는 일 (chair 앉기, snack 간식, read 책 읽기, water 물주기, lamp 조명 켜고 끄기)
 Object.assign(FURNITURE, {
   bunkBed: { name: "2층 침대", category: "furniture", price: 320, size: [16, 24, 30], image: "img/furn/bunkBed.png", imageSimple: "img/furn/s/bunkBed.png", hires: true, sleep: { side: [20, 18], pillow: [9, 6, 4] } },
@@ -1394,7 +1606,7 @@ Object.assign(FURNITURE, {
   bookChest: { name: "책장 수납장", category: "furniture", price: 150, size: [6, 12, 18], image: "img/furn/bookChest.png", imageSimple: "img/furn/s/bookChest.png", hires: true, use: "read" },
   glassCabinet: { name: "유리 장식장", category: "furniture", price: 170, size: [6, 12, 22], image: "img/furn/glassCabinet.png", imageSimple: "img/furn/s/glassCabinet.png", hires: true },
   sideboard: { name: "낮은 수납장", category: "furniture", price: 140, size: [7, 22, 9], image: "img/furn/sideboard.png", imageSimple: "img/furn/s/sideboard.png", surface: 9, hires: true },
-  fireplace: { name: "벽난로", category: "furniture", price: 380, size: [8, 16, 20], image: "img/furn/fireplace.png", imageOff: "img/furn/fireplace-off.png", imageSimple: "img/furn/s/fireplace.png", imageSimpleOff: "img/furn/s/fireplace-off.png", hires: true, light: { x: 4, y: 8, z: 4, radius: 46 } },
+  fireplace: { name: "벽난로", category: "furniture", price: 380, size: [8, 16, 20], image: "img/furn/fireplace.png", imageOff: "img/furn/fireplace-off.png", imageSimple: "img/furn/s/fireplace.png", imageSimpleOff: "img/furn/s/fireplace-off.png", hires: true, light: { x: 4, y: 8, z: 4, radius: 46 }, warm: true, doorFront: true },
   checkRug: { name: "체크 러그", type: "floor", category: "prop", price: 70, size: [20, 20, 0.5], image: "img/furn/checkRug.png", imageSimple: "img/furn/s/checkRug.png", hires: true },
   greenRug: { name: "초록 체크 러그", type: "floor", category: "prop", price: 70, size: [20, 20, 0.5], image: "img/furn/greenRug.png", imageSimple: "img/furn/s/greenRug.png", hires: true },
   roundRug: { name: "둥근 러그", type: "floor", category: "prop", price: 80, size: [18, 18, 0.5], image: "img/furn/roundRug.png", imageSimple: "img/furn/s/roundRug.png", hires: true },
@@ -1409,6 +1621,9 @@ Object.assign(FURNITURE, {
   yellowFlower: { name: "노란 꽃병", category: "prop", price: 35, size: [4, 4, 8], image: "img/furn/yellowFlower.png", imageSimple: "img/furn/s/yellowFlower.png", hires: true, small: true, use: "water" },
   pinkFlower: { name: "분홍 꽃병", category: "prop", price: 35, size: [4, 4, 8], image: "img/furn/pinkFlower.png", imageSimple: "img/furn/s/pinkFlower.png", hires: true, small: true, use: "water" },
   diffuser: { name: "디퓨저", category: "prop", price: 30, size: [3, 3, 6], image: "img/furn/diffuser.png", imageSimple: "img/furn/s/diffuser.png", hires: true, small: true },
+  // 출석 보상 (상점에서 팔지 않음, price 없음): 12월 이달의 가구. 하늘색은 도장 20개, 금색은 개근(직접 23일)
+  snowLamp: { name: "눈 결정 무드등", category: "prop", reward: "attendance", size: [5, 5, 9], image: "img/furn/snowLamp.png", imageOff: "img/furn/snowLamp-off.png", imageSimple: "img/furn/s/snowLamp.png", imageSimpleOff: "img/furn/s/snowLamp-off.png", hires: true, small: true, light: { x: 2.5, y: 2.5, z: 6, radius: 40, color: "170, 214, 255" }, use: "lamp" },
+  snowLampGold: { name: "금빛 눈 결정 무드등", category: "prop", reward: "attendance", size: [5, 5, 9], image: "img/furn/snowLampGold.png", imageOff: "img/furn/snowLampGold-off.png", imageSimple: "img/furn/s/snowLampGold.png", imageSimpleOff: "img/furn/s/snowLampGold-off.png", hires: true, small: true, light: { x: 2.5, y: 2.5, z: 6, radius: 42 }, use: "lamp" },
   tableLamp: { name: "테이블 램프", category: "prop", price: 60, size: [5, 5, 10], image: "img/furn/tableLamp.png", imageOff: "img/furn/tableLamp-off.png", imageSimple: "img/furn/s/tableLamp.png", imageSimpleOff: "img/furn/s/tableLamp-off.png", hires: true, small: true, light: { x: 2.5, y: 2.5, z: 8, radius: 40 }, use: "lamp" },
   floorLamp: { name: "플로어 램프", category: "prop", price: 80, size: [5, 5, 18], image: "img/furn/floorLamp.png", imageOff: "img/furn/floorLamp-off.png", imageSimple: "img/furn/s/floorLamp.png", imageSimpleOff: "img/furn/s/floorLamp-off.png", hires: true, light: { x: 2.5, y: 2.5, z: 15, radius: 46 }, use: "lamp" },
   moonLamp: { name: "달 무드등", category: "prop", price: 70, size: [5, 5, 8], image: "img/furn/moonLamp.png", imageOff: "img/furn/moonLamp-off.png", imageSimple: "img/furn/s/moonLamp.png", imageSimpleOff: "img/furn/s/moonLamp-off.png", hires: true, small: true, light: { x: 2.5, y: 2.5, z: 5, radius: 36 }, use: "lamp" },
@@ -1446,15 +1661,15 @@ Object.assign(FURNITURE, {
   chesterfield: { name: "체스터필드 소파", category: "furniture", price: 280, style: "antique", size: [10, 22, 12], image: "img/furn/chesterfield.png", imageSimple: "img/furn/s/chesterfield.png", hires: true, seat: { z: 6, back: "-x" }, use: "chair" },
   rockingChair: { name: "흔들의자", category: "furniture", price: 170, style: "antique", size: [9, 9, 16], image: "img/furn/rockingChair.png", imageSimple: "img/furn/s/rockingChair.png", hires: true, rock: true, seat: { z: 6, back: "-y" }, use: "chair" },
   teaTable: { name: "티테이블", category: "furniture", price: 150, style: "antique", size: [10, 10, 12], image: "img/furn/teaTable.png", imageSimple: "img/furn/s/teaTable.png", surface: 12, hires: true, use: "snack" },
-  vanity: { name: "화장대", category: "furniture", price: 220, style: "antique", size: [9, 16, 20], image: "img/furn/vanity.png", imageSimple: "img/furn/s/vanity.png", hires: true },
+  vanity: { name: "화장대", category: "furniture", price: 220, style: "antique", size: [16, 9, 20], image: "img/furn/vanity.png", imageSimple: "img/furn/s/vanity.png", hires: true },
   rolltopDesk: { name: "롤톱 책상", category: "furniture", price: 240, style: "antique", size: [8, 16, 15], image: "img/furn/rolltopDesk.png", imageSimple: "img/furn/s/rolltopDesk.png", work: [10, 8], hires: true, use: "read" },
   grandfatherClock: { name: "괘종시계", category: "furniture", price: 200, style: "antique", size: [6, 6, 26], image: "img/furn/grandfatherClock.png", imageSimple: "img/furn/s/grandfatherClock.png", hires: true },
-  wardrobe: { name: "엔티크 옷장", category: "furniture", price: 260, style: "antique", size: [8, 16, 25], image: "img/furn/wardrobe.png", imageSimple: "img/furn/s/wardrobe.png", hires: true },
+  wardrobe: { name: "엔티크 옷장", category: "furniture", price: 260, style: "antique", size: [16, 8, 25], image: "img/furn/wardrobe.png", imageSimple: "img/furn/s/wardrobe.png", hires: true },
   piano: { name: "피아노", category: "furniture", price: 400, style: "antique", size: [18, 9, 17], image: "img/furn/piano.png", imageSimple: "img/furn/s/piano.png", hires: true },
   gramophone: { name: "축음기", category: "prop", price: 160, kind: "goods", size: [7, 7, 15], image: "img/furn/gramophone.png", imageSimple: "img/furn/s/gramophone.png", hires: true },
   candelabra: { name: "촛대", category: "prop", price: 90, kind: "light", size: [5, 5, 16], image: "img/furn/candelabra.png", imageOff: "img/furn/candelabra-off.png", imageSimple: "img/furn/s/candelabra.png", imageSimpleOff: "img/furn/s/candelabra-off.png", hires: true, light: { x: 2.5, y: 2.5, z: 14, radius: 40 }, use: "lamp" },
   persianRug: { name: "페르시안 러그", type: "floor", category: "prop", price: 120, kind: "rug", size: [20, 24, 0.5], image: "img/furn/persianRug.png", imageSimple: "img/furn/s/persianRug.png", hires: true },
-  goldMirror: { name: "금테 벽거울", type: "wall", category: "prop", price: 100, kind: "wall", size: [9, 1, 14], image: "img/furn/goldMirror.png", imageSimple: "img/furn/s/goldMirror.png", hires: true },
+  goldMirror: { name: "금테 벽거울", type: "wall", category: "prop", price: 100, kind: "wall", size: [9, 1, 14], image: "img/furn/goldMirror.png", imageSimple: "img/furn/s/goldMirror.png", hires: true, rightWallArt: true },
   birdcage: { name: "새장", category: "prop", price: 110, kind: "goods", size: [6, 6, 16], image: "img/furn/birdcage.png", imageSimple: "img/furn/s/birdcage.png", hires: true },
   trunk: { name: "가죽 트렁크", category: "prop", price: 90, kind: "goods", size: [9, 12, 8], image: "img/furn/trunk.png", imageSimple: "img/furn/s/trunk.png", surface: 8, hires: true },
 });
@@ -1510,7 +1725,7 @@ FURNITURE.rockingChair.imageBack = "img/furn/rockingChairBack.png"; // 뒷모습
 FURNITURE.rockingChair.imageSimpleBack = "img/furn/s/rockingChairBack.png";
 FURNITURE.rockingChair.backClipBack = [0, 0, 0.6, 0.7];        // 뒤쪽 그림에서 앞에 선 등받이 칸 (앉은 몸을 가림)
 
-// ---- 판매를 그만둔 가구 (가진 사람에게는 산 값을 코인으로 돌려줌, game.js retireItems) ----
+// ---- 판매를 그만둔 가구 (가진 사람에게는 산 값을 코인으로 돌려줌, game-edit.js retireItems) ----
 // 캐노피 침대: 돌린 그림이 맞지 않아 나중에 다시 만들 예정 (그림은 art-src/canopy_archive)
 const RETIRED_ITEMS = { canopyBed: { name: "캐노피 침대", price: 360 } };
 
@@ -1522,6 +1737,7 @@ const FURNITURE_STYLES = [
   { id: "modern", name: "모던" },
   { id: "antique", name: "엔티크" },
   { id: "japanese", name: "일본풍" },
+  { id: "sweets", name: "과자" },
   { id: "cafe", name: "카페" },
 ];
 const PROP_KINDS = [
@@ -1532,6 +1748,7 @@ const PROP_KINDS = [
   { id: "wall", name: "벽 장식" },
   { id: "window", name: "창문" },
   { id: "goods", name: "잡화" },
+  { id: "tree", name: "나무" },
   { id: "cafe", name: "카페" },
 ];
 const SHOP_TAGS = {
@@ -1564,6 +1781,8 @@ const COLOR_VARIANTS = {
   zaisu: [["base", "빨강", "#b84a3e"], ["navy", "남색", "#4a5580"], ["green", "녹차", "#8aa25a"]],
   temari: [["base", "빨강", "#c8433a"], ["navy", "남색", "#33406e"], ["white", "흰색", "#f1e8d8"]],
   yukataHanger: [["base", "남색", "#3f4a7a"], ["pink", "분홍", "#e9a0ad"], ["white", "흰색", "#f1ece4"]],
+  macaronStool: [["base", "딸기", "#f2a7b0"], ["mint", "민트", "#a9dcbc"], ["vanilla", "바닐라", "#f3e7cf"]],
+  cupcakeBed: [["base", "딸기", "#f0aab3"], ["mint", "민트", "#a8d2bc"], ["choco", "초코", "#8a5a44"]],
   armchair: [["base", "퍼플", "#a7639a"], ["brown", "브라운", "#9a6444"], ["green", "그린", "#6f9a66"], ["navy", "네이비", "#4f6390"], ["mustard", "머스터드", "#d9aa45"]],
 };
 for (const [id, list] of Object.entries(COLOR_VARIANTS)) {
